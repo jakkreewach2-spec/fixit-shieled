@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* Fixit Shieled Pro V1.7 — Full Interactive Engine (WebUSB + Electron ADB + Demo + Repair Suite) */
+/* Fixit Shieled Pro V1.8 — Full Interactive Engine (Fast USB + Electron ADB + WebUSB + Repair Suite) */
 
 let initialized = false;
 
@@ -843,6 +843,38 @@ export function initFixitShieledEngine(): () => void {
     let liveWebAdb = null;
     const hasElectron = typeof window.electronAPI !== "undefined";
 
+    function debounceFn(fn, wait = 120) {
+      let t = null;
+      return (...args) => {
+        if (t) clearTimeout(t);
+        t = setTimeout(() => fn(...args), wait);
+      };
+    }
+
+    function applyConnectedElectronDevice(dev, openPopup = true) {
+      const displayModel = formatRealModelName(dev.model || dev.rawModel || "Android", dev.brand || "");
+      state.liveDeviceMeta = {
+        serial: dev.serial,
+        rawModel: dev.rawModel || dev.model || "",
+        model: displayModel,
+        os: dev.os || "Android",
+        userPkg: dev.userPkg || 0,
+        sysPkg: dev.sysPkg || 0,
+        totalPkg: dev.totalPkg || ((dev.userPkg || 0) + (dev.sysPkg || 0)),
+        market: dev.market || "Google Play Store"
+      };
+      const label = `${displayModel} • ${dev.serial}`;
+      state.connectionSource = "ELECTRON";
+      if (openPopup) {
+        onUsbStateChanged(true, true, label);
+      } else {
+        state.connectedDeviceLabel = label;
+        updateUsbConnectionUI();
+      }
+      renderDeviceManagerCard();
+      syncElectronScrcpyFrame(dev.serial);
+    }
+
     function syncElectronScrcpyFrame(serial) {
       if (!hasElectron || !serial) return;
       const el = document.getElementById("phoneMirrorCanvas");
@@ -857,9 +889,17 @@ export function initFixitShieledEngine(): () => void {
     if (hasElectron) {
       if (window.electronAPI.onUsbDebugReady) {
         window.electronAPI.onUsbDebugReady((dev) => {
+          applyConnectedElectronDevice(dev, true);
+        });
+      }
+      // Seamlessly enrich OS version, exact marketing name & package counts once background query finishes
+      if (window.electronAPI.onUsbMetaUpdated) {
+        window.electronAPI.onUsbMetaUpdated((dev) => {
+          if (!state.usbConnected || !state.usbDebugAuthorized) return;
           const displayModel = formatRealModelName(dev.model || dev.rawModel || "Android", dev.brand || "");
           state.liveDeviceMeta = {
             serial: dev.serial,
+            rawModel: dev.rawModel || dev.model || "",
             model: displayModel,
             os: dev.os || "Android",
             userPkg: dev.userPkg || 0,
@@ -867,11 +907,19 @@ export function initFixitShieledEngine(): () => void {
             totalPkg: dev.totalPkg || ((dev.userPkg || 0) + (dev.sysPkg || 0)),
             market: dev.market || "Google Play Store"
           };
-          const label = `${displayModel} • ${dev.serial}`;
-          state.connectionSource = "ELECTRON";
-          onUsbStateChanged(true, true, label);
+          state.connectedDeviceLabel = `${displayModel} • ${dev.serial}`;
+          updateUsbConnectionUI();
           renderDeviceManagerCard();
-          syncElectronScrcpyFrame(dev.serial);
+          const modal = document.getElementById("usbActionModal");
+          if (modal && !modal.classList.contains("hidden")) {
+            const titleEl = document.getElementById("usbModalDeviceTitle");
+            const subEl = document.getElementById("usbModalDeviceSub");
+            if (titleEl) titleEl.textContent = `${dev.brand ? dev.brand + " • " : ""}${displayModel}`;
+            if (subEl) {
+              const pkgNote = state.liveDeviceMeta.totalPkg > 0 ? ` • ${state.liveDeviceMeta.totalPkg} แอพ` : "";
+              subEl.textContent = `Serial: ${dev.serial || "-"} • ${state.liveDeviceMeta.os}${pkgNote} — พร้อมทำงานทันที`;
+            }
+          }
         });
       }
       if (window.electronAPI.onUsbDisconnected) {
@@ -882,39 +930,38 @@ export function initFixitShieledEngine(): () => void {
           renderDeviceManagerCard();
         });
       }
-      window.addEventListener("resize", () => {
+      window.addEventListener("resize", debounceFn(() => {
         if (state.usbConnected && state.usbDebugAuthorized) {
           const serial = (state.connectedDeviceLabel.split("•")[1] || "").trim();
           syncElectronScrcpyFrame(serial);
         }
-      });
+      }, 150));
     }
 
-    // Real USB Plug-in Handler (Auto-uses Electron ADB when on Desktop, or WebUSB @yume-chan/adb when Online)
+    // Real USB Plug-in Handler (Instant fast-path on Electron Desktop, or WebUSB @yume-chan/adb Online)
     document.getElementById("realUsbPlugBtn").addEventListener("click", async () => {
       if (hasElectron) {
         try {
-          const list = await window.electronAPI.listDevices();
-          const usbDev = (list || []).find(d => d.mode === "USB");
+          const fastList = window.electronAPI.listDevicesFast
+            ? await window.electronAPI.listDevicesFast()
+            : await window.electronAPI.listDevices();
+          const usbDev = (fastList || []).find(d => d.mode === "USB") || (fastList || [])[0];
           if (!usbDev) {
             onUsbStateChanged(false, false, "");
             showToast("ไม่พบมือถือที่เปิด USB Debugging — กรุณาเสียบสายและกดอนุญาตบนหน้าจอมือถือ", "error");
             return;
           }
-          const displayModel = formatRealModelName(usbDev.model || usbDev.rawModel || "Android", usbDev.brand || "");
-          state.liveDeviceMeta = {
-            serial: usbDev.serial,
-            model: displayModel,
-            os: usbDev.os || "Android",
-            userPkg: usbDev.userPkg || 0,
-            sysPkg: usbDev.sysPkg || 0,
-            totalPkg: usbDev.totalPkg || ((usbDev.userPkg || 0) + (usbDev.sysPkg || 0)),
-            market: usbDev.market || "Google Play Store"
-          };
-          state.connectionSource = "ELECTRON";
-          onUsbStateChanged(true, true, `${displayModel} • ${usbDev.serial}`);
-          renderDeviceManagerCard();
-          syncElectronScrcpyFrame(usbDev.serial);
+          // Connect and pop up action menu immediately (~40ms)
+          applyConnectedElectronDevice(usbDev, true);
+          // Refine full metadata asynchronously in background
+          if (usbDev.fastDetected && window.electronAPI.listDevices) {
+            window.electronAPI.listDevices().then((fullList) => {
+              const fullDev = (fullList || []).find(d => d.serial === usbDev.serial);
+              if (fullDev && state.usbConnected) {
+                applyConnectedElectronDevice(fullDev, false);
+              }
+            }).catch(() => {});
+          }
         } catch (err) {
           showToast("ADB Error: " + err.message, "error");
         }
@@ -962,6 +1009,24 @@ export function initFixitShieledEngine(): () => void {
     });
 
     if (navigator.usb) {
+      navigator.usb.addEventListener("connect", (ev) => {
+        const dev = ev && ev.device;
+        if (!dev || hasElectron) return;
+        const vidHex = "VID_" + dev.vendorId.toString(16).toUpperCase().padStart(4, "0");
+        const pidHex = "PID_" + dev.productId.toString(16).toUpperCase().padStart(4, "0");
+        const brandName = dev.manufacturerName || "Android";
+        const modelName = dev.productName || `${brandName} USB Device`;
+        showToast(`ตรวจพบสาย USB ทันที: ${brandName} ${modelName} — พร้อมทำงาน`, "success");
+        if (typeof openUsbActionChooser === "function") {
+          openUsbActionChooser({
+            brand: brandName,
+            model: modelName,
+            serial: dev.serialNumber || `${vidHex}:${pidHex}`,
+            os: "WebUSB Connected",
+            debugAuthorized: state.usbDebugAuthorized
+          });
+        }
+      });
       navigator.usb.addEventListener("disconnect", () => {
         if (state.usbConnected) onUsbStateChanged(false, false, "");
       });
@@ -1206,7 +1271,7 @@ export function initFixitShieledEngine(): () => void {
           stepTag: "STEP 1/6 • DB READY"
         });
         pushPipeFeed(`[STEP 1/6] โหลดฐานข้อมูลไวรัส/โฆษณา ${TOTAL_DB_SIGNATURES.toLocaleString()} ซิกเนเจอร์สำเร็จ ✓`);
-        if (!await sleepChecked(350, runId)) return;
+        if (!await sleepChecked(120, runId)) return;
 
         PIPELINE_STEPS[0].status = "done";
         PIPELINE_STEPS[0].detail = `${TOTAL_DB_SIGNATURES.toLocaleString()} ตัว ✓`;
@@ -1223,25 +1288,36 @@ export function initFixitShieledEngine(): () => void {
 
         if (state.connectionSource === "ELECTRON" && hasElectron && window.electronAPI.scanAllPackages) {
           if (window.electronAPI.onScanProgress) {
+            let pendingScanEv = null;
+            let scanRafId = 0;
+            const flushScanProgressUi = () => {
+              scanRafId = 0;
+              const ev = pendingScanEv;
+              if (!ev || runId !== pipelineRunId) return;
+              const subPct = 18 + Math.round(((ev.index || 1) / Math.max(1, ev.total || 1)) * 27);
+              PIPELINE_STEPS[1].detail = `${ev.index}/${ev.total} แอพ`;
+              setPipelineHeader("STEP 2/6", `กำลังสแกน [${ev.index}/${ev.total}]: ${ev.pkg}`, subPct);
+              updatePopupStage({
+                title: `ขั้นตอนที่ 2/6 สแกนไวรัส/โฆษณา (เรียลไทม์) • ${profile.model}`,
+                stageLabel: `กำลังตรวจแพ็กเกจ [${ev.index}/${ev.total}] เทียบฐานข้อมูล ${TOTAL_DB_SIGNATURES.toLocaleString()}+ ตัว`,
+                pkgText: ev.pkg,
+                subReason: `ตรวจ Overlay / ซ่อนไอคอน / โฆษณาเด้ง • พบแล้ว ${ev.threatsFound || 0} ตัว`,
+                strike: false,
+                counterText: `สแกนแล้ว ${ev.index} / ${ev.total} แอพ (พบภัยคุกคาม ${ev.threatsFound || 0} ตัว)`,
+                pct: subPct,
+                profile,
+                stepTag: `SCAN ${ev.index}/${ev.total}`,
+                rogueCount: ev.rogueLaunchers || 0
+              });
+            };
             unsubScanProgress = window.electronAPI.onScanProgress((ev) => {
               if (runId !== pipelineRunId || !ev) return;
               if (ev.phase === "scanning") {
-                const subPct = 18 + Math.round(((ev.index || 1) / Math.max(1, ev.total || 1)) * 27);
-                PIPELINE_STEPS[1].detail = `${ev.index}/${ev.total} แอพ`;
-                setPipelineHeader("STEP 2/6", `กำลังสแกน [${ev.index}/${ev.total}]: ${ev.pkg}`, subPct);
-                updatePopupStage({
-                  title: `ขั้นตอนที่ 2/6 สแกนไวรัส/โฆษณา (เรียลไทม์) • ${profile.model}`,
-                  stageLabel: `กำลังตรวจแพ็กเกจ [${ev.index}/${ev.total}] เทียบฐานข้อมูล ${TOTAL_DB_SIGNATURES.toLocaleString()}+ ตัว`,
-                  pkgText: ev.pkg,
-                  subReason: `ตรวจ Overlay / ซ่อนไอคอน / โฆษณาเด้ง • พบแล้ว ${ev.threatsFound || 0} ตัว`,
-                  strike: false,
-                  counterText: `สแกนแล้ว ${ev.index} / ${ev.total} แอพ (พบภัยคุกคาม ${ev.threatsFound || 0} ตัว)`,
-                  pct: subPct,
-                  profile,
-                  stepTag: `SCAN ${ev.index}/${ev.total}`,
-                  rogueCount: ev.rogueLaunchers || 0
-                });
-                pushPipeFeed(`[SCAN ${ev.index}/${ev.total}] ตรวจ: ${ev.pkg}`);
+                pendingScanEv = ev;
+                if (!scanRafId) scanRafId = requestAnimationFrame(flushScanProgressUi);
+                if (ev.index === 1 || ev.index === ev.total || ev.index % 4 === 0) {
+                  pushPipeFeed(`[SCAN ${ev.index}/${ev.total}] ตรวจ: ${ev.pkg}`);
+                }
               } else if (ev.message) {
                 pushPipeFeed(`[ADB] ${ev.message}`);
               }
@@ -1292,7 +1368,7 @@ export function initFixitShieledEngine(): () => void {
               stepTag: `SCAN ${k + 1}/${state.apps.length}`
             });
             pushPipeFeed(`[SCAN ${k + 1}/${state.apps.length}] ${appItem.pkg} -> ${appItem.autoRemove ? "⚠ พบภัยคุกคาม!" : "🛡 ปลอดภัย"}`);
-            if (!await sleepChecked(320, runId)) return;
+            if (!await sleepChecked(110, runId)) return;
           }
         }
 
@@ -1360,7 +1436,7 @@ export function initFixitShieledEngine(): () => void {
           rogueCount: rogueLaunchers.length
         });
         pushPipeFeed(`[STEP 3/6] ตรวจ Launcher เสร็จสิ้น: พบ Launcher แปลกปลอม ${rogueLaunchers.length} ตัว`);
-        if (!await sleepChecked(550, runId)) return;
+        if (!await sleepChecked(180, runId)) return;
 
         PIPELINE_STEPS[2].status = "done";
         PIPELINE_STEPS[2].detail = rogueLaunchers.length > 0 ? `พบปลอม ${rogueLaunchers.length} ตัว` : "ระบบแท้ ✓";
@@ -1432,7 +1508,7 @@ export function initFixitShieledEngine(): () => void {
           showToast(`สแกนละเอียดครบแล้ว! พบแอพเสี่ยง ${targets.length} ตัว สามารถเช็คแอพและติ๊กเลือกลบเองได้ทันที`, "success");
           return;
         }
-        if (!await sleepChecked(1800, runId)) return;
+        if (!await sleepChecked(600, runId)) return;
 
         PIPELINE_STEPS[3].status = "done";
         PIPELINE_STEPS[3].detail = `พบ ${targets.length} ตัว ✓`;
@@ -1483,7 +1559,7 @@ export function initFixitShieledEngine(): () => void {
           } else {
             pushPipeFeed(`[STEP 5/6] ⚠ ไม่สามารถลบได้: ${pkg}`);
           }
-          if (!await sleepChecked(450, runId)) return;
+          if (!await sleepChecked(140, runId)) return;
         }
 
         if (targets.length > 0) {
@@ -1562,7 +1638,7 @@ export function initFixitShieledEngine(): () => void {
           if (runId === pipelineRunId) {
             document.getElementById("destroyModal").classList.add("hidden");
           }
-        }, 2600);
+        }, 1400);
       } catch (err) {
         pushPipeFeed(`[ERROR] เกิดข้อผิดพลาดระหว่างทำงาน: ${err && err.message ? err.message : "ไม่ทราบสาเหตุ"}`);
         showToast("เกิดข้อผิดพลาดระหว่างสแกน แต่ระบบปลดล็อกหน้าต่างให้แล้ว", "error");
@@ -1727,7 +1803,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shieled Pro V1.7 เริ่มทำงานแล้ว (เอนจิ้นลบไวรัสจริง + โหมดดาร์กชัดเจน)");
+    addLog("Fixit Shieled Pro V1.8 เริ่มทำงานแล้ว (Fast USB Instant Connect + เอนจิ้นลบไวรัสความเร็วสูง)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -1909,7 +1985,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shieled-Pro-V1.7-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shieled-Pro-V1.8-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2066,15 +2142,15 @@ export function initFixitShieledEngine(): () => void {
     async function triggerProgramDownload() {
       const db = await getAdminDbAsync();
       let url = (db.downloadUrl || "").trim();
-      const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro");
+      const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("Fixit-Shieled-Pro-V1.7-PC-Installer-Pack.zip");
       if (isPlaceholder) {
-        url = "/Fixit-Shieled-Pro-V1.7-PC-Installer-Pack.zip";
+        url = "/Fixit-Shieled-Pro-V1.8-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shieled-Pro-V1.7-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shieled-Pro-V1.8-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -2775,7 +2851,7 @@ export function initFixitShieledEngine(): () => void {
         renderAllAppsWorkspace();
       });
     });
-    document.getElementById("allAppsSearchInput")?.addEventListener("input", renderAllAppsWorkspace);
+    document.getElementById("allAppsSearchInput")?.addEventListener("input", debounceFn(renderAllAppsWorkspace, 120));
     document.getElementById("allAppsDeleteSelectedBtn")?.addEventListener("click", () => deleteSelectedPackages(state.selectedAllApps));
     document.getElementById("deepSelectThreatsBtn")?.addEventListener("click", selectThreatCheckboxesInDeepScan);
     document.getElementById("deepClearSelectBtn")?.addEventListener("click", () => { state.selectedDeepApps.clear(); renderDeepScanWorkspace(); });
@@ -2909,16 +2985,7 @@ export function initFixitShieledEngine(): () => void {
         }
       });
     }
-    // ตรวจสอบอัตโนมัติทันทีตอนเปิดโปรแกรม (กรณีเสียบสาย USB ค้างไว้ก่อนเปิดแอป)
-    if (hasElectron && window.electronAPI.detectUsbNoDebug) {
-      setTimeout(async () => {
-        if (state.usbDebugAuthorized) return;
-        const list = await withTimeout(window.electronAPI.detectUsbNoDebug().catch(() => []), 12000, []);
-        if (list && list.length > 0 && !state.usbDebugAuthorized) {
-          showNoDebugDeviceCard(list[0]);
-        }
-      }, 1200);
-    }
+    // Electron main.js polls fast ADB at 150ms & No-Debug at 300ms after load automatically (no redundant 1200ms boot query needed)
 
     document.getElementById("checkNoDebugModelBtn")?.addEventListener("click", async () => {
       if (hasElectron && window.electronAPI.detectUsbNoDebug) {
@@ -2996,9 +3063,11 @@ export function initFixitShieledEngine(): () => void {
       const sub = document.getElementById("usbModalDeviceSub");
       const autoBtn = document.getElementById("usbChoiceAutoScanBtn");
       const deepBtn = document.getElementById("usbChoiceDeepScanBtn");
+      const allAppsBtn = document.getElementById("usbChoiceAllAppsBtn");
+      const sysRepairBtn = document.getElementById("usbChoiceSysRepairBtn");
 
       if (badge) {
-        badge.textContent = isDbg ? "🔌 เชื่อมต่อ USB Debugging สำเร็จ — เลือกการทำงาน" : "📱 ตรวจพบสาย USB (ยังไม่เปิด Debug) — เช็ครุ่น/อะไหล่ได้ทันที";
+        badge.textContent = isDbg ? "⚡ เชื่อมต่อ USB พร้อมทำงานทันที — เลือกเมนูที่ต้องการ" : "📱 ตรวจพบสาย USB (ยังไม่เปิด Debug) — เช็ครุ่น/อะไหล่ได้ทันที";
         badge.className = isDbg
           ? "px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold"
           : "px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-bold";
@@ -3006,11 +3075,13 @@ export function initFixitShieledEngine(): () => void {
       if (title) title.textContent = `${info.brand ? info.brand + " • " : ""}${info.model || "Android Device"}`;
       if (sub) {
         sub.textContent = isDbg
-          ? `Serial: ${info.serial || "-"} • ${info.os || "Android"} — ระบบจะยังไม่สแกนหรือลบแอพจนกว่าช่างจะกดเลือก`
+          ? `Serial: ${info.serial || "-"} • ${info.os || "Android"} — พร้อมทำงานทันที เลือกคำสั่งด้านล่างได้เลย`
           : `ตรวจพบผ่าน USB/MTP (ยังไม่เปิด USB Debugging) — สามารถกดเช็คชื่อรุ่นหรือเช็คอะไหล่เทียบได้ทันที`;
       }
       if (autoBtn) autoBtn.classList.toggle("opacity-60", !isDbg);
       if (deepBtn) deepBtn.classList.toggle("opacity-60", !isDbg);
+      if (allAppsBtn) allAppsBtn.classList.toggle("opacity-60", !isDbg);
+      if (sysRepairBtn) sysRepairBtn.classList.toggle("opacity-60", !isDbg);
       modal.classList.remove("hidden");
     }
 
@@ -3047,6 +3118,33 @@ export function initFixitShieledEngine(): () => void {
       runFullAutomatedPipeline();
     });
 
+    document.getElementById("usbChoiceAllAppsBtn")?.addEventListener("click", () => {
+      closeUsbActionChooser();
+      if (!state.usbDebugAuthorized) {
+        showToast("กรุณาเปิด USB Debugging บนมือถือก่อนจึงจะดูรายการแอพทั้งหมดได้ครับ", "error");
+        return;
+      }
+      switchMainTab("allapps");
+      const refreshBtn = document.getElementById("refreshAllAppsBtn");
+      if (refreshBtn && (!state.apps || state.apps.length === 0)) {
+        refreshBtn.click();
+      } else {
+        renderAllAppsWorkspace();
+      }
+    });
+
+    document.getElementById("usbChoiceSysRepairBtn")?.addEventListener("click", () => {
+      closeUsbActionChooser();
+      if (!state.usbDebugAuthorized) {
+        showToast("กรุณาเปิด USB Debugging บนมือถือก่อนจึงจะใช้เครื่องมือกู้คืนไฟล์ระบบได้ครับ", "error");
+        return;
+      }
+      switchMainTab("repairhub");
+      setTimeout(() => {
+        document.getElementById("sysRepairAndResetSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    });
+
     document.getElementById("usbChoiceCheckModelBtn")?.addEventListener("click", () => {
       closeUsbActionChooser();
       if (state.usbDebugAuthorized) {
@@ -3063,18 +3161,6 @@ export function initFixitShieledEngine(): () => void {
       closeUsbActionChooser();
       lookupConnectedDeviceInParts();
     });
-
-    // เปิด Modal เลือกทำงานด้วยเมื่อตรวจพบมือถือแบบยังไม่เปิด USB Debugging
-    if (hasElectron && window.electronAPI.onUsbNoDebugDetected) {
-      window.electronAPI.onUsbNoDebugDetected((dev) => {
-        openUsbActionChooser({
-          brand: dev.brand,
-          model: dev.model,
-          serial: dev.serial,
-          debugAuthorized: false
-        });
-      });
-    }
 
     // ==================== ฐานข้อมูลอะไหล่เทียบสำหรับร้านซ่อม (หน้าจอ / แบตเตอรี่ / โมเดลใช้ร่วมกัน) ====================
     const DEFAULT_PARTS_DB = [
@@ -3288,7 +3374,7 @@ export function initFixitShieledEngine(): () => void {
     }
 
     document.getElementById("partsLookupConnectedBtn")?.addEventListener("click", lookupConnectedDeviceInParts);
-    document.getElementById("partsSearchInput")?.addEventListener("input", renderPartsCatalog);
+    document.getElementById("partsSearchInput")?.addEventListener("input", debounceFn(renderPartsCatalog, 120));
     document.getElementById("partsToggleAddBtn")?.addEventListener("click", () => {
       document.getElementById("partsAddForm")?.classList.toggle("hidden");
     });

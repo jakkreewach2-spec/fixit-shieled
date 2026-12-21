@@ -178,9 +178,9 @@ async function getDeviceMeta(serial, fallbackModel) {
   ].join("; ");
 
   const [propOut, userOut, sysOut] = await Promise.all([
-    runAdb(["-s", serial, "shell", propScript], 5000).catch(() => ""),
-    runAdb(["-s", serial, "shell", "pm", "list", "packages", "-3"], 6000).catch(() => ""),
-    runAdb(["-s", serial, "shell", "pm", "list", "packages", "-s"], 6000).catch(() => ""),
+    runAdb(["-s", serial, "shell", propScript], 3500).catch(() => ""),
+    runAdb(["-s", serial, "shell", "pm", "list", "packages", "-3"], 4500).catch(() => ""),
+    runAdb(["-s", serial, "shell", "pm", "list", "packages", "-s"], 4500).catch(() => ""),
   ]);
 
   const kv = {};
@@ -235,34 +235,73 @@ async function getDeviceMeta(serial, fallbackModel) {
   return { brand, rawModel, model: displayModel, os, userPkg, sysPkg, totalPkg };
 }
 
-async function listDevices() {
-  const out = await runAdb(["devices", "-l"], 6000);
+function warmUpAdb() {
+  return runAdb(["start-server"], 4000).catch(() => "");
+}
+
+// Fast ~40ms USB detection using `adb devices -l` only (no blocking shell/pm queries)
+async function listDevicesFast() {
+  const out = await runAdb(["devices", "-l"], 2500).catch(() => "");
   const rawLines = out
-    .split("\n")
+    .split(/\r?\n/)
     .slice(1)
     .filter((line) => /\sdevice(\s|$)/.test(line));
 
-  const devices = [];
-  for (const line of rawLines) {
+  return rawLines.map((line) => {
     const parts = line.trim().split(/\s+/);
     const serial = parts[0];
     const modelMatch = line.match(/model:([^\s]+)/);
-    const fallbackModel = modelMatch ? modelMatch[1].replace(/_/g, "-") : "Android";
-    const meta = await getDeviceMeta(serial, fallbackModel).catch(() => ({
-      brand: "",
-      rawModel: fallbackModel,
-      model: fallbackModel,
-      os: "Android",
+    const deviceMatch = line.match(/device:([^\s]+)/);
+    const rawModel = (modelMatch ? modelMatch[1] : (deviceMatch ? deviceMatch[1] : "Android")).replace(/_/g, "-");
+    const brand = inferBrandFromModelText(rawModel, "");
+    let displayModel = enrichModelName(rawModel, brand || "Android");
+    if (brand && !displayModel.toUpperCase().includes(brand.toUpperCase())) {
+      displayModel = `${brand} ${displayModel}`;
+    }
+    return {
+      serial,
+      brand,
+      rawModel,
+      model: displayModel,
+      os: "Android (เชื่อมต่อ USB พร้อมทำงาน)",
       userPkg: 0,
       sysPkg: 0,
       totalPkg: 0,
-    }));
-    devices.push({
-      serial,
-      ...meta,
+      fastDetected: true,
       mode: serial.includes(":") ? "Wi-Fi" : "USB",
-    });
-  }
+    };
+  });
+}
+
+async function listDevices() {
+  const out = await runAdb(["devices", "-l"], 4500);
+  const rawLines = out
+    .split(/\r?\n/)
+    .slice(1)
+    .filter((line) => /\sdevice(\s|$)/.test(line));
+
+  const devices = await Promise.all(
+    rawLines.map(async (line) => {
+      const parts = line.trim().split(/\s+/);
+      const serial = parts[0];
+      const modelMatch = line.match(/model:([^\s]+)/);
+      const fallbackModel = modelMatch ? modelMatch[1].replace(/_/g, "-") : "Android";
+      const meta = await getDeviceMeta(serial, fallbackModel).catch(() => ({
+        brand: "",
+        rawModel: fallbackModel,
+        model: fallbackModel,
+        os: "Android",
+        userPkg: 0,
+        sysPkg: 0,
+        totalPkg: 0,
+      }));
+      return {
+        serial,
+        ...meta,
+        mode: serial.includes(":") ? "Wi-Fi" : "USB",
+      };
+    })
+  );
   return devices;
 }
 
@@ -1196,21 +1235,21 @@ async function _detectConnectedUsbNoDebugImpl() {
         $sp = $null
         try {
           $sp = New-Object System.IO.Ports.SerialPort $com, 115200, 'None', 8, 'One'
-          $sp.ReadTimeout = 700
-          $sp.WriteTimeout = 700
+          $sp.ReadTimeout = 350
+          $sp.WriteTimeout = 350
           $sp.DtrEnable = $true
           $sp.RtsEnable = $true
           $sp.Open()
           $sp.DiscardInBuffer()
           $sp.Write("AT+DEVCONINFO\`r\`n")
-          Start-Sleep -Milliseconds 260
+          Start-Sleep -Milliseconds 120
           $resp = $sp.ReadExisting()
           if (-not ($resp -match 'MN\\(')) {
             $sp.Write("AT+CGMM\`r\`n")
-            Start-Sleep -Milliseconds 200
+            Start-Sleep -Milliseconds 110
             $resp += "\`n" + $sp.ReadExisting()
             $sp.Write("AT+CGSN\`r\`n")
-            Start-Sleep -Milliseconds 180
+            Start-Sleep -Milliseconds 100
             $resp += "\`n" + $sp.ReadExisting()
           }
           $sp.Close()
@@ -1343,7 +1382,7 @@ async function _detectConnectedUsbNoDebugImpl() {
     execFile(
       "powershell.exe",
       ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", psScript],
-      { timeout: 10500, maxBuffer: 1024 * 1024 * 6, windowsHide: true },
+      { timeout: 5500, maxBuffer: 1024 * 1024 * 6, windowsHide: true },
       (err, stdout) => {
         if (err || !stdout || !stdout.trim()) return resolve([]);
         try {
@@ -1769,7 +1808,10 @@ async function factoryResetDevice(serial, mode = "recovery") {
 
 module.exports = {
   getDbStats,
+  warmUpAdb,
+  listDevicesFast,
   listDevices,
+  getDeviceMeta,
   scanAllPackages,
   getPackageDetail,
   scanAndDestroyMalware,

@@ -2,7 +2,10 @@ const { app, BrowserWindow, ipcMain, shell, dialog } = require("electron");
 const path = require("path");
 const {
   getDbStats,
+  warmUpAdb,
+  listDevicesFast,
   listDevices,
+  getDeviceMeta,
   scanAllPackages,
   getPackageDetail,
   scanAndDestroyMalware,
@@ -61,7 +64,10 @@ function createWindow() {
     try { mainWindow.webContents.setZoomFactor(1.0); } catch (_) {}
     lastAuthorizedSerial = null;
     lastNoDebugKey = null;
-    setTimeout(() => runSingleUsbPoll(), 600);
+    setTimeout(() => {
+      runFastAdbPoll();
+      setTimeout(() => runNoDebugUsbPoll(), 150);
+    }, 150);
   });
 
   if (process.env.NODE_ENV === "development") {
@@ -99,6 +105,7 @@ ipcMain.handle("admin:update-user", (_e, payload) => adminUpdateUser(payload));
 ipcMain.handle("admin:revoke-key", (_e, payload) => adminRevokeKey(payload));
 ipcMain.handle("admin:save-settings", (_e, payload) => adminSaveSettings(payload));
 ipcMain.handle("adb:db-stats", () => getDbStats());
+ipcMain.handle("adb:list-devices-fast", () => listDevicesFast());
 ipcMain.handle("adb:list-devices", () => listDevices());
 ipcMain.handle("adb:scan-all", (_e, serial) =>
   scanAllPackages(serial, (progress) => {
@@ -148,57 +155,99 @@ ipcMain.on("scrcpy:sync-bounds", (_e, payload) => {
 });
 ipcMain.on("scrcpy:stop", () => stopScrcpy());
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  warmUpAdb();
+  createWindow();
+  startUsbDebugWatcher();
+});
 app.on("window-all-closed", () => {
+  if (adbPollTimer) clearTimeout(adbPollTimer);
+  if (noDebugPollTimer) clearTimeout(noDebugPollTimer);
   stopScrcpy();
   if (process.platform !== "darwin") app.quit();
 });
 
 let lastAuthorizedSerial = null;
 let lastNoDebugKey = null;
-let usbPollRunning = false;
-let usbPollTimer = null;
+let adbPollRunning = false;
+let noDebugPollRunning = false;
+let adbPollTimer = null;
+let noDebugPollTimer = null;
 
-async function runSingleUsbPoll() {
-  if (usbPollRunning || !mainWindow || mainWindow.isDestroyed()) return;
-  usbPollRunning = true;
+// FAST NON-BLOCKING ADB POLL (~40ms per check, runs every 400ms — NEVER blocked by PowerShell)
+async function runFastAdbPoll() {
+  if (adbPollRunning || !mainWindow || mainWindow.isDestroyed()) return;
+  adbPollRunning = true;
   try {
-    const devices = await listDevices();
-    const usbDev = devices.find((d) => d.mode === "USB");
+    const devices = await listDevicesFast();
+    const usbDev = devices.find((d) => d.mode === "USB") || devices[0];
     if (usbDev && usbDev.serial !== lastAuthorizedSerial) {
       lastAuthorizedSerial = usbDev.serial;
       lastNoDebugKey = null;
+      // 1) Emit immediately (< 0.4s) so the action popup & workspace open right away!
       mainWindow.webContents.send("usb-debug-ready", usbDev);
-    } else if (!usbDev) {
-      if (lastAuthorizedSerial) {
-        lastAuthorizedSerial = null;
-        mainWindow.webContents.send("usb-disconnected");
-      }
-      const noDbg = await detectConnectedUsbNoDebug().catch(() => []);
-      if (noDbg && noDbg.length > 0) {
-        const d0 = noDbg[0];
-        const key = `${d0.brand}|${d0.model}|${d0.vid}|${d0.pid}|${d0.serial}`;
-        if (key !== lastNoDebugKey) {
-          lastNoDebugKey = key;
-          mainWindow.webContents.send("usb-nodebug-detected", d0);
-        }
-      } else if (lastNoDebugKey) {
-        lastNoDebugKey = null;
-        mainWindow.webContents.send("usb-nodebug-disconnected");
-      }
+      // 2) Enrich full marketing name, Android version & package count asynchronously in background
+      const targetSerial = usbDev.serial;
+      getDeviceMeta(targetSerial, usbDev.rawModel)
+        .then((fullMeta) => {
+          if (
+            lastAuthorizedSerial === targetSerial &&
+            mainWindow &&
+            !mainWindow.isDestroyed()
+          ) {
+            mainWindow.webContents.send("usb-meta-updated", {
+              serial: targetSerial,
+              mode: usbDev.mode,
+              ...fullMeta,
+            });
+          }
+        })
+        .catch(() => {});
+    } else if (!usbDev && lastAuthorizedSerial) {
+      lastAuthorizedSerial = null;
+      mainWindow.webContents.send("usb-disconnected");
     }
   } catch (_) {
   } finally {
-    usbPollRunning = false;
+    adbPollRunning = false;
+  }
+}
+
+// INDEPENDENT BACKGROUND NO-DEBUG / MTP / AT-MODEM WATCHER (skipped while ADB is connected)
+async function runNoDebugUsbPoll() {
+  if (noDebugPollRunning || lastAuthorizedSerial || !mainWindow || mainWindow.isDestroyed()) return;
+  noDebugPollRunning = true;
+  try {
+    const noDbg = await detectConnectedUsbNoDebug().catch(() => []);
+    if (lastAuthorizedSerial || !mainWindow || mainWindow.isDestroyed()) return;
+    if (noDbg && noDbg.length > 0) {
+      const d0 = noDbg[0];
+      const key = `${d0.brand}|${d0.model}|${d0.vid}|${d0.pid}|${d0.serial}`;
+      if (key !== lastNoDebugKey) {
+        lastNoDebugKey = key;
+        mainWindow.webContents.send("usb-nodebug-detected", d0);
+      }
+    } else if (lastNoDebugKey) {
+      lastNoDebugKey = null;
+      mainWindow.webContents.send("usb-nodebug-disconnected");
+    }
+  } catch (_) {
+  } finally {
+    noDebugPollRunning = false;
   }
 }
 
 function startUsbDebugWatcher() {
-  const tick = async () => {
-    await runSingleUsbPoll();
-    usbPollTimer = setTimeout(tick, 2200);
+  const adbTick = async () => {
+    await runFastAdbPoll();
+    adbPollTimer = setTimeout(adbTick, 400);
   };
-  usbPollTimer = setTimeout(tick, 1000);
+  const noDebugTick = async () => {
+    await runNoDebugUsbPoll();
+    noDebugPollTimer = setTimeout(noDebugTick, 1600);
+  };
+  adbPollTimer = setTimeout(adbTick, 250);
+  noDebugPollTimer = setTimeout(noDebugTick, 700);
 }
 
 ipcMain.handle("adb:inspect-system-health", async (_e, serial) => {
@@ -213,6 +262,4 @@ ipcMain.handle("adb:clean-browser-push", async (_e, serial) => {
 ipcMain.handle("adb:factory-reset", async (_e, { serial, mode }) => {
   return await factoryResetDevice(serial, mode || "recovery");
 });
-
-app.whenReady().then(() => startUsbDebugWatcher());
 

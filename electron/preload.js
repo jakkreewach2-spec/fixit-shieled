@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   adminRevokeKey: (payload) => ipcRenderer.invoke("admin:revoke-key", payload),
   adminSaveSettings: (payload) => ipcRenderer.invoke("admin:save-settings", payload),
   getDbStats: () => ipcRenderer.invoke("adb:db-stats"),
+  listDevicesFast: () => ipcRenderer.invoke("adb:list-devices-fast"),
   listDevices: () => ipcRenderer.invoke("adb:list-devices"),
   scanAllPackages: (serial) => ipcRenderer.invoke("adb:scan-all", serial),
   getPackageDetail: (payload) => ipcRenderer.invoke("adb:pkg-detail", payload),
@@ -41,6 +42,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
     const h = (_e, dev) => cb(dev);
     ipcRenderer.on("usb-debug-ready", h);
     return () => ipcRenderer.removeListener("usb-debug-ready", h);
+  },
+  onUsbMetaUpdated: (cb) => {
+    const h = (_e, dev) => cb(dev);
+    ipcRenderer.on("usb-meta-updated", h);
+    return () => ipcRenderer.removeListener("usb-meta-updated", h);
   },
   onUsbNoDebugDetected: (cb) => {
     const h = (_e, dev) => cb(dev);

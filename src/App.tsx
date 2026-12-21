@@ -1,6 +1,66 @@
 import { useEffect } from "react";
 import { initFixitShieledEngine } from "./fixitEngine";
 
+function FixitShieldLogo({ idPrefix, className = "w-7 h-7" }: { idPrefix: string; className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${idPrefix}Rim`} x1="10" y1="4" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#93C5FD" />
+          <stop offset="45%" stopColor="#38BDF8" />
+          <stop offset="100%" stopColor="#34D399" />
+        </linearGradient>
+        <linearGradient id={`${idPrefix}BodyL`} x1="8" y1="6" x2="34" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#3B82F6" />
+          <stop offset="55%" stopColor="#2563EB" />
+          <stop offset="100%" stopColor="#1D4ED8" />
+        </linearGradient>
+        <linearGradient id={`${idPrefix}BodyR`} x1="32" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1E40AF" />
+          <stop offset="100%" stopColor="#0F172A" />
+        </linearGradient>
+        <linearGradient id={`${idPrefix}Check`} x1="20" y1="22" x2="45" y2="42" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#A7F3D0" />
+        </linearGradient>
+      </defs>
+      {/* Classic Curved Security Shield — Left Light Facet */}
+      <path
+        d="M32 5C24.5 10.2 15.8 12.6 10.4 13.4C9.6 13.5 9 14.2 9 15V30.8C9 45.2 18.8 55.1 31.3 59.4C31.5 59.5 31.8 59.5 32 59.5V5Z"
+        fill={`url(#${idPrefix}BodyL)`}
+      />
+      {/* Classic Curved Security Shield — Right Deep Facet */}
+      <path
+        d="M32 5C39.5 10.2 48.2 12.6 53.6 13.4C54.4 13.5 55 14.2 55 15V30.8C55 45.2 45.2 55.1 32.7 59.4C32.5 59.5 32.2 59.5 32 59.5V5Z"
+        fill={`url(#${idPrefix}BodyR)`}
+      />
+      {/* Metallic Outer Bevel Rim */}
+      <path
+        d="M32 5C24.5 10.2 15.8 12.6 10.4 13.4C9.6 13.5 9 14.2 9 15V30.8C9 45.2 18.8 55.1 31.3 59.4C31.8 59.6 32.2 59.6 32.7 59.4C45.2 55.1 55 45.2 55 30.8V15C55 14.2 54.4 13.5 53.6 13.4C48.2 12.6 39.5 10.2 32 5Z"
+        stroke={`url(#${idPrefix}Rim)`}
+        strokeWidth="2.8"
+        strokeLinejoin="round"
+      />
+      {/* Subtle Inner Shield Trim */}
+      <path
+        d="M32 10.4C26 14.4 19.2 16.5 14.5 17.2V30.6C14.5 41.8 22 49.8 32 53.6C42 49.8 49.5 41.8 49.5 30.6V17.2C44.8 16.5 38 14.4 32 10.4Z"
+        stroke="#93C5FD"
+        strokeOpacity="0.45"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      {/* Crisp Classic Verified Protection Checkmark */}
+      <path
+        d="M21.5 32.5L28.5 39.5L43.5 24"
+        stroke={`url(#${idPrefix}Check)`}
+        strokeWidth="4.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export default function App() {
   useEffect(() => {
     return initFixitShieledEngine();
@@ -17,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELED PRO • V1.7 — ANTI-VIRUS ANDROID SUITE</span>
+        <span>FIXIT SHIELED PRO • V1.8 — ANTI-VIRUS ANDROID SUITE</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -30,20 +90,8 @@ export default function App() {
     <header className="bg-[#0B1222] border-b border-[#1A2845] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
       {/* Left: Logo + SERVER: OK */}
       <div className="flex items-center gap-2.5">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#2563EB] via-[#06B6D4] to-[#10B981] p-[2px] shadow-[0_4px_16px_rgba(6,182,212,0.45)] shrink-0">
-          <div className="w-full h-full rounded-[10px] bg-[#0B1528] flex items-center justify-center">
-            <svg className="w-6 h-6" viewBox="0 0 64 64" fill="none">
-              <defs>
-                <linearGradient id="hdrLogoGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#38BDF8"/>
-                  <stop offset="50%" stopColor="#2563EB"/>
-                  <stop offset="100%" stopColor="#10B981"/>
-                </linearGradient>
-              </defs>
-              <polygon points="32,4 56,16 56,36 32,60 8,36 8,16" fill="url(#hdrLogoGrad)" fillOpacity="0.25" stroke="url(#hdrLogoGrad)" strokeWidth="3.5" strokeLinejoin="round"/>
-              <path d="M35 15L21 34H31L29 49L43 30H33L35 15Z" fill="#FFFFFF"/>
-            </svg>
-          </div>
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1E3A8A]/90 to-[#0B1528] border border-sky-400/40 shadow-[0_4px_16px_rgba(56,189,248,0.28)] flex items-center justify-center shrink-0">
+          <FixitShieldLogo idPrefix="hdrShield" className="w-7 h-7 drop-shadow-[0_2px_6px_rgba(56,189,248,0.45)]" />
         </div>
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0F192E] border border-[#223457] text-xs font-mono-code">
           <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
@@ -158,37 +206,23 @@ export default function App() {
 
           {/* Phone View 1: Brand Standby Showcase (Logo + Program Name, replaces fake app icons) */}
           <div id="phoneHomeGrid" className="my-auto py-8 px-3 flex flex-col items-center justify-center text-center gap-4">
-            <div className="relative w-24 h-24 rounded-3xl bg-gradient-to-br from-[#6284FF] via-[#38BDF8] to-[#34D399] p-[2.5px] shadow-[0_12px_36px_rgba(98,132,255,0.42)]">
-              <div className="w-full h-full rounded-[21.5px] bg-gradient-to-br from-[#091329] via-[#10244A] to-[#0B2A3D] flex items-center justify-center relative overflow-hidden">
-                <div className="absolute -top-6 -right-6 w-20 h-20 rounded-full bg-[#6284FF]/40 blur-xl"></div>
-                <svg className="w-14 h-14 drop-shadow-[0_4px_14px_rgba(98,132,255,0.65)]" viewBox="0 0 64 64" fill="none">
-                  <defs>
-                    <linearGradient id="phoneBrandHex" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#60A5FA"/>
-                      <stop offset="50%" stopColor="#6284FF"/>
-                      <stop offset="100%" stopColor="#34D399"/>
-                    </linearGradient>
-                  </defs>
-                  <polygon points="32,4 55,15.5 55,35.5 32,60 9,35.5 9,15.5" fill="url(#phoneBrandHex)" fillOpacity="0.28" stroke="url(#phoneBrandHex)" strokeWidth="3.2" strokeLinejoin="round"/>
-                  <polygon points="32,10 49,18.5 49,34 32,53 15,34 15,18.5" fill="#0B1833" stroke="#93C5FD" strokeWidth="1.4" strokeOpacity="0.75" strokeLinejoin="round"/>
-                  <path d="M35.5 15L21 34.5H31L28.5 49L43 29.5H33L35.5 15Z" fill="#FFFFFF"/>
-                  <circle cx="51" cy="14" r="4" fill="#34D399" stroke="#FFFFFF" strokeWidth="1.5"/>
-                </svg>
-              </div>
+            <div className="relative w-24 h-24 rounded-full bg-gradient-to-b from-sky-500/20 via-blue-600/15 to-emerald-500/10 border border-sky-400/35 shadow-[0_12px_36px_rgba(37,99,235,0.35)] flex items-center justify-center">
+              <div className="absolute inset-2 rounded-full bg-sky-400/10 blur-md"></div>
+              <FixitShieldLogo idPrefix="phoneShield" className="relative w-16 h-16 drop-shadow-[0_6px_18px_rgba(56,189,248,0.5)]" />
             </div>
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#6284FF]/15 border border-[#6284FF]/40 text-[#6284FF] text-[10px] font-medium tracking-widest uppercase">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>READY FOR USB / SCRCPY</span>
+                <span>INSTANT USB / SCRCPY</span>
               </div>
               <div className="phone-brand-title text-xl font-bold tracking-tight text-white">
                 Fixit Shieled Pro
               </div>
-              <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#6284FF] to-[#34D399] text-white shadow-sm">
-                V1.7
+              <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
+                V1.8
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
-                เสียบสาย USB และเปิด USB Debugging<br/>เพื่อแสดงหน้าจอมือถือแบบเรียลไทม์
+                เสียบสาย USB แล้วพร้อมทำงานทันที<br/>ตรวจจับรุ่นไว &amp; แสดงจอมือถือแบบเรียลไทม์
               </p>
             </div>
           </div>
@@ -227,7 +261,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • 5-Threat Shield</span>
-              <span>V1.7</span>
+              <span>V1.8</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -252,39 +286,24 @@ export default function App() {
         <div id="heroAccountRow" className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
           {/* Left Hero Brand Logo + Program Name (Replaces 'สแกนไวรัสง่ายๆ เพียงแค่เชื่อมต่อเรา') */}
           <div className="xl:col-span-6 flex items-center gap-4 px-1 py-1.5">
-            <div className="relative w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#6284FF] via-[#38BDF8] to-[#34D399] p-[2.5px] shadow-[0_10px_32px_rgba(98,132,255,0.45)] shrink-0">
-              <div className="w-full h-full rounded-[13.5px] bg-gradient-to-br from-[#081226] via-[#102247] to-[#092438] flex items-center justify-center relative overflow-hidden">
-                <div className="absolute -top-5 -right-5 w-16 h-16 rounded-full bg-[#6284FF]/40 blur-lg"></div>
-                <svg className="w-12 h-12 sm:w-14 sm:h-14 drop-shadow-[0_4px_14px_rgba(98,132,255,0.6)]" viewBox="0 0 64 64" fill="none">
-                  <defs>
-                    <linearGradient id="v17HeroHex" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stopColor="#60A5FA"/>
-                      <stop offset="50%" stopColor="#6284FF"/>
-                      <stop offset="100%" stopColor="#34D399"/>
-                    </linearGradient>
-                  </defs>
-                  <polygon points="32,4 55,15.5 55,35.5 32,60 9,35.5 9,15.5" fill="url(#v17HeroHex)" fillOpacity="0.28" stroke="url(#v17HeroHex)" strokeWidth="3.2" strokeLinejoin="round"/>
-                  <polygon points="32,10 49,18.5 49,34 32,53 15,34 15,18.5" fill="#0B1833" stroke="#93C5FD" strokeWidth="1.5" strokeOpacity="0.75" strokeLinejoin="round"/>
-                  <path d="M35.5 15L21 34.5H31L28.5 49L43 29.5H33L35.5 15Z" fill="#FFFFFF"/>
-                  <circle cx="51" cy="14" r="4" fill="#34D399" stroke="#FFFFFF" strokeWidth="1.5"/>
-                </svg>
-              </div>
+            <div className="relative w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#1E3A8A]/85 via-[#0F1E3F] to-[#09142B] border border-sky-400/40 shadow-[0_10px_28px_rgba(37,99,235,0.38)] flex items-center justify-center shrink-0">
+              <FixitShieldLogo idPrefix="heroShield" className="w-13 h-13 sm:w-14 sm:h-14 drop-shadow-[0_4px_14px_rgba(56,189,248,0.55)]" />
             </div>
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-[#6D8BFF] uppercase mb-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#6284FF]"></span>
-                <span>ONE-STEP CARE</span>
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-sky-400 uppercase mb-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>INSTANT USB SHIELD</span>
               </div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-none text-white">
                   Fixit Shieled Pro
                 </h1>
-                <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#6284FF] to-[#34D399] text-white shadow">
-                  V1.7
+                <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
+                  V1.8
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
-                กรุณาเชื่อมต่อมือถือด้วย USB หรือ Wi-Fi Debugging
+                เสียบสาย USB ปุ๊บ เชื่อมต่อไว แสดงเมนูพร้อมทำงานทันที
               </p>
             </div>
           </div>
@@ -601,7 +620,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V1.7</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V1.8</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิดอัตโนมัติ</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -1061,19 +1080,14 @@ export default function App() {
         🌙 Night Mode
       </button>
       <div className="text-center mb-5">
-        <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-[#6284FF] via-[#38BDF8] to-[#34D399] p-[2px] shadow-[0_8px_24px_rgba(98,132,255,0.45)] mb-3">
-          <div className="w-full h-full rounded-[14px] bg-[#0B1528] flex items-center justify-center">
-            <svg className="w-9 h-9" viewBox="0 0 64 64" fill="none">
-              <polygon points="32,4 55,15.5 55,35.5 32,60 9,35.5 9,15.5" fill="#6284FF" fillOpacity="0.28" stroke="#60A5FA" strokeWidth="3.2" strokeLinejoin="round"/>
-              <path d="M35.5 15L21 34.5H31L28.5 49L43 29.5H33L35.5 15Z" fill="#FFFFFF"/>
-            </svg>
-          </div>
+        <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-[#1E3A8A]/90 via-[#0F1E3F] to-[#09142B] border border-sky-400/40 shadow-[0_8px_24px_rgba(37,99,235,0.4)] flex items-center justify-center mb-3">
+          <FixitShieldLogo idPrefix="authShield" className="w-11 h-11 drop-shadow-[0_3px_10px_rgba(56,189,248,0.5)]" />
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V1.7
+          SERVER : OK • V1.8
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shieled Pro <span className="text-[#6284FF]">V1.7</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shieled Pro <span className="text-sky-400">V1.8</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 
@@ -1292,8 +1306,18 @@ export default function App() {
           <div className="text-[10px] text-slate-300">สแกนแอพทั้งหมด + APK นอก Play Store พร้อมแสดง % ความเสี่ยงให้ช่างเช็คก่อนลบ</div>
         </button>
 
+        <button id="usbChoiceAllAppsBtn" type="button" className="p-3.5 rounded-xl bg-indigo-500/15 border border-indigo-400/45 hover:bg-indigo-500/25 text-left transition space-y-1">
+          <div className="text-xs font-extrabold text-indigo-300">📦 ดูรายการแอพทั้งหมด &amp; APK</div>
+          <div className="text-[10px] text-slate-300">เปิดตารางแอพผู้ใช้ + แอพระบบแบบการ์ด 4 คอลัมน์ พร้อมเช็คสิทธิ์และเลือกลบ</div>
+        </button>
+
+        <button id="usbChoiceSysRepairBtn" type="button" className="p-3.5 rounded-xl bg-cyan-500/15 border border-cyan-400/45 hover:bg-cyan-500/25 text-left transition space-y-1">
+          <div className="text-xs font-extrabold text-cyan-300">🛠 กู้คืนไฟล์ระบบ / เครื่องมือซ่อม</div>
+          <div className="text-[10px] text-slate-300">ตรวจเช็คและซ่อมแซมไฟล์ระบบหลัก แบตเตอรี่ ฮาร์ดแวร์ และ Reset Factory</div>
+        </button>
+
         <button id="usbChoiceCheckModelBtn" type="button" className="p-3.5 rounded-xl bg-sky-500/15 border border-sky-500/45 hover:bg-sky-500/25 text-left transition space-y-1">
-          <div className="text-xs font-extrabold text-sky-300">📱 เช็คชื่อรุ่น & ข้อมูลเครื่อง</div>
+          <div className="text-xs font-extrabold text-sky-300">📱 เช็คชื่อรุ่น &amp; ข้อมูลเครื่อง</div>
           <div className="text-[10px] text-slate-300">แสดงชื่อรุ่น ยี่ห้อ ระบบปฏิบัติการ Serial และสถานะเครื่อง (ใช้ได้แม้ไม่เปิด Debug)</div>
         </button>
 
@@ -1304,7 +1328,7 @@ export default function App() {
       </div>
 
       <div className="flex items-center justify-between pt-1 text-[11px]">
-        <span className="text-slate-400">ปลอดภัย 100% — ไม่ลบแอพอัตโนมัติจนกว่าช่างจะสั่ง</span>
+        <span className="text-emerald-400 font-semibold">⚡ พร้อมทำงานทันทีเมื่อเสียบสาย USB • ปลอดภัย 100%</span>
         <button id="usbChoiceDismissBtn" type="button" className="px-3 py-1.5 rounded-lg bg-[#080E1C] border border-[#24375C] text-slate-300 hover:text-white font-semibold">ปิดหน้าต่างนี้</button>
       </div>
     </div>

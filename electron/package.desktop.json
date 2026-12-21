@@ -1,6 +1,6 @@
 {
   "name": "fixit-shieled-pro",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Fixit Shieled Pro - Anti Virus Android App (Desktop Version)",
   "main": "electron/main.js",
   "scripts": {

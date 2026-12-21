@@ -3,7 +3,7 @@ title Fixit Shieled Pro - 1-Click PC Installer Builder (install.exe)
 cd /d "%~dp0"
 
 echo ========================================================
-echo   Fixit Shieled Pro V1.7 - Auto Build & Install (PC)
+echo   Fixit Shieled Pro V1.8 - Auto Build & Install (PC)
 echo ========================================================
 echo.
 
