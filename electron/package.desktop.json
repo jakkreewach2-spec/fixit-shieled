@@ -1,0 +1,50 @@
+{
+  "name": "fixit-shieled-pro",
+  "version": "1.7.0",
+  "description": "Fixit Shieled Pro - Anti Virus Android App (Desktop Version)",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0"
+  },
+  "devDependencies": {
+    "electron": "^32.1.0",
+    "electron-builder": "^25.0.5"
+  },
+  "build": {
+    "appId": "com.fixitshieled.pro",
+    "productName": "Fixit Shieled Pro",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/bin",
+        "to": "bin"
+      },
+      {
+        "from": "resources/data",
+        "to": "data"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Fixit Shieled Pro",
+      "artifactName": "install.exe"
+    }
+  },
+  "productName": "Fixit Shieled Pro"
+}

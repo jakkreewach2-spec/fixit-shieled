@@ -1,0 +1,545 @@
+@import "tailwindcss";
+
+/* Fixit Shieled Pro V1.7 Custom Theme & Component Styles */
+:root { color-scheme: dark; }
+    html { font-size: 16px; }
+    html, body, button, input, select, textarea, pre, code, .font-mono-code {
+      font-family: 'Prompt', 'Kanit', 'Thai Sans', 'Noto Sans Thai', sans-serif !important;
+      -webkit-font-smoothing: subpixel-antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: geometricPrecision;
+    }
+
+    /* Comfortable readable font scale */
+    body {
+      font-size: 14.5px;
+      line-height: 1.5;
+      background: #050A17;
+      color: #F8FAFC;
+    }
+    .text-\[9px\], .text-\[10px\] { font-size: 12px !important; line-height: 1.35 !important; }
+    .text-\[11px\] { font-size: 13px !important; line-height: 1.4 !important; }
+    .text-xs { font-size: 13.5px !important; line-height: 1.45 !important; }
+    .text-sm { font-size: 15px !important; line-height: 1.5 !important; }
+
+    /* ==================== NIGHT MODE (DEFAULT — EXACT AVA5 MIDNIGHT SAPPHIRE & PERIWINKLE) ==================== */
+    .glass-panel {
+      background: linear-gradient(180deg, #0D162B 0%, #091122 100%);
+      border: 1px solid #223557;
+      box-shadow: 0 8px 28px rgba(2, 6, 23, 0.6);
+    }
+    .btn-primary-blue {
+      background: linear-gradient(135deg, #6284FF 0%, #5072F5 100%) !important;
+      color: #FFFFFF !important;
+      border: 1px solid rgba(142, 166, 255, 0.55) !important;
+      box-shadow: 0 4px 16px rgba(98, 132, 255, 0.38);
+    }
+    .ava-stack-shell {
+      background: linear-gradient(180deg, #0B1426 0%, #080F1E 100%);
+      border: 1px solid #223557;
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.55);
+    }
+    .ava-step-card {
+      background: linear-gradient(180deg, #101C34 0%, #0B1426 100%);
+      border: 1px solid #223557;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .ava-step-card:hover { border-color: #3B5998; }
+    .ava-step-card-active {
+      background: linear-gradient(90deg, #102042 0%, #0C1730 100%);
+      border: 1.5px solid #4E74F7;
+      box-shadow: 0 0 22px rgba(78, 116, 247, 0.22);
+    }
+    body.theme-day .ava-stack-shell {
+      background: #FFFFFF !important;
+      border: 1.5px solid #CBD5E1 !important;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05) !important;
+    }
+    body.theme-day .ava-step-card {
+      background: #F8FAFC !important;
+      border: 1.5px solid #CBD5E1 !important;
+    }
+    body.theme-day .ava-step-card-active {
+      background: linear-gradient(90deg, #EEF2FF 0%, #F8FAFC 100%) !important;
+      border: 1.5px solid #5072F5 !important;
+      box-shadow: 0 4px 16px rgba(80, 114, 245, 0.14) !important;
+    }
+    .btn-primary-blue:hover { filter: brightness(1.09); }
+
+    /* Sleek inline nav tabs (matching 69476.jpg top bar inside connection box) */
+    .main-tab {
+      background: #101C33 !important;
+      color: #E2E8F0 !important;
+      border: 1px solid #24385E !important;
+      font-weight: 600 !important;
+      padding: 7px 12px !important;
+      border-radius: 10px !important;
+      font-size: 13px !important;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .main-tab:hover {
+      background: #18294A !important;
+      color: #FFFFFF !important;
+      border-color: #5B7CFA !important;
+    }
+    .main-tab.tab-active {
+      background: linear-gradient(135deg, #5B7CFA 0%, #6D8BFF 100%) !important;
+      color: #FFFFFF !important;
+      border-color: #8EA6FF !important;
+      font-weight: 700 !important;
+      box-shadow: 0 3px 12px rgba(91, 124, 250, 0.4) !important;
+    }
+
+    /* 4-Column Color-Bordered App Cards (Matching 69477.jpg!) */
+    .app-card-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 640px) { .app-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .app-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1280px) { .app-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    body.view-pc .app-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+
+    .app-card {
+      background: linear-gradient(180deg, #101B31 0%, #0B1324 100%);
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .app-card:hover { transform: translateY(-2px); }
+    .app-card-green { border: 1.5px solid #2DD4BF; box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.12); }
+    .app-card-red   { border: 1.5px solid #F43F5E; box-shadow: 0 0 16px rgba(244, 63, 94, 0.22); }
+    .app-card-blue  { border: 1.5px solid #5B7CFA; box-shadow: inset 0 0 0 1px rgba(91, 124, 250, 0.15); }
+    .app-card-purple{ border: 1.5px solid #A855F7; box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.15); }
+
+    /* High-contrast Night Mode text guarantees */
+    body:not(.theme-day) #desktopTitleBar {
+      background: #040812 !important;
+      border-bottom: 1px solid #1B2B4A !important;
+      color: #CBD5E1 !important;
+    }
+    body:not(.theme-day) header {
+      background: #0A1222 !important;
+      border: 1px solid #1F3254 !important;
+      border-radius: 16px;
+      margin: 8px 12px 0;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+    body:not(.theme-day) .text-slate-300 { color: #E2E8F0 !important; }
+    body:not(.theme-day) .text-slate-400 { color: #CBD5E1 !important; }
+    body:not(.theme-day) .text-slate-500 { color: #94A3B8 !important; }
+    body:not(.theme-day) input,
+    body:not(.theme-day) select,
+    body:not(.theme-day) textarea {
+      background-color: #091121 !important;
+      color: #FFFFFF !important;
+      border-color: #2B426D !important;
+    }
+    body:not(.theme-day) select option {
+      background-color: #0E172A !important;
+      color: #FFFFFF !important;
+    }
+    body:not(.theme-day) #usbActionModal > div,
+    body:not(.theme-day) #appDetailModal > div,
+    body:not(.theme-day) #destroyModal > div,
+    body:not(.theme-day) #authModal > div,
+    body:not(.theme-day) #adminDashboardModal > div,
+    body:not(.theme-day) #adminPinModal > div,
+    body:not(.theme-day) #disableDevModal > div,
+    body:not(.theme-day) #licenseModal > div {
+      background: #0D1629 !important;
+      border: 1.5px solid #355285 !important;
+      color: #F8FAFC !important;
+    }
+
+    /* Hide legacy v16 sidebar completely so Home matches 69476.jpg 2-column elegance */
+    #sideNavRail { display: none !important; }
+    #liveTelemetryStrip { display: none !important; }
+    #activePageHeader.easy-hidden { display: none !important; }
+    #leftPhoneAside.page-hidden { display: none !important; }
+    #heroAccountRow.page-hidden { display: none !important; }
+    #quickUsbCard.page-hidden { display: none !important; }
+    #extraSystemToolsRow.page-hidden { display: none !important; }
+
+    .target-bracket {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: #F43F5E;
+      border-style: solid;
+    }
+    .tb-tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; }
+    .tb-tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; }
+    .tb-bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; }
+    .tb-br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #060B17; }
+    ::-webkit-scrollbar-thumb { background: #2B426D; border-radius: 9999px; }
+
+    /* Responsive View Modes: Auto / PC / Mobile */
+    body.view-mobile #desktopTitleBar { display: none !important; }
+    body.view-mobile header { margin: 6px !important; border-radius: 12px !important; }
+    body.view-mobile #appShell {
+      max-width: 440px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 68px;
+    }
+    body.view-mobile #mainWorkspace { flex-direction: column !important; padding: 10px !important; gap: 12px !important; }
+    body.view-mobile #leftPhoneAside { width: 100% !important; min-width: 0 !important; }
+    body.view-mobile #phoneMirrorCanvas { min-height: 220px !important; padding: 12px !important; }
+    body.view-mobile #rightControlSection { width: 100% !important; }
+    body.view-mobile #heroAccountRow { grid-template-columns: 1fr !important; }
+    body.view-mobile #topProgressBar { display: none !important; }
+    body.view-mobile #mobileBottomNav { display: flex !important; }
+    body.view-pc {
+      overflow: hidden !important;
+      width: 100dvw !important;
+      height: 100dvh !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      position: fixed;
+      inset: 0;
+    }
+    body.view-pc #appShell {
+      position: fixed;
+      top: 0;
+      left: 0;
+      max-width: none !important;
+      min-height: 0 !important;
+      border: none;
+      padding-bottom: 0;
+      overflow: hidden;
+      transform-origin: 0 0;
+    }
+    body.view-pc #mainWorkspace {
+      flex-direction: row !important;
+      align-items: stretch !important;
+      max-width: none !important;
+      width: 100% !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      overflow: hidden;
+      padding: 12px 16px !important;
+      gap: 16px !important;
+    }
+    body.view-pc #leftPhoneAside {
+      flex: 0 0 auto !important;
+      width: auto !important;
+      height: 100% !important;
+      aspect-ratio: 9 / 19.2;
+      min-width: 240px !important;
+      max-width: 330px !important;
+    }
+    body.view-pc #phoneMirrorCanvas { min-height: 0 !important; height: 100% !important; padding: 10px !important; }
+    body.view-pc #rightControlSection {
+      flex: 1 1 0% !important;
+      width: auto !important;
+      min-width: 0 !important;
+      height: 100%;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    body.view-pc #heroAccountRow { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
+    body.view-pc #heroAccountRow > div:first-child { grid-column: span 6 / span 6 !important; }
+    body.view-pc #heroAccountRow > div:last-child { grid-column: span 6 / span 6 !important; }
+    body.view-pc #topProgressBar { display: flex !important; }
+    body.view-pc #mobileBottomNav { display: none !important; }
+
+    /* ==================== DAY MODE (CRISP WHITE — SAME CLEAN LAYOUT!) ==================== */
+    body.theme-day {
+      color-scheme: light;
+      background: #F1F5FB !important;
+      color: #0F172A !important;
+    }
+    body.theme-day #desktopTitleBar {
+      background: #E2E8F0 !important;
+      border-bottom: 1px solid #CBD5E1 !important;
+      color: #1E293B !important;
+    }
+    body.theme-day header {
+      background: #FFFFFF !important;
+      border: 1.5px solid #CBD5E1 !important;
+      border-radius: 16px;
+      margin: 8px 12px 0;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06) !important;
+    }
+    body.theme-day .glass-panel {
+      background: #FFFFFF !important;
+      border: 1.5px solid #CBD5E1 !important;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05) !important;
+    }
+    body.theme-day .main-tab {
+      background: #F1F5F9 !important;
+      color: #0F172A !important;
+      border: 1px solid #CBD5E1 !important;
+    }
+    body.theme-day .main-tab:hover {
+      background: #E0E7FF !important;
+      color: #1D4ED8 !important;
+      border-color: #6366F1 !important;
+    }
+    body.theme-day .main-tab.tab-active {
+      background: linear-gradient(135deg, #4F46E5 0%, #2563EB 100%) !important;
+      color: #FFFFFF !important;
+      border-color: #2563EB !important;
+    }
+    body.theme-day .app-card {
+      background: #FFFFFF !important;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+    }
+    body.theme-day .app-card-green { border: 2px solid #10B981 !important; }
+    body.theme-day .app-card-red   { border: 2px solid #E11D48 !important; background: #FFF1F2 !important; }
+    body.theme-day .app-card-blue  { border: 2px solid #3B82F6 !important; }
+    body.theme-day .app-card-purple{ border: 2px solid #8B5CF6 !important; }
+    body.theme-day .bg-\[\#080E1C\],
+    body.theme-day .bg-\[\#091020\],
+    body.theme-day .bg-\[\#0A1120\],
+    body.theme-day .bg-\[\#0B1222\],
+    body.theme-day .bg-\[\#0D1629\],
+    body.theme-day .bg-\[\#0F182B\],
+    body.theme-day .bg-\[\#0F192E\],
+    body.theme-day .bg-\[\#162544\],
+    body.theme-day .bg-\[\#1A2947\] {
+      background-color: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.theme-day .border-\[\#1A2845\],
+    body.theme-day .border-\[\#1D2D4D\],
+    body.theme-day .border-\[\#1E2E4D\],
+    body.theme-day .border-\[\#223457\],
+    body.theme-day .border-\[\#24375C\],
+    body.theme-day .border-\[\#24385E\],
+    body.theme-day .border-\[\#2A406B\],
+    body.theme-day .border-\[\#2B406B\],
+    body.theme-day .border-\[\#2C426E\],
+    body.theme-day .border-\[\#355285\] {
+      border-color: #CBD5E1 !important;
+    }
+    body.theme-day #rightControlSection .text-white,
+    body.theme-day header .text-white,
+    body.theme-day #authModal .text-white,
+    body.theme-day #licenseModal .text-white,
+    body.theme-day #appListModal .text-white,
+    body.theme-day #destroyModal .text-white,
+    body.theme-day #disableDevModal .text-white,
+    body.theme-day #adminDashboardModal .text-white,
+    body.theme-day #adminPinModal .text-white,
+    body.theme-day #usbActionModal .text-white,
+    body.theme-day #appDetailModal .text-white {
+      color: #090E1A !important;
+    }
+    body.theme-day .btn-primary-blue,
+    body.theme-day .btn-primary-blue *,
+    body.theme-day .main-tab.tab-active,
+    body.theme-day .main-tab.tab-active *,
+    body.theme-day .bg-rose-500,
+    body.theme-day .bg-rose-500 *,
+    body.theme-day .bg-rose-600,
+    body.theme-day .bg-rose-600 *,
+    body.theme-day .bg-emerald-600,
+    body.theme-day .bg-emerald-600 *,
+    body.theme-day .bg-indigo-600,
+    body.theme-day .bg-indigo-600 *,
+    body.theme-day .pro-badge-vibrant,
+    body.theme-day #toastBox .toast-item,
+    body.theme-day #toastBox .toast-item * {
+      color: #FFFFFF !important;
+    }
+    body.theme-day .text-slate-100,
+    body.theme-day .text-slate-200 { color: #0F172A !important; }
+    body.theme-day .text-slate-300 { color: #1E293B !important; }
+    body.theme-day .text-slate-400,
+    body.theme-day .text-slate-500 { color: #475569 !important; }
+    body.theme-day .text-sky-400,
+    body.theme-day .text-sky-300 { color: #0284C7 !important; }
+    body.theme-day .text-emerald-400,
+    body.theme-day .text-emerald-300 { color: #059669 !important; }
+    body.theme-day .text-rose-400,
+    body.theme-day .text-rose-300 { color: #E11D48 !important; }
+    body.theme-day .text-amber-300,
+    body.theme-day .text-amber-400 { color: #D97706 !important; }
+    body.theme-day .text-indigo-300 { color: #4F46E5 !important; }
+    body.theme-day #authModal { background-color: rgba(241, 245, 251, 0.90) !important; }
+    body.theme-day #googleAuthBtn { background-color: #FFFFFF !important; border: 1.5px solid #CBD5E1 !important; color: #0F172A !important; }
+    body.theme-day #leftPhoneAside { border-color: #94A3B8 !important; background-color: #0F172A !important; }
+    body.theme-day #phoneMirrorCanvas .text-white { color: #FFFFFF !important; }
+    body.theme-day #leftPhoneAside > div:last-child { background-color: #F8FAFC !important; border-top-color: #CBD5E1 !important; color: #0F172A !important; }
+    body.theme-day ::-webkit-scrollbar-track { background: #E2E8F0; }
+    body.theme-day ::-webkit-scrollbar-thumb { background: #94A3B8; }
+
+    /* ==================== V1.2 MODERN TYPOGRAPHY HIERARCHY (LIGHT / MEDIUM / SEMIBOLD / BOLD) ==================== */
+    body { font-weight: 400; letter-spacing: 0.005em; }
+    h1 { font-weight: 700 !important; letter-spacing: -0.02em; }
+    h2, h3 { font-weight: 600 !important; letter-spacing: -0.01em; }
+    p, .text-sub-light { font-weight: 300 !important; }
+    .font-extrabold { font-weight: 600 !important; }
+    .font-bold { font-weight: 500 !important; }
+    .font-semibold { font-weight: 500 !important; }
+    button { font-weight: 500 !important; }
+
+    /* ==================== V1.2 UNIFIED MONOCHROME-SAPPHIRE BUTTON SYSTEM (NO RAINBOW CLUTTER) ==================== */
+    .btn-tone-soft {
+      background: #111D36 !important;
+      color: #E2E8F0 !important;
+      border: 1px solid #263B66 !important;
+      font-weight: 500 !important;
+      transition: all 0.16s ease;
+    }
+    .btn-tone-soft:hover {
+      background: #18294D !important;
+      border-color: #6284FF !important;
+      color: #FFFFFF !important;
+    }
+    .btn-tone-danger {
+      background: rgba(244, 63, 94, 0.10) !important;
+      color: #FDA4AF !important;
+      border: 1px solid rgba(244, 63, 94, 0.35) !important;
+      font-weight: 500 !important;
+      transition: all 0.16s ease;
+    }
+    .btn-tone-danger:hover {
+      background: rgba(244, 63, 94, 0.20) !important;
+      border-color: rgba(244, 63, 94, 0.65) !important;
+      color: #FFFFFF !important;
+    }
+    .threat-mini-card {
+      background: #0D172C;
+      border: 1px solid #223557;
+      transition: border-color 0.15s ease;
+    }
+    .threat-mini-card:hover { border-color: #6284FF; }
+
+    /* Phone Standby Canvas (Night Mode) */
+    #phoneMirrorCanvas {
+      background: radial-gradient(circle at 50% 28%, #152852 0%, #0A1328 58%, #060C1A 100%) !important;
+    }
+
+    /* ==================== V1.2 ZERO-BLACK DAY MODE GUARANTEES ==================== */
+    body.theme-day {
+      background: #F4F7FC !important;
+      color: #0F172A !important;
+    }
+    body.theme-day .btn-tone-soft {
+      background: #F4F7FC !important;
+      color: #1E293B !important;
+      border: 1px solid #CBD5E1 !important;
+    }
+    body.theme-day .btn-tone-soft:hover {
+      background: #EEF2FF !important;
+      border-color: #5072F5 !important;
+      color: #1E3A8A !important;
+    }
+    body.theme-day .btn-tone-danger {
+      background: #FFF1F2 !important;
+      color: #BE123C !important;
+      border: 1px solid #FECDD3 !important;
+    }
+    body.theme-day .btn-tone-danger:hover {
+      background: #FFE4E6 !important;
+      border-color: #FB7185 !important;
+      color: #9F1239 !important;
+    }
+    body.theme-day .threat-mini-card {
+      background: #F8FAFF !important;
+      border: 1px solid #D6E0F0 !important;
+    }
+    body.theme-day .threat-mini-card strong { color: #0F172A !important; }
+    body.theme-day .bg-\[\#040812\],
+    body.theme-day .bg-\[\#050A17\],
+    body.theme-day .bg-\[\#060B16\],
+    body.theme-day .bg-\[\#060B17\],
+    body.theme-day .bg-\[\#070C17\],
+    body.theme-day .bg-\[\#080E1C\],
+    body.theme-day .bg-\[\#091020\],
+    body.theme-day .bg-\[\#091121\],
+    body.theme-day .bg-\[\#0A1120\],
+    body.theme-day .bg-\[\#0B1222\],
+    body.theme-day .bg-\[\#0B1426\],
+    body.theme-day .bg-\[\#0B1528\],
+    body.theme-day .bg-\[\#0D1629\],
+    body.theme-day .bg-\[\#0E172A\],
+    body.theme-day .bg-\[\#0F182B\],
+    body.theme-day .bg-\[\#0F192E\],
+    body.theme-day .bg-\[\#101C33\],
+    body.theme-day .bg-\[\#132240\],
+    body.theme-day .bg-\[\#162544\],
+    body.theme-day .bg-\[\#162B54\],
+    body.theme-day .bg-\[\#1A2947\] {
+      background-color: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+    }
+    body.theme-day #leftPhoneAside {
+      border: 1.5px solid #CBD5E1 !important;
+      background: #FFFFFF !important;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08) !important;
+    }
+    body.theme-day #phoneMirrorCanvas {
+      background: linear-gradient(165deg, #EEF4FF 0%, #FFFFFF 52%, #E8F0FE 100%) !important;
+      color: #0F172A !important;
+    }
+    body.theme-day #phoneMirrorCanvas .phone-status-bar,
+    body.theme-day #phoneMirrorCanvas .phone-brand-title { color: #0F172A !important; }
+    body.theme-day #phoneMirrorCanvas .phone-brand-sub { color: #475569 !important; }
+    body.theme-day #phoneMirrorCanvas .phone-pill-wrap {
+      background: rgba(15, 23, 42, 0.07) !important;
+      border: 1px solid #CBD5E1;
+    }
+    body.theme-day #phoneMirrorCanvas .phone-pill-wrap button { color: #334155 !important; }
+    body.theme-day #phoneMirrorCanvas .phone-pill-wrap button.bg-white {
+      background: #5072F5 !important;
+      color: #FFFFFF !important;
+    }
+    body.theme-day #phoneMirrorCanvas .phone-nav-hint {
+      background: rgba(15, 23, 42, 0.05) !important;
+      color: #475569 !important;
+      border: 1px solid #E2E8F0;
+    }
+    body.theme-day #phoneMirrorCanvas .phone-nav-icons { color: #64748B !important; }
+    body.theme-day #phoneDevScreen {
+      background: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+    }
+    body.theme-day #phoneDevScreen .bg-slate-900 {
+      background: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.theme-day #phoneDevScreen .text-white { color: #0F172A !important; }
+    body.theme-day #card01VirusNum,
+    body.theme-day #card03SuspectNum { color: #D97706 !important; }
+    body.theme-day #card02TotalAppsNum { color: #4F6EF7 !important; }
+    body.theme-day #card03StatusBox,
+    body.theme-day #card02StatusBox {
+      background: #EEF2FF !important;
+      border-color: #93C5FD !important;
+      color: #3B5BDB !important;
+    }
+
+    /* Keep left phone frame sleek and never excessively tall */
+    #leftPhoneAside {
+      max-height: 760px;
+    }
+    @media (min-width: 1024px) {
+      #leftPhoneAside {
+        width: 280px !important;
+        flex: 0 0 280px !important;
+        align-self: flex-start;
+        position: sticky;
+        top: 12px;
+        min-height: 580px;
+      }
+    }
+
+    #authModal > div, #licenseModal > div, #destroyModal > div, #usbActionModal > div, #appDetailModal > div {
+      max-height: 92vh;
+      overflow-y: auto;
+    }

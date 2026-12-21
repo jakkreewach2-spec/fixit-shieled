@@ -1,11 +1,22 @@
-<div align="center">
+# Fixit Shieled Pro (V1.7)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Windows Desktop Electron + ADB + scrcpy + WebUSB).
 
-  <h1>Built with AI Studio</h2>
+## Key Features
+- **5-Threat Anti-Adware/Malware Engine**: Pop-up Adware (`SYSTEM_ALERT_WINDOW`), Malvertising (`REQUEST_INSTALL_PACKAGES`), Browser Hijacker, Spyware-bundled Adware (Accessibility/Notification Listeners), and 1-Click Browser Push Adware Cleaner — while strictly protecting customer apps and user-installed APKs.
+- **Auto USB Model Detection & Auto-Popup Menu**: Reads exact brand, model name, and serial via ADB `getprop`, Windows WPD/PnP, Samsung/Android Modem `AT+DEVCONINFO`, Fastboot, and powered-off boot modes (Download/Odin, MediaTek PreLoader/BROM, Qualcomm EDL 9008, Unisoc Diag).
+- **Modern Day & Night Mode UI**: Midnight Sapphire Night Mode & Zero-Black Daylight Mode with AVA5-inspired Easy Mode & 4-column color-bordered Advance Mode.
+- **Repair Shop Tools**: Live `scrcpy` screen mirror, Model-Aware System File Inspector & Repair, Verified Disable USB Debugging, 2-Step Confirmed Factory Reset, Repair Parts Compatibility, Hardware Diagnostics, and 10-Point QC Checklist.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Quick Install on Windows
+1. Extract the folder and double-click `INSTALL_FixitShieledPro.bat`.
+2. The installer automatically closes any running instance, builds, and installs **Fixit Shieled Pro**.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## How to Push Updates to GitHub
+1. Create a new repository on [GitHub](https://github.com/new) (e.g. `fixit-shieled-pro`).
+2. Double-click `PUSH_TO_GITHUB.bat` inside this folder.
+3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V1.7`).
 
-</div>
+## Versioning Rule
+Increment by `+0.1` on every update (`V1` → `V1.1` → `V1.2` → ... → `V1.7`).
+

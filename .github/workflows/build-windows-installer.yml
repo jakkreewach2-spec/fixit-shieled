@@ -1,0 +1,58 @@
+name: Build Windows install.exe (Fixit Shieled Pro V1.7)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install web dependencies & build offline frontend
+        run: |
+          npm install
+          npx vite build --base=./ --outDir=electron-build/dist
+
+      - name: Prepare Electron desktop project & download ADB + scrcpy
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path electron-build/electron | Out-Null
+          New-Item -ItemType Directory -Force -Path electron-build/resources/bin | Out-Null
+          New-Item -ItemType Directory -Force -Path electron-build/resources/data | Out-Null
+
+          Copy-Item -Path "electron/*.js" -Destination "electron-build/electron/" -Force
+          Copy-Item -Path "electron/package.desktop.json" -Destination "electron-build/package.json" -Force
+          Copy-Item -Path "resources/data/*" -Destination "electron-build/resources/data/" -Recurse -Force
+
+          # Download official Google Android Platform-Tools (adb.exe / fastboot.exe)
+          Invoke-WebRequest -Uri "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile "pt.zip"
+          Expand-Archive -Path "pt.zip" -DestinationPath "pt_tmp" -Force
+          Copy-Item "pt_tmp/platform-tools/adb.exe","pt_tmp/platform-tools/fastboot.exe","pt_tmp/platform-tools/AdbWinApi.dll","pt_tmp/platform-tools/AdbWinUsbApi.dll" "electron-build/resources/bin/" -Force
+
+          # Download official scrcpy Windows release
+          Invoke-WebRequest -Uri "https://github.com/Genymobile/scrcpy/releases/download/v2.7/scrcpy-win64-v2.7.zip" -OutFile "sc.zip"
+          Expand-Archive -Path "sc.zip" -DestinationPath "sc_tmp" -Force
+          $d = Get-ChildItem "sc_tmp" -Directory | Select-Object -First 1
+          Copy-Item (Join-Path $d.FullName "*") "electron-build/resources/bin/" -Recurse -Force
+
+      - name: Install Electron dependencies & build install.exe
+        working-directory: electron-build
+        run: |
+          npm install
+          npm run build:win
+
+      - name: Upload install.exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fixit-Shieled-Pro-V1.7-install-exe
+          path: electron-build/release/install.exe
+          if-no-files-found: error
