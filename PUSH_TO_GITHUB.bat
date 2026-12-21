@@ -1,7 +1,7 @@
 @echo off
 title Fixit Shieled Pro - Push to GitHub
 echo ========================================================
-echo   Fixit Shieled Pro V1.7 - GitHub Upload / Update Tool
+echo   Fixit Shieled Pro V1.8 - GitHub Upload / Update Tool
 echo ========================================================
 echo.
 
@@ -23,7 +23,7 @@ git remote get-url origin >nul 2>nul
 if %errorlevel% neq 0 (
   echo.
   echo Please create an empty repository on https://github.com/new first.
-  set /p REPO_URL=Paste your GitHub Repository URL (e.g. https://www.google.com/search?q=https://github.com/user/fixit-shieled-pro.git): 
+  set /p REPO_URL=Paste your GitHub Repository URL (e.g. https://github.com/user/fixit-shieled-pro.git): 
   if "%REPO_URL%"=="" (
     echo [ERROR] Repository URL cannot be empty.
     pause
@@ -32,8 +32,8 @@ if %errorlevel% neq 0 (
   git remote add origin "%REPO_URL%"
 )
 
-set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shieled Pro V1.7]: 
-if "%COMMIT_MSG%"=="" set COMMIT_MSG=Update Fixit Shieled Pro V1.7
+set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shieled Pro V1.8]: 
+if "%COMMIT_MSG%"=="" set COMMIT_MSG=Update Fixit Shieled Pro V1.8
 
 echo.
 echo [2/4] Staging project files...
