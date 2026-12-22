@@ -1,4 +1,4 @@
-name: Build Windows install.exe (Fixit Shieled Pro V1.8)
+name: Build Windows install.exe (Fixit Shieled Pro V1.9)
 
 on:
   workflow_dispatch:
@@ -46,13 +46,15 @@ jobs:
 
       - name: Install Electron dependencies & build install.exe
         working-directory: electron-build
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
-          npm install
+          npm install --no-audit --no-fund
           npm run build:win
 
       - name: Upload install.exe Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Fixit-Shieled-Pro-V1.8-install-exe
+          name: Fixit-Shieled-Pro-V1.9-install-exe
           path: electron-build/release/install.exe
           if-no-files-found: error

@@ -1,7 +1,7 @@
 @echo off
 title Fixit Shieled Pro - Push to GitHub
 echo ========================================================
-echo   Fixit Shieled Pro V1.8 - GitHub Upload / Update Tool
+echo   Fixit Shieled Pro V1.9 - GitHub Upload / Update Tool
 echo ========================================================
 echo.
 
@@ -32,8 +32,8 @@ if %errorlevel% neq 0 (
   git remote add origin "%REPO_URL%"
 )
 
-set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shieled Pro V1.8]: 
-if "%COMMIT_MSG%"=="" set COMMIT_MSG=Update Fixit Shieled Pro V1.8
+set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shieled Pro V1.9]: 
+if "%COMMIT_MSG%"=="" set COMMIT_MSG=Update Fixit Shieled Pro V1.9
 
 echo.
 echo [2/4] Staging project files...

@@ -77,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELED PRO • V1.8 — ANTI-VIRUS ANDROID SUITE</span>
+        <span>FIXIT SHIELED PRO • V1.9 — ANTI-VIRUS ANDROID SUITE</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -219,7 +219,7 @@ export default function App() {
                 Fixit Shieled Pro
               </div>
               <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
-                V1.8
+                V1.9
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
                 เสียบสาย USB แล้วพร้อมทำงานทันที<br/>ตรวจจับรุ่นไว &amp; แสดงจอมือถือแบบเรียลไทม์
@@ -261,7 +261,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • 5-Threat Shield</span>
-              <span>V1.8</span>
+              <span>V1.9</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -299,7 +299,7 @@ export default function App() {
                   Fixit Shieled Pro
                 </h1>
                 <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
-                  V1.8
+                  V1.9
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
@@ -620,7 +620,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V1.8</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V1.9</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิดอัตโนมัติ</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -1085,9 +1085,9 @@ export default function App() {
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V1.8
+          SERVER : OK • V1.9
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shieled Pro <span className="text-sky-400">V1.8</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shieled Pro <span className="text-sky-400">V1.9</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 

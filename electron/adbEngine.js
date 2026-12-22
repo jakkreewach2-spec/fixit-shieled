@@ -80,7 +80,14 @@ function classifySource(installer, isSystem) {
 let cachedDb = null;
 function loadMalwareDb() {
   if (cachedDb) return cachedDb;
-  const raw = JSON.parse(fs.readFileSync(DB_PATH, "utf-8"));
+  let raw = {};
+  try {
+    if (fs.existsSync(DB_PATH)) {
+      raw = JSON.parse(fs.readFileSync(DB_PATH, "utf-8"));
+    }
+  } catch (_) {
+    raw = {};
+  }
   const exactMap = new Map();
   for (const item of (raw.exactPackages || [])) {
     exactMap.set(item.packageName.toLowerCase(), item);
@@ -90,8 +97,8 @@ function loadMalwareDb() {
   const rogueLauncherKeywords = (raw.rogueLauncherKeywords || []).map((k) => k.toLowerCase());
   const totalSignatures = raw.totalSignatures || (exactMap.size + sigSet.size + suspiciousKeywords.length);
   cachedDb = {
-    version: raw.version || "2026.12.12",
-    updatedAt: raw.updatedAt || "2026-12-20",
+    version: raw.version || "2026.12.21",
+    updatedAt: raw.updatedAt || "2026-12-21",
     totalSignatures,
     exactMap,
     sigSet,

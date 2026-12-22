@@ -36,13 +36,22 @@ app.commandLine.appendSwitch("enable-font-antialiasing");
 
 let mainWindow;
 
-if (process.defaultApp) {
-  if (process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient("androidshield", process.execPath, [path.resolve(process.argv[1])]);
+process.on("uncaughtException", (err) => {
+  try { console.error("Main uncaughtException:", err); } catch (_) {}
+});
+process.on("unhandledRejection", (reason) => {
+  try { console.error("Main unhandledRejection:", reason); } catch (_) {}
+});
+
+try {
+  if (process.defaultApp) {
+    if (process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient("androidshield", process.execPath, [path.resolve(process.argv[1])]);
+    }
+  } else {
+    app.setAsDefaultProtocolClient("androidshield");
   }
-} else {
-  app.setAsDefaultProtocolClient("androidshield");
-}
+} catch (_) {}
 
 function createWindow() {
   mainWindow = new BrowserWindow({

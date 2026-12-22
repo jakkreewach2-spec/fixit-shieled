@@ -3,11 +3,16 @@ const path = require("path");
 const os = require("os");
 const crypto = require("crypto");
 const { app } = require("electron");
-const { createClient } = require("@supabase/supabase-js");
+let createClient = null;
+try {
+  createClient = require("@supabase/supabase-js").createClient;
+} catch (_) {
+  createClient = null;
+}
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
-const supabase = SUPABASE_URL && SUPABASE_ANON_KEY ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const supabase = createClient && SUPABASE_URL && SUPABASE_ANON_KEY ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
 const TIER_DAYS = { BASIC: 7, SILVER: 30, GOLD: 180, PLATINUM: 360, ROYAL: 1825 };
 
@@ -25,7 +30,7 @@ function defaultDb() {
   const now = Date.now();
   return {
     adminPin: "FIXIT-2026",
-    downloadUrl: "https://www.google.com/search?q=https://github.com/fixit-shop/fixit-shieled-pro/releases/latest/download/install.exe",
+    downloadUrl: "https://github.com/fixit-shop/fixit-shieled-pro/releases/latest/download/install.exe",
     users: [
       {
         id: "u_owner",

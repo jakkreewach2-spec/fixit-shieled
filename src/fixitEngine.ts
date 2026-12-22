@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* Fixit Shieled Pro V1.8 — Full Interactive Engine (Fast USB + Electron ADB + WebUSB + Repair Suite) */
+/* Fixit Shieled Pro V1.9 — Full Interactive Engine (Fast USB + Electron ADB + WebUSB + Repair Suite) */
 
 let initialized = false;
 
@@ -1803,7 +1803,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shieled Pro V1.8 เริ่มทำงานแล้ว (Fast USB Instant Connect + เอนจิ้นลบไวรัสความเร็วสูง)");
+    addLog("Fixit Shieled Pro V1.9 เริ่มทำงานแล้ว (Fast USB Instant Connect + ตัวติดตั้ง PC เสถียรไม่เด้งออก)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -1985,7 +1985,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shieled-Pro-V1.8-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shieled-Pro-V1.9-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2142,15 +2142,15 @@ export function initFixitShieledEngine(): () => void {
     async function triggerProgramDownload() {
       const db = await getAdminDbAsync();
       let url = (db.downloadUrl || "").trim();
-      const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("Fixit-Shieled-Pro-V1.7-PC-Installer-Pack.zip");
+      const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("Fixit-Shieled-Pro-V1.7-PC-Installer-Pack.zip") || url.includes("Fixit-Shieled-Pro-V1.8-PC-Installer-Pack.zip");
       if (isPlaceholder) {
-        url = "/Fixit-Shieled-Pro-V1.8-PC-Installer-Pack.zip";
+        url = "/Fixit-Shieled-Pro-V1.9-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shieled-Pro-V1.8-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shieled-Pro-V1.9-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";

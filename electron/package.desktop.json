@@ -1,6 +1,6 @@
 {
   "name": "fixit-shieled-pro",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Fixit Shieled Pro - Anti Virus Android App (Desktop Version)",
   "main": "electron/main.js",
   "scripts": {
@@ -35,11 +35,21 @@
       }
     ],
     "win": {
-      "target": "nsis",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
       "signAndEditExecutable": false
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Fixit Shieled Pro",
