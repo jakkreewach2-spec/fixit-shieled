@@ -42,6 +42,34 @@ contextBridge.exposeInMainWorld("electronAPI", {
   discoverWirelessAdb: () => ipcRenderer.invoke("adb:discover-wireless"),
   autoConnectWirelessAdb: (preferredConnectIp) => ipcRenderer.invoke("adb:auto-connect-wireless", preferredConnectIp),
   pairAndConnectWirelessAdb: (payload) => ipcRenderer.invoke("adb:pair-and-connect-wireless", payload),
+  getLocalLanInfo: () => ipcRenderer.invoke("net:get-lan-info"),
+  probeLanEndpoint: (ipPort) => ipcRenderer.invoke("net:probe-endpoint", ipPort),
+  autoConnectSavedProfiles: (profiles) => ipcRenderer.invoke("adb:auto-connect-profiles", profiles),
+  getNoDebugBridgeStatus: () => ipcRenderer.invoke("bridge:status"),
+  restartNoDebugBridge: () => ipcRenderer.invoke("bridge:restart"),
+  onNoDebugBridgePaired: (cb) => {
+    const h = (_e, dev) => cb(dev);
+    ipcRenderer.on("nodebug-bridge-paired", h);
+    return () => ipcRenderer.removeListener("nodebug-bridge-paired", h);
+  },
+  onNoDebugBridgeFiles: (cb) => {
+    const h = (_e, payload) => cb(payload);
+    ipcRenderer.on("nodebug-bridge-files", h);
+    return () => ipcRenderer.removeListener("nodebug-bridge-files", h);
+  },
+  onNoDebugBridgeAdbIp: (cb) => {
+    const h = (_e, payload) => cb(payload);
+    ipcRenderer.on("nodebug-bridge-adb-ip", h);
+    return () => ipcRenderer.removeListener("nodebug-bridge-adb-ip", h);
+  },
+  onNoDebugBridgeChecklist: (cb) => {
+    const h = (_e, payload) => cb(payload);
+    ipcRenderer.on("nodebug-bridge-checklist", h);
+    return () => ipcRenderer.removeListener("nodebug-bridge-checklist", h);
+  },
+  startQrWirelessPairing: () => ipcRenderer.invoke("adb:qr-start"),
+  pollQrWirelessPairing: () => ipcRenderer.invoke("adb:qr-poll"),
+  stopQrWirelessPairing: () => ipcRenderer.invoke("adb:qr-stop"),
   scanMtpStorageNoDebug: () => ipcRenderer.invoke("mtp:scan-malware"),
   deleteMtpFilesNoDebug: (targetIds) => ipcRenderer.invoke("mtp:delete-files", targetIds),
   syncScrcpyBounds: (payload) => ipcRenderer.send("scrcpy:sync-bounds", payload),

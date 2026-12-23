@@ -2,6 +2,8 @@ const { execFile } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const net = require("net");
+const crypto = require("crypto");
 
 const IS_PACKAGED = process.resourcesPath && fs.existsSync(path.join(process.resourcesPath, "bin", "adb.exe"));
 const ADB_PATH = IS_PACKAGED
@@ -2119,20 +2121,163 @@ async function connectWirelessAdb(ipPort) {
 }
 
 function getLocalLanInfo() {
+  const adapters = [];
+  let hasWifi = false;
+  let hasEthernet = false;
   try {
     const nets = os.networkInterfaces() || {};
     for (const name of Object.keys(nets)) {
+      const lower = String(name || "").toLowerCase();
+      const isVirtual = /(vethernet|virtualbox|vmware|docker|wsl|hyper-v|vbox|loopback|tunnel|teredo|bluetooth)/.test(lower);
+      const isWifi = /(wi-fi|wifi|wlan|wireless|airport)/.test(lower);
+      const isEth = /(ethernet|eth\d|lan|local area connection|en\d)/.test(lower) && !isWifi;
       for (const info of nets[name] || []) {
         const isV4 = info && (info.family === "IPv4" || info.family === 4);
         if (!isV4 || info.internal || !info.address) continue;
-        if (/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(info.address)) {
-          const parts = info.address.split(".");
-          return { pcIp: info.address, pcSubnet: `${parts[0]}.${parts[1]}.${parts[2]}.` };
-        }
+        if (!/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(info.address)) continue;
+        const parts = info.address.split(".");
+        const type = isWifi ? "WIFI" : isEth ? "LAN" : "OTHER";
+        if (!isVirtual && isWifi) hasWifi = true;
+        if (!isVirtual && isEth) hasEthernet = true;
+        adapters.push({
+          name,
+          ip: info.address,
+          subnet: `${parts[0]}.${parts[1]}.${parts[2]}.`,
+          type,
+          isVirtual
+        });
       }
     }
   } catch (_) {}
-  return { pcIp: "", pcSubnet: "192.168.1." };
+
+  // Prefer real physical adapters (LAN or Wi-Fi) over virtual interfaces
+  adapters.sort((a, b) => {
+    if (a.isVirtual !== b.isVirtual) return a.isVirtual ? 1 : -1;
+    const score = (x) => (x.type === "WIFI" ? 0 : x.type === "LAN" ? 1 : 2);
+    return score(a) - score(b);
+  });
+
+  const best = adapters[0];
+  return {
+    pcIp: best ? best.ip : "",
+    pcSubnet: best ? best.subnet : "192.168.1.",
+    hasWifi,
+    hasEthernet,
+    adapters
+  };
+}
+
+function probeLanEndpoint(ipPort, timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    const clean = String(ipPort || "").trim();
+    if (!isValidIpPort(clean)) {
+      return resolve({ ok: false, reachable: false, latencyMs: 0, host: "", port: 0, message: "รูปแบบ IP:Port ไม่ถูกต้อง (เช่น 192.168.1.50:41234)" });
+    }
+    const idx = clean.lastIndexOf(":");
+    const host = clean.slice(0, idx);
+    const port = Number(clean.slice(idx + 1));
+    const started = Date.now();
+    const sock = new net.Socket();
+    let settled = false;
+    const finish = (reachable, reason) => {
+      if (settled) return;
+      settled = true;
+      try { sock.destroy(); } catch (_) {}
+      const latencyMs = Date.now() - started;
+      resolve({
+        ok: reachable,
+        reachable,
+        latencyMs,
+        host,
+        port,
+        message: reachable
+          ? `ติดต่อมือถือ ${clean} ผ่านวง LAN/Wi-Fi ได้แล้ว (${latencyMs} ms) ✓`
+          : `ยังติดต่อ ${clean} ไม่ได้ (${reason}) — ตรวจว่าคอม (สาย LAN/Wi-Fi) และมือถืออยู่เราเตอร์เดียวกันและเปิดพอร์ตนี้ไว้`
+      });
+    };
+    sock.setTimeout(timeoutMs);
+    sock.once("connect", () => finish(true, "connected"));
+    sock.once("timeout", () => finish(false, "หมดเวลา"));
+    sock.once("error", (err) => finish(false, err && err.code ? err.code : "ปฏิเสธการเชื่อมต่อ"));
+    try { sock.connect(port, host); } catch (e) { finish(false, e.message); }
+  });
+}
+
+async function connectSavedProfilesAuto(profiles) {
+  const list = Array.isArray(profiles) ? profiles : [];
+  const lan = getLocalLanInfo();
+  const disc = await discoverWirelessAdb();
+
+  if (disc.connectedSerial) {
+    return {
+      ok: true,
+      connected: true,
+      serial: disc.connectedSerial,
+      connectIpPort: isValidIpPort(disc.connectedSerial) ? disc.connectedSerial : (disc.connectTargets[0]?.ipPort || ""),
+      matchedProfileName: "",
+      pcIp: lan.pcIp,
+      pcSubnet: lan.pcSubnet,
+      hasWifi: lan.hasWifi,
+      hasEthernet: lan.hasEthernet,
+      message: `เชื่อมต่อมือถือผ่านเครือข่ายอยู่แล้ว (${disc.connectedSerial}) พร้อมทำงานทันที ✓`
+    };
+  }
+
+  // Build ordered unique target candidates: saved autoConnect profiles first, then live mDNS
+  const candidates = [];
+  const seen = new Set();
+  for (const p of list) {
+    if (!p || p.autoConnect === false) continue;
+    const target = String(p.connectIpPort || "").trim();
+    if (isValidIpPort(target) && !seen.has(target)) {
+      seen.add(target);
+      candidates.push({ ipPort: target, name: String(p.name || target) });
+    }
+  }
+  for (const t of disc.connectTargets || []) {
+    if (isValidIpPort(t.ipPort) && !seen.has(t.ipPort)) {
+      seen.add(t.ipPort);
+      candidates.push({ ipPort: t.ipPort, name: "mDNS Auto" });
+    }
+  }
+
+  for (const item of candidates) {
+    // Quick TCP reachability check prevents offline profiles from stalling startup
+    const probe = await probeLanEndpoint(item.ipPort, 900);
+    if (!probe.reachable) continue;
+    const conn = await connectWirelessAdb(item.ipPort);
+    if (conn.ok) {
+      return {
+        ok: true,
+        connected: true,
+        serial: item.ipPort,
+        connectIpPort: item.ipPort,
+        matchedProfileName: item.name,
+        pcIp: lan.pcIp,
+        pcSubnet: lan.pcSubnet,
+        hasWifi: lan.hasWifi,
+        hasEthernet: lan.hasEthernet,
+        message: `เชื่อมต่ออัตโนมัติสำเร็จ: ${item.name} (${item.ipPort}) พร้อมสแกนทันที ✓`
+      };
+    }
+  }
+
+  return {
+    ok: false,
+    connected: false,
+    serial: "",
+    connectIpPort: disc.connectTargets[0]?.ipPort || "",
+    pairIpPort: disc.pairingTargets[0]?.ipPort || "",
+    pcIp: lan.pcIp,
+    pcSubnet: lan.pcSubnet,
+    hasWifi: lan.hasWifi,
+    hasEthernet: lan.hasEthernet,
+    connectTargets: disc.connectTargets,
+    pairingTargets: disc.pairingTargets,
+    message: candidates.length > 0
+      ? `ตรวจสอบ ${candidates.length} โปรไฟล์ที่บันทึกไว้แล้ว ยังไม่พบมือถือเปิด Wireless Debugging ในวง ${lan.pcSubnet}x`
+      : `พร้อมเชื่อมต่ออัตโนมัติ (วง ${lan.pcSubnet}x) — บันทึกชื่อ & IP:Port หรือเปิดลิงก์ No-Debug Bridge ได้ทันที`
+  };
 }
 
 function parseMdnsServices(raw) {
@@ -2326,6 +2471,142 @@ async function pairAndConnectWirelessAdb(pairIpPort, pairingCode, connectIpPort)
     connectIpPort: candidates[0] || "",
     message: "จับคู่สำเร็จแล้ว ✓ แต่ยังหาพอร์ตเชื่อมต่ออัตโนมัติไม่เจอ — กรอก IP:Port หลักจากหน้า Wireless Debugging แล้วกดเชื่อมต่ออีกครั้ง"
   };
+}
+
+// ==================== ANDROID 11+ WIRELESS DEBUGGING QR CODE AUTO-PAIR ====================
+// Official Android format: WIFI:T:ADB;S:<service_name>;P:<password>;;
+let activeQrSession = null;
+
+function buildQrWirelessPayload(serviceName, password) {
+  const s = String(serviceName || "").replace(/[;,:]/g, "");
+  const p = String(password || "").replace(/[;,:]/g, "");
+  return `WIFI:T:ADB;S:${s};P:${p};;`;
+}
+
+function startQrWirelessPairing() {
+  const id = crypto.randomBytes(3).toString("hex").toUpperCase();
+  const serviceName = `FixitShield-${id}`;
+  const password = String(crypto.randomInt(100000, 999999));
+  const qrText = buildQrWirelessPayload(serviceName, password);
+  activeQrSession = {
+    serviceName,
+    password,
+    qrText,
+    startedAt: Date.now(),
+    paired: false,
+    pairIpPort: "",
+    busy: false
+  };
+  return {
+    ok: true,
+    serviceName,
+    password,
+    qrText,
+    message: "สร้าง QR Code จับคู่อัตโนมัติแล้ว — สแกนจากหน้า Wireless Debugging → จับคู่ด้วย QR Code บนมือถือ"
+  };
+}
+
+function stopQrWirelessPairing() {
+  activeQrSession = null;
+  return { ok: true };
+}
+
+async function pollQrWirelessPairing() {
+  if (!activeQrSession) {
+    return { ok: false, status: "idle", message: "ยังไม่ได้เปิด QR จับคู่" };
+  }
+  if (activeQrSession.busy) {
+    return { ok: true, status: "waiting", message: "กำลังตรวจสอบการสแกน QR..." };
+  }
+  // Auto-expire QR session after 10 minutes
+  if (Date.now() - activeQrSession.startedAt > 10 * 60 * 1000) {
+    activeQrSession = null;
+    return { ok: false, status: "expired", message: "QR หมดอายุแล้ว กรุณากด 'สร้าง QR ใหม่'" };
+  }
+
+  activeQrSession.busy = true;
+  try {
+    const disc = await discoverWirelessAdb();
+
+    // If ADB is already connected wirelessly, finish immediately!
+    if (disc.connectedSerial) {
+      const doneSerial = disc.connectedSerial;
+      activeQrSession = null;
+      return {
+        ok: true,
+        status: "connected",
+        serial: doneSerial,
+        connectIpPort: isValidIpPort(doneSerial) ? doneSerial : (disc.connectTargets[0]?.ipPort || ""),
+        message: `สแกน QR และเชื่อมต่อมือถือสำเร็จ (${doneSerial}) — กำลังสแกนไวรัสทันที ✓`
+      };
+    }
+
+    // Step 1: Wait for phone to advertise matching _adb-tls-pairing._tcp after scanning QR
+    if (!activeQrSession.paired) {
+      const svcKey = activeQrSession.serviceName.toLowerCase();
+      const matchPair = (disc.pairingTargets || []).find((t) => String(t.name || "").toLowerCase().includes(svcKey))
+        || (disc.pairingTargets || []).find((t) => /^adb-|^studio-|^fixitshield-/i.test(String(t.name || "")));
+
+      if (!matchPair) {
+        return {
+          ok: true,
+          status: "waiting",
+          serviceName: activeQrSession.serviceName,
+          message: "กำลังรอให้มือถือสแกน QR Code (ตรวจสอบว่าต่อ Wi-Fi/LAN เราเตอร์เดียวกัน)..."
+        };
+      }
+
+      const pairRes = await pairWirelessAdb(matchPair.ipPort, activeQrSession.password);
+      if (!pairRes.ok) {
+        return {
+          ok: true,
+          status: "waiting",
+          pairIpPort: matchPair.ipPort,
+          message: `พบมือถือที่ ${matchPair.ipPort} กำลังลองจับคู่ใหม่... (${pairRes.message})`
+        };
+      }
+      activeQrSession.paired = true;
+      activeQrSession.pairIpPort = matchPair.ipPort;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+
+    // Step 2: Connect automatically to _adb-tls-connect._tcp
+    const discAfter = await discoverWirelessAdb();
+    if (discAfter.connectedSerial) {
+      const s = discAfter.connectedSerial;
+      activeQrSession = null;
+      return {
+        ok: true,
+        status: "connected",
+        serial: s,
+        connectIpPort: isValidIpPort(s) ? s : (discAfter.connectTargets[0]?.ipPort || ""),
+        message: `จับคู่ QR และเชื่อมต่อสำเร็จอัตโนมัติ (${s}) — กำลังเปิดสแกนไวรัสทันที ✓`
+      };
+    }
+
+    for (const target of discAfter.connectTargets || []) {
+      const conn = await connectWirelessAdb(target.ipPort);
+      if (conn.ok) {
+        activeQrSession = null;
+        return {
+          ok: true,
+          status: "connected",
+          serial: target.ipPort,
+          connectIpPort: target.ipPort,
+          message: `จับคู่ QR และเชื่อมต่อ ${target.ipPort} สำเร็จแล้ว — กำลังสแกนและลบไวรัสทันที ✓`
+        };
+      }
+    }
+
+    return {
+      ok: true,
+      status: "paired_waiting_connect",
+      pairIpPort: activeQrSession.pairIpPort,
+      message: "จับคู่ QR สำเร็จแล้ว ✓ กำลังรอพอร์ตเชื่อมต่ออัตโนมัติจากมือถือ..."
+    };
+  } finally {
+    if (activeQrSession) activeQrSession.busy = false;
+  }
 }
 
 // Classify suspicious installer/payload files found on MTP storage (no USB Debugging needed)
@@ -2681,6 +2962,15 @@ module.exports = {
   discoverWirelessAdb,
   autoConnectWirelessAdb,
   pairAndConnectWirelessAdb,
+  buildQrWirelessPayload,
+  startQrWirelessPairing,
+  pollQrWirelessPairing,
+  stopQrWirelessPairing,
+  getLocalLanInfo,
+  probeLanEndpoint,
+  connectSavedProfilesAuto,
+  isValidIpPort,
+  classifyMtpFile,
   scanMtpStorageNoDebug,
   deleteMtpFilesNoDebug
 };

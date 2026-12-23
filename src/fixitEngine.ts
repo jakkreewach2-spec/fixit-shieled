@@ -1,5 +1,6 @@
 // @ts-nocheck
-/* Fixit Shield Pro V2.3 — Full Interactive Engine (Auto Wi-Fi ADB IP:Port + No-Debug MTP Cleaner + Exact USB Model Match + Repair Suite) */
+import QRCode from "qrcode";
+/* Fixit Shield Pro V2.5 — Full Interactive Engine (Dual Auto QR Pairing + Monthly-Plan Virus Removal + LAN Profiles + Startup Auto-Connect + MTP + USB) */
 
 let initialized = false;
 
@@ -312,7 +313,7 @@ export function initFixitShieledEngine(): () => void {
         document.getElementById("tab-devices").classList.toggle("hidden", tab !== "devices");
         applyPageVisibility(tab);
         if (tab === "repairhub") { renderQcChecklist(); renderSavedTickets(); }
-        if (tab === "monthlydebug") { syncMonthlyDebugBrandFromDevice(); runMonthlyDebugStatusCheck(true); runWifiAutoDiscoverAndConnect(false); }
+        if (tab === "monthlydebug") { syncMonthlyDebugBrandFromDevice(); runMonthlyDebugStatusCheck(true); runWifiAutoDiscoverAndConnect(false); refreshLanAndBridgeStatus(); ensureQrAdbActive(); }
         if (tab === "allapps") renderAllAppsWorkspace();
         if (tab === "deepscan") renderDeepScanWorkspace();
         if (tab === "parts") renderPartsCatalog();
@@ -444,7 +445,7 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("sendApkBtn").addEventListener("click", () => showToast("สร้าง QR สำหรับดาวน์โหลด Fixit ADB Helper APK แล้ว"));
     document.getElementById("paidAppsBtn").addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn").addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.3 Desktop (Electron + ADB + scrcpy)"));
+    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.5 Desktop (Electron + ADB + scrcpy)"));
     document.getElementById("clearLogsBtn").addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
 
     // ==================== FULL AUTOMATED PIPELINE ENGINE ====================
@@ -1926,7 +1927,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shield Pro V2.3 เริ่มทำงานแล้ว (Wi-Fi ADB ค้นหา IP:Port อัตโนมัติ + สแกนไวรัสเครื่องรายเดือน / ไม่เปิด Debug + จับชื่อรุ่น USB ตรงรุ่น)");
+    addLog("Fixit Shield Pro V2.5 เริ่มทำงานแล้ว (QR Code จับคู่อัตโนมัติ + QR ลบไวรัสเครื่องติดล็อกรายเดือน + Wi-Fi/LAN โปรไฟล์ + Startup Auto-Connect)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -2108,7 +2109,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shield-Pro-V2.3-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V2.5-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2267,13 +2268,13 @@ export function initFixitShieledEngine(): () => void {
       let url = (db.downloadUrl || "").trim();
       const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shield-Pro-V2.3-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V2.5-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.3-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.5-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -4040,7 +4041,7 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ==================== V2.3 NO-DEBUG & MONTHLY-PLAN VIRUS CLEANER (AUTO WI-FI ADB) ====================
+    // ==================== V2.5 AUTO QR PAIRING, NO-DEBUG LAN BRIDGE & MONTHLY-PLAN VIRUS CLEANER ====================
     const MONTHLY_DEBUG_GUIDES = {
       samsung: {
         title: "Samsung (เครื่องรายเดือน / Samsung Finance+ / Knox Guard)",
@@ -4660,7 +4661,7 @@ export function initFixitShieledEngine(): () => void {
         if (hint) hint.textContent = "วง Wi-Fi คอมพิวเตอร์: ใช้งานค้นหา IP:Port อัตโนมัติได้บนโปรแกรม Windows PC (ดาวน์โหลดด้านบน)";
         if (autoConnect) {
           setWifiAutoBadge("โหมดเว็บ", "warn");
-          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.3) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
+          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi/LAN ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.5) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
           showToast("กรุณาใช้โปรแกรม Windows Desktop เพื่อค้นหา IP:Port และเชื่อม Wi-Fi อัตโนมัติครับ", "info");
         }
         return;
@@ -4819,6 +4820,487 @@ export function initFixitShieledEngine(): () => void {
         setWifiAutoBadge("เชื่อมต่อไม่สำเร็จ", "err");
       }
     });
+
+    // ---- V2.5: Dual Auto QR Code Pairing + Saved Wi-Fi/LAN IP:Port Profiles + PC No-Wi-Fi LAN Support + Startup Auto-Connect ----
+    const WIFI_PROFILES_KEY = "fixit_wifi_adb_profiles_v1";
+    const STARTUP_AUTOCONN_KEY = "fixit_wifi_startup_autoconnect_v1";
+
+    function loadWifiProfiles() {
+      try {
+        const raw = localStorage.getItem(WIFI_PROFILES_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+    function saveWifiProfiles(list) {
+      try { localStorage.setItem(WIFI_PROFILES_KEY, JSON.stringify(list.slice(0, 30))); } catch (_) {}
+    }
+    function isStartupAutoEnabled() {
+      try {
+        const v = localStorage.getItem(STARTUP_AUTOCONN_KEY);
+        return v === null ? true : v === "1";
+      } catch (_) {
+        return true;
+      }
+    }
+    function setStartupAutoEnabled(val) {
+      try { localStorage.setItem(STARTUP_AUTOCONN_KEY, val ? "1" : "0"); } catch (_) {}
+    }
+    function isValidIpv4PortClient(raw) {
+      const m = String(raw || "").trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{1,5})$/);
+      if (!m) return false;
+      const octs = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+      const port = Number(m[5]);
+      return octs.every((o) => o >= 0 && o <= 255) && port >= 1 && port <= 65535;
+    }
+
+    function setNetTypeBadge(info) {
+      const badge = document.getElementById("mdbgNetTypeBadge");
+      if (!badge) return;
+      if (!info) {
+        badge.textContent = "โหมดเว็บ";
+        return;
+      }
+      if (info.hasWifi && info.hasEthernet) {
+        badge.textContent = "Wi-Fi + LAN";
+        badge.className = "px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10px] font-bold";
+      } else if (info.hasEthernet && !info.hasWifi) {
+        badge.textContent = "LAN (ไม่มี Wi-Fi)";
+        badge.className = "px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/45 text-sky-200 text-[10px] font-bold";
+      } else if (info.hasWifi) {
+        badge.textContent = "Wi-Fi";
+        badge.className = "px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10px] font-bold";
+      } else {
+        badge.textContent = info.pcIp ? "LAN" : "ไม่พบวง LAN";
+        badge.className = "px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px] font-bold";
+      }
+    }
+
+    function renderWifiProfiles() {
+      const list = loadWifiProfiles();
+      const box = document.getElementById("mdbgSavedProfilesList");
+      const cnt = document.getElementById("mdbgProfileCount");
+      if (cnt) cnt.textContent = `${list.length} โปรไฟล์`;
+      if (!box) return;
+      if (list.length === 0) {
+        box.innerHTML = `<div class="text-[10px] text-slate-400 py-1">ยังไม่มีโปรไฟล์ — ตั้งชื่อ (เช่น Wi-Fi ร้าน / A54 โต๊ะ 1) และ IP:Port เพื่อกดเชื่อมซ้ำได้ทันที</div>`;
+        return;
+      }
+      box.innerHTML = list.map((p) => {
+        const autoCls = p.autoConnect !== false
+          ? "bg-emerald-500/20 border-emerald-400/45 text-emerald-200"
+          : "bg-slate-800 border-slate-600 text-slate-400";
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-1.5 rounded-lg bg-[#0B1426] border border-[#1E2E4D] px-2 py-1.5">
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] font-bold text-white truncate">${escapeAttr(p.name)}</div>
+              <div class="text-[10px] font-mono-code text-sky-300 truncate">${escapeAttr(p.connectIpPort)}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" class="prof-toggle-auto px-1.5 py-0.5 rounded border text-[9px] font-bold ${autoCls}" data-id="${escapeAttr(p.id)}" title="เปิด/ปิดเชื่อมต่ออัตโนมัติ">${p.autoConnect !== false ? "ออโต้" : "ปกติ"}</button>
+              <button type="button" class="prof-probe px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[9px] text-slate-200" data-ip="${escapeAttr(p.connectIpPort)}">ทดสอบ</button>
+              <button type="button" class="prof-connect px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold" data-ip="${escapeAttr(p.connectIpPort)}" data-name="${escapeAttr(p.name)}">เชื่อม</button>
+              <button type="button" class="prof-del px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 text-[9px]" data-id="${escapeAttr(p.id)}">ลบ</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function runLanProbeWithUi(ipPort) {
+      const target = String(ipPort || "").trim();
+      if (!isValidIpv4PortClient(target)) {
+        showWifiStatus("กรุณากรอก IP:Port ให้ครบ เช่น 192.168.1.50:41234", "err");
+        return;
+      }
+      if (!hasElectron || !window.electronAPI.probeLanEndpoint) {
+        showWifiStatus("การทดสอบ TCP ผ่าน LAN/Wi-Fi ใช้ได้บนโปรแกรม Windows Desktop ครับ", "info");
+        return;
+      }
+      showWifiStatus(`กำลังทดสอบติดต่อ ${target} ผ่านสาย LAN/Wi-Fi...`, "info");
+      const res = await window.electronAPI.probeLanEndpoint(target);
+      showWifiStatus(res.message || "-", res.reachable ? "ok" : "err");
+      addLog(`[LAN PROBE] ${res.message}`);
+    }
+
+    document.getElementById("mdbgSaveProfileBtn")?.addEventListener("click", () => {
+      const nameEl = document.getElementById("mdbgProfileNameInput");
+      const ipEl = document.getElementById("mdbgProfileIpInput");
+      const autoEl = document.getElementById("mdbgProfileAutoCb");
+      const name = (nameEl?.value || "").trim() || "Wi-Fi มือถือ";
+      const ipRaw = (ipEl?.value || "").trim();
+      if (!isValidIpv4PortClient(ipRaw)) {
+        showWifiStatus("กรุณากรอก IP:Port ให้ถูกต้อง (เช่น 192.168.1.50:41234 — หากเป็นเครื่องไม่มี Debug ให้ใช้ลิงก์ No-Debug LAN Bridge ด้านบน)", "err");
+        ipEl?.focus();
+        return;
+      }
+      const list = loadWifiProfiles();
+      const existing = list.find((p) => p.connectIpPort === ipRaw);
+      if (existing) {
+        existing.name = name;
+        existing.autoConnect = Boolean(autoEl ? autoEl.checked : true);
+      } else {
+        list.unshift({
+          id: "wp_" + Date.now(),
+          name,
+          connectIpPort: ipRaw,
+          autoConnect: Boolean(autoEl ? autoEl.checked : true)
+        });
+      }
+      saveWifiProfiles(list);
+      saveLastWifiAdbIp(ipRaw);
+      const cIn = document.getElementById("mdbgConnectIpInput");
+      if (cIn) cIn.value = ipRaw;
+      if (nameEl) nameEl.value = "";
+      renderWifiProfiles();
+      showWifiStatus(`บันทึกโปรไฟล์ "${name}" (${ipRaw}) แล้ว ✓ — พร้อมเชื่อมต่ออัตโนมัติเมื่อเปิดโปรแกรม`, "ok");
+      showToast(`บันทึกโปรไฟล์ ${name} (${ipRaw}) แล้ว ✓`, "success");
+    });
+
+    document.getElementById("mdbgSavedProfilesList")?.addEventListener("click", async (e) => {
+      const delBtn = e.target.closest(".prof-del");
+      if (delBtn && delBtn.dataset.id) {
+        saveWifiProfiles(loadWifiProfiles().filter((p) => p.id !== delBtn.dataset.id));
+        renderWifiProfiles();
+        return;
+      }
+      const togBtn = e.target.closest(".prof-toggle-auto");
+      if (togBtn && togBtn.dataset.id) {
+        const list = loadWifiProfiles();
+        const item = list.find((p) => p.id === togBtn.dataset.id);
+        if (item) {
+          item.autoConnect = item.autoConnect === false;
+          saveWifiProfiles(list);
+          renderWifiProfiles();
+        }
+        return;
+      }
+      const probeBtn = e.target.closest(".prof-probe");
+      if (probeBtn && probeBtn.dataset.ip) {
+        await runLanProbeWithUi(probeBtn.dataset.ip);
+        return;
+      }
+      const connBtn = e.target.closest(".prof-connect");
+      if (connBtn && connBtn.dataset.ip) {
+        const cIn = document.getElementById("mdbgConnectIpInput");
+        if (cIn) cIn.value = connBtn.dataset.ip;
+        document.getElementById("mdbgConnectNowBtn")?.click();
+      }
+    });
+
+    document.getElementById("mdbgProbeLanBtn")?.addEventListener("click", () => {
+      const ipPort = (document.getElementById("mdbgConnectIpInput")?.value || document.getElementById("mdbgProfileIpInput")?.value || "").trim();
+      runLanProbeWithUi(ipPort);
+    });
+
+    const startupToggleEl = document.getElementById("mdbgStartupAutoToggle");
+    if (startupToggleEl) {
+      startupToggleEl.checked = isStartupAutoEnabled();
+      startupToggleEl.addEventListener("change", () => {
+        setStartupAutoEnabled(Boolean(startupToggleEl.checked));
+        const st = document.getElementById("mdbgStartupStatusLine");
+        if (st) st.textContent = startupToggleEl.checked ? "เปิดใช้งาน: จะเชื่อมต่อโปรไฟล์อัตโนมัติทุกครั้งที่เปิดโปรแกรม" : "ปิดเชื่อมต่ออัตโนมัติตอนเปิดโปรแกรมแล้ว";
+      });
+    }
+
+    // ---- No-Debug LAN Companion Bridge UI ----
+    let bridgeCheckedFiles = [];
+    function renderBridgeStatus(st) {
+      const badge = document.getElementById("bridgeStatusBadge");
+      const urlEl = document.getElementById("bridgeUrlText");
+      const pairEl = document.getElementById("bridgePairedInfo");
+      if (!st || !st.running) {
+        if (badge) {
+          badge.textContent = hasElectron ? "ออฟไลน์" : "โหมดเว็บ";
+          badge.className = "px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold";
+        }
+        if (urlEl) urlEl.textContent = hasElectron ? "กด 'รีสตาร์ท' เพื่อเริ่มสร้างลิงก์ LAN" : "ใช้งานลิงก์ No-Debug LAN Bridge ได้บนโปรแกรม Windows Desktop";
+        return;
+      }
+      if (badge) {
+        badge.textContent = st.pairedDevice ? "มือถือเชื่อมต่อแล้ว" : "พร้อมรับการเชื่อมต่อ";
+        badge.className = st.pairedDevice
+          ? "px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold"
+          : "px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[10px] font-bold";
+      }
+      if (urlEl) urlEl.textContent = st.url || "-";
+      if (pairEl) {
+        pairEl.textContent = st.pairedDevice
+          ? `เชื่อมต่อแล้ว: ${st.pairedDevice.model} (${st.pairedDevice.os}) • ${st.pairedDevice.ip}`
+          : "สถานะมือถือ: รอสแกน QR หรือเปิดลิงก์จากมือถือในวงเดียวกัน";
+      }
+      const qrSt = document.getElementById("qrBridgeStatusLine");
+      if (qrSt) {
+        qrSt.textContent = st.pairedDevice
+          ? `เชื่อมต่อแล้ว: ${st.pairedDevice.model} (${st.pairedDevice.ip}) ✓`
+          : "พร้อมสแกนด้วยกล้องมือถือ/LINE/Chrome (ไม่ต้องเปิด Debug)";
+      }
+      if (st.url) renderQrIntoImg("qrBridgeImg", "qrBridgePlaceholder", st.url);
+      setNetTypeBadge(st);
+    }
+
+    async function renderQrIntoImg(imgId, placeholderId, text) {
+      const img = document.getElementById(imgId);
+      const ph = document.getElementById(placeholderId);
+      if (!img || !text) return;
+      try {
+        const dataUrl = await QRCode.toDataURL(String(text), {
+          width: 260,
+          margin: 1,
+          color: { dark: "#081224", light: "#FFFFFF" }
+        });
+        img.src = dataUrl;
+        img.classList.remove("hidden");
+        if (ph) ph.classList.add("hidden");
+      } catch (_) {
+        if (ph) {
+          ph.classList.remove("hidden");
+          ph.textContent = "สร้าง QR ไม่สำเร็จ";
+        }
+      }
+    }
+
+    // ---- QR #1: Official Android 11+ Wireless Debugging QR Auto-Pair ----
+    let qrAdbPollTimer = null;
+    let qrAdbActiveText = "";
+
+    function setQrAdbBadge(text, tone) {
+      const badge = document.getElementById("qrAdbBadge");
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = tone === "ok"
+        ? "px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold"
+        : tone === "sky"
+          ? "px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[10px] font-bold"
+          : tone === "warn"
+            ? "px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold"
+            : "px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold";
+    }
+
+    function stopQrAdbPolling() {
+      if (qrAdbPollTimer) {
+        clearInterval(qrAdbPollTimer);
+        qrAdbPollTimer = null;
+      }
+    }
+
+    async function startNewQrAdbSession() {
+      stopQrAdbPolling();
+      const statusEl = document.getElementById("qrAdbStatusLine");
+      if (!hasElectron || !window.electronAPI.startQrWirelessPairing) {
+        // Generate a real scannable preview QR in web mode (pairing listener runs in Windows Desktop Electron)
+        const randId = Math.random().toString(16).slice(2, 8).toUpperCase();
+        const randPw = String(100000 + Math.floor(Math.random() * 899999));
+        qrAdbActiveText = `WIFI:T:ADB;S:FixitShield-${randId};P:${randPw};;`;
+        await renderQrIntoImg("qrAdbImg", "qrAdbPlaceholder", qrAdbActiveText);
+        setQrAdbBadge("ตัวอย่างเว็บ", "warn");
+        if (statusEl) statusEl.textContent = "QR พร้อมแสดงผล (บนโปรแกรม Windows Desktop จะจับคู่และสแกนไวรัสให้อัตโนมัติเมื่อสแกนทันที)";
+        return;
+      }
+      try {
+        const res = await window.electronAPI.startQrWirelessPairing();
+        if (!res || !res.ok || !res.qrText) {
+          setQrAdbBadge("ผิดพลาด", "warn");
+          if (statusEl) statusEl.textContent = "สร้าง QR ไม่สำเร็จ กรุณากด 'สร้าง QR ใหม่'";
+          return;
+        }
+        qrAdbActiveText = res.qrText;
+        await renderQrIntoImg("qrAdbImg", "qrAdbPlaceholder", res.qrText);
+        setQrAdbBadge("กำลังรอสแกน...", "sky");
+        if (statusEl) statusEl.textContent = "สแกน QR จากหน้า Wireless Debugging บนมือถือได้เลย (ไม่ต้องพิมพ์ IP/รหัส)";
+
+        qrAdbPollTimer = setInterval(async () => {
+          if (!window.electronAPI.pollQrWirelessPairing) return;
+          try {
+            const p = await window.electronAPI.pollQrWirelessPairing();
+            if (!p) return;
+            if (p.status === "connected") {
+              stopQrAdbPolling();
+              setQrAdbBadge("เชื่อมต่อแล้ว ✓", "ok");
+              if (statusEl) statusEl.textContent = p.message || "เชื่อมต่อสำเร็จ!";
+              if (p.connectIpPort) {
+                saveLastWifiAdbIp(p.connectIpPort);
+                const cIn = document.getElementById("mdbgConnectIpInput");
+                if (cIn) cIn.value = p.connectIpPort;
+              }
+              addLog(`[QR AUTO-PAIR] ${p.message}`);
+              showToast(p.message, "success");
+              launchVirusScanAfterWifiConnect(p.serial || p.connectIpPort);
+            } else if (p.status === "paired_waiting_connect") {
+              setQrAdbBadge("จับคู่แล้ว!", "ok");
+              if (statusEl) statusEl.textContent = p.message;
+            } else if (p.status === "expired") {
+              stopQrAdbPolling();
+              setQrAdbBadge("หมดอายุ", "warn");
+              if (statusEl) statusEl.textContent = p.message;
+            }
+          } catch (_) {}
+        }, 2000);
+      } catch (err) {
+        setQrAdbBadge("ผิดพลาด", "warn");
+        if (statusEl) statusEl.textContent = "เริ่ม QR จับคู่ไม่สำเร็จ: " + err.message;
+      }
+    }
+
+    function ensureQrAdbActive() {
+      if (!qrAdbActiveText || (hasElectron && !qrAdbPollTimer)) {
+        startNewQrAdbSession();
+      }
+    }
+
+    document.getElementById("qrAdbRefreshBtn")?.addEventListener("click", () => {
+      startNewQrAdbSession();
+      showToast("สร้าง QR Code ชุดใหม่พร้อมรอสแกนแล้ว ✓", "info");
+    });
+
+    function renderBridgeCheckedFiles() {
+      const listEl = document.getElementById("bridgeCheckedFilesList");
+      if (!listEl) return;
+      if (bridgeCheckedFiles.length === 0) {
+        listEl.classList.add("hidden");
+        listEl.innerHTML = "";
+        return;
+      }
+      listEl.classList.remove("hidden");
+      listEl.innerHTML = bridgeCheckedFiles.slice(0, 12).map((item) => {
+        const high = Number(item.riskPercent) >= 85;
+        const med = Number(item.riskPercent) >= 50 && !high;
+        const cls = high ? "border-rose-400/45 bg-rose-500/15 text-rose-100" : med ? "border-amber-400/45 bg-amber-500/15 text-amber-100" : "border-emerald-400/35 bg-emerald-500/10 text-emerald-100";
+        return `<div class="rounded-lg border px-2.5 py-1.5 text-[11px] ${cls}"><strong>${escapeAttr(item.name)}</strong> — ${high ? `เสี่ยงสูง ${item.riskPercent}%` : med ? `ต้องตรวจสอบ ${item.riskPercent}%` : "ปลอดภัย/ไม่ใช่ไฟล์ติดตั้ง"} <span class="text-[10px] opacity-85">• ${escapeAttr(item.reason || "")}</span></div>`;
+      }).join("");
+    }
+
+    async function refreshLanAndBridgeStatus() {
+      if (!hasElectron) {
+        setNetTypeBadge(null);
+        renderBridgeStatus(null);
+        return;
+      }
+      try {
+        if (window.electronAPI.getLocalLanInfo) {
+          const lan = await window.electronAPI.getLocalLanInfo();
+          setNetTypeBadge(lan);
+          const hint = document.getElementById("mdbgPcSubnetHint");
+          if (hint && lan) {
+            const label = lan.hasEthernet && !lan.hasWifi ? "สาย LAN (ไม่มี Wi-Fi)" : lan.hasWifi ? "Wi-Fi/LAN" : "LAN";
+            hint.textContent = `คอมพิวเตอร์ (${label}): ${lan.pcIp || "-"} (วง ${lan.pcSubnet}x) — เสียบสาย LAN/ต่อ Wi-Fi เราเตอร์เดียวกัน`;
+          }
+        }
+        if (window.electronAPI.getNoDebugBridgeStatus) {
+          const st = await window.electronAPI.getNoDebugBridgeStatus();
+          renderBridgeStatus(st);
+          if (Array.isArray(st.checkedFiles) && st.checkedFiles.length > 0) {
+            bridgeCheckedFiles = st.checkedFiles;
+            renderBridgeCheckedFiles();
+          }
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById("bridgeCopyUrlBtn")?.addEventListener("click", () => {
+      const url = (document.getElementById("bridgeUrlText")?.textContent || "").trim();
+      if (!/^http:\/\//.test(url)) {
+        showToast("ลิงก์ LAN จะถูกสร้างอัตโนมัติบนโปรแกรม Windows Desktop ครับ", "info");
+        return;
+      }
+      copyTextSafe(url, "คัดลอกลิงก์ No-Debug LAN Bridge แล้ว — เปิดบน Chrome มือถือในเราเตอร์เดียวกันได้เลย ✓");
+    });
+
+    document.getElementById("bridgeRestartBtn")?.addEventListener("click", async () => {
+      if (!hasElectron || !window.electronAPI.restartNoDebugBridge) {
+        showToast("ใช้ได้บนโปรแกรม Windows Desktop ครับ", "info");
+        return;
+      }
+      const st = await window.electronAPI.restartNoDebugBridge();
+      renderBridgeStatus(st);
+      showToast(st && st.running ? "รีสตาร์ท No-Debug LAN Bridge สำเร็จ ✓" : "เริ่มระบบ Bridge ไม่สำเร็จ", st && st.running ? "success" : "error");
+    });
+
+    if (hasElectron) {
+      if (window.electronAPI.onNoDebugBridgePaired) {
+        window.electronAPI.onNoDebugBridgePaired((dev) => {
+          addLog(`[NO-DEBUG BRIDGE] มือถือเชื่อมต่อแล้ว: ${dev.model} (${dev.os}) • ${dev.ip}`);
+          showToast(`มือถือเชื่อมต่อแบบไม่เปิด Debug สำเร็จ (${dev.model}) ✓`, "success");
+          refreshLanAndBridgeStatus();
+        });
+      }
+      if (window.electronAPI.onNoDebugBridgeFiles) {
+        window.electronAPI.onNoDebugBridgeFiles((payload) => {
+          const incoming = (payload && Array.isArray(payload.results)) ? payload.results : [];
+          bridgeCheckedFiles = [...incoming, ...bridgeCheckedFiles].slice(0, 30);
+          renderBridgeCheckedFiles();
+          addLog(`[NO-DEBUG BRIDGE] ตรวจไฟล์จากมือถือ ${incoming.length} รายการ`);
+          showToast(`ได้รับผลตรวจไฟล์จากมือถือ ${incoming.length} รายการแล้ว ✓`, "info");
+        });
+      }
+      if (window.electronAPI.onNoDebugBridgeAdbIp) {
+        window.electronAPI.onNoDebugBridgeAdbIp((payload) => {
+          const ipPort = payload && payload.ipPort ? String(payload.ipPort).trim() : "";
+          if (!ipPort) return;
+          const cIn = document.getElementById("mdbgConnectIpInput");
+          if (cIn) cIn.value = ipPort;
+          saveLastWifiAdbIp(ipPort);
+          showWifiStatus(`ได้รับ IP:Port จากมือถือ (${ipPort}) แล้ว — กำลังเชื่อมต่ออัตโนมัติ...`, "ok");
+          showToast(`ได้รับ ${ipPort} จากมือถือ! กำลังเชื่อมต่อทันที ✓`, "success");
+          document.getElementById("mdbgConnectNowBtn")?.click();
+        });
+      }
+    }
+
+    async function runStartupAutoConnect() {
+      const statusLine = document.getElementById("mdbgStartupStatusLine");
+      if (!isStartupAutoEnabled()) {
+        if (statusLine) statusLine.textContent = "ปิดการเชื่อมต่ออัตโนมัติตอนเปิดโปรแกรมไว้";
+        return;
+      }
+      if (!hasElectron || !window.electronAPI.autoConnectSavedProfiles) return;
+      if (state.usbConnected && state.usbDebugAuthorized) {
+        if (statusLine) statusLine.textContent = "เชื่อมต่อ USB พร้อมใช้งานอยู่แล้ว ✓";
+        return;
+      }
+      if (statusLine) statusLine.textContent = "กำลังค้นหาและเชื่อมต่อโปรไฟล์ Wi-Fi/LAN อัตโนมัติ...";
+      try {
+        const profiles = loadWifiProfiles();
+        const savedIp = getSavedWifiAdbIp();
+        if (savedIp && !profiles.some((p) => p.connectIpPort === savedIp)) {
+          profiles.push({ id: "last", name: "เครื่องล่าสุด", connectIpPort: savedIp, autoConnect: true });
+        }
+        const res = await window.electronAPI.autoConnectSavedProfiles(profiles);
+        if (statusLine) statusLine.textContent = res.message || "-";
+        setNetTypeBadge(res);
+        if (res.connectIpPort) {
+          const cIn = document.getElementById("mdbgConnectIpInput");
+          if (cIn && !cIn.value.trim()) cIn.value = res.connectIpPort;
+        }
+        if (res.ok && res.connected) {
+          if (res.connectIpPort) saveLastWifiAdbIp(res.connectIpPort);
+          setWifiAutoBadge("เชื่อมต่อแล้ว", "ok");
+          addLog(`[STARTUP AUTO] ${res.message}`);
+          showToast(res.message, "success");
+          launchVirusScanAfterWifiConnect(res.serial || res.connectIpPort);
+        }
+      } catch (_) {
+        if (statusLine) statusLine.textContent = "พร้อมเชื่อมต่อทันทีเมื่อเปิด Wireless Debugging หรือ No-Debug Bridge";
+      }
+    }
+
+    if (hasElectron && window.electronAPI.onNoDebugBridgeChecklist) {
+      window.electronAPI.onNoDebugBridgeChecklist((payload) => {
+        const list = (payload && Array.isArray(payload.completed)) ? payload.completed : [];
+        if (typeof noDbgChecked !== "undefined") {
+          noDbgChecked.clear();
+          list.forEach((n) => noDbgChecked.add(Number(n)));
+          if (typeof renderNoDbgChecklist === "function") renderNoDbgChecklist();
+        }
+        addLog(`[NO-DEBUG BRIDGE] ซิงค์เช็กลิสต์ลบไวรัส Safe Mode จากมือถือ: ${list.length}/6 ขั้นตอน`);
+      });
+    }
+
+    renderWifiProfiles();
+    refreshLanAndBridgeStatus();
+    startNewQrAdbSession();
+    setTimeout(() => { runStartupAutoConnect(); }, 1100);
 
     // ---- Method 3: On-Device Safe Mode Adware Removal Checklist (works even if fully locked) ----
     const NO_DBG_SAFE_STEPS = [

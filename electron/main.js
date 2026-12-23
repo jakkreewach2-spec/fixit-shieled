@@ -33,9 +33,18 @@ const {
   discoverWirelessAdb,
   autoConnectWirelessAdb,
   pairAndConnectWirelessAdb,
+  startQrWirelessPairing,
+  pollQrWirelessPairing,
+  stopQrWirelessPairing,
+  getLocalLanInfo,
+  probeLanEndpoint,
+  connectSavedProfilesAuto,
+  isValidIpPort,
+  classifyMtpFile,
   scanMtpStorageNoDebug,
   deleteMtpFilesNoDebug
 } = require("./adbEngine");
+const { startNoDebugBridge, getNoDebugBridgeStatus, stopNoDebugBridge } = require("./noDebugBridge");
 const { startScrcpy, stopScrcpy } = require("./scrcpyEmbed");
 const { bindLicenseKey, licenseActivate, adminLogin, adminGetDashboard, adminGenerateKeys, adminCreateUser, adminUpdateUser, adminRevokeKey, adminSaveSettings } = require("./licenseService");
 
@@ -172,14 +181,44 @@ ipcMain.on("scrcpy:sync-bounds", (_e, payload) => {
 });
 ipcMain.on("scrcpy:stop", () => stopScrcpy());
 
+function initBridge() {
+  return startNoDebugBridge({
+    getLocalLanInfo,
+    classifyMtpFile,
+    isValidIpPort,
+    onPaired: (dev) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("nodebug-bridge-paired", dev);
+      }
+    },
+    onFileChecked: (payload) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("nodebug-bridge-files", payload);
+      }
+    },
+    onAdbIpReported: (payload) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("nodebug-bridge-adb-ip", payload);
+      }
+    },
+    onChecklistUpdated: (payload) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("nodebug-bridge-checklist", payload);
+      }
+    }
+  }).catch(() => ({ running: false }));
+}
+
 app.whenReady().then(() => {
   warmUpAdb();
+  initBridge();
   createWindow();
   startUsbDebugWatcher();
 });
 app.on("window-all-closed", () => {
   if (adbPollTimer) clearTimeout(adbPollTimer);
   if (noDebugPollTimer) clearTimeout(noDebugPollTimer);
+  stopNoDebugBridge();
   stopScrcpy();
   if (process.platform !== "darwin") app.quit();
 });
@@ -314,4 +353,36 @@ ipcMain.handle("mtp:scan-malware", async () => {
 });
 ipcMain.handle("mtp:delete-files", async (_e, targetIds) => {
   return await deleteMtpFilesNoDebug(targetIds);
+});
+ipcMain.handle("net:get-lan-info", async () => {
+  return getLocalLanInfo();
+});
+ipcMain.handle("net:probe-endpoint", async (_e, ipPort) => {
+  return await probeLanEndpoint(ipPort, 1800);
+});
+ipcMain.handle("adb:auto-connect-profiles", async (_e, profiles) => {
+  const res = await connectSavedProfilesAuto(profiles);
+  if (res && res.ok && res.connected) {
+    setTimeout(() => runFastAdbPoll(), 200);
+  }
+  return res;
+});
+ipcMain.handle("bridge:status", async () => {
+  return getNoDebugBridgeStatus();
+});
+ipcMain.handle("bridge:restart", async () => {
+  return await initBridge();
+});
+ipcMain.handle("adb:qr-start", async () => {
+  return startQrWirelessPairing();
+});
+ipcMain.handle("adb:qr-poll", async () => {
+  const res = await pollQrWirelessPairing();
+  if (res && res.ok && res.status === "connected") {
+    setTimeout(() => runFastAdbPoll(), 200);
+  }
+  return res;
+});
+ipcMain.handle("adb:qr-stop", async () => {
+  return stopQrWirelessPairing();
 });

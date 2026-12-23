@@ -1,14 +1,17 @@
-# Fixit Shield Pro (V2.3)
+# Fixit Shield Pro (V2.5)
 
 All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Windows Desktop Electron + ADB + scrcpy + WebUSB).
 
 ## Key Features
+- **Dual Auto QR Code Pairing Hub (New in V2.5)**: Generates two crisp offline QR codes automatically using `qrcode`:
+  1. **QR #1 — Android 11+ Wireless Debugging Auto-Pair (`WIFI:T:ADB;S:...;P:...;;`)**: Scan directly in Android Settings → Wireless Debugging → Pair device with QR code. Auto-pairs via mDNS, auto-connects, and immediately launches the 5-Threat virus scanner (no typing IP/port/6-digit code!).
+  2. **QR #2 — Monthly-Plan / No-Debug LAN Bridge QR**: Scan with the normal camera/LINE/Chrome (NO USB or Wireless Debug required, works even on Ethernet-only PCs without Wi-Fi). Opens the mobile companion page to inspect suspicious APK metadata, read brand-specific Safe Mode virus removal guides, and sync the 6-step cleanup checklist directly back to PC.
+- **Wi-Fi / LAN Saved Profiles, Ethernet-Only PC Support & Startup Auto-Connect**: Create named profiles (e.g. `Wi-Fi ร้าน`, `A54 โต๊ะ 1`) with `IP:Port`, supports desktop PCs with **no Wi-Fi adapter** (Ethernet LAN cable plugged into the same router as the phone's Wi-Fi), includes direct TCP LAN reachability testing (`ทดสอบ LAN`), and automatically connects saved profiles on program startup.
 - **5-Threat Anti-Adware/Malware Engine**: Pop-up Adware (`SYSTEM_ALERT_WINDOW`), Malvertising (`REQUEST_INSTALL_PACKAGES`), Browser Hijacker, Spyware-bundled Adware (Accessibility/Notification Listeners), and 1-Click Browser Push Adware Cleaner — while strictly protecting customer apps and user-installed APKs.
-- **Auto Wi-Fi Debugging IP:Port Discovery & Instant Connect (New in V2.3)**: Uses `adb mdns services` to automatically detect Android 11+ Wireless Debugging devices on the same Wi-Fi network, auto-fills pairing/connect `IP:Port`, pairs & connects in one step (auto-grabbing the second connect port!), remembers the last connected IP, includes a 4-step Thai connection guide, and immediately launches the full 5-Threat virus scan over Wi-Fi without needing a USB Debug cable.
 - **No-Debug & Monthly-Plan Malware Scanner**: 3 real workflows for monthly-contract phones or devices that cannot enable USB Debugging (no lock/finance bypass):
-  1. **USB MTP Malware APK Scanner & Cleaner**: Scans `Download`, `Documents`, `LINE`, `Telegram`, `WhatsApp`, `Pictures`, and `DCIM` over File Transfer (MTP) to detect and safely remove suspicious `.apk`/`.xapk`/`.exe`/double-extension installers without touching customer photos or documents.
-  2. **Auto Wireless Debugging (`mdns` + `adb pair` & `adb connect`)**: Connects Android 11+ devices over Wi-Fi automatically with no manual IP typing required.
-  3. **On-Device Safe Mode Removal Checklist**: Brand-specific Safe Mode + USB Debug guides (Samsung, OPPO/realme, vivo/iQOO, Xiaomi/Redmi/POCO, HONOR/Huawei, Infinix/Tecno/itel), interactive 6-step checklist, and LINE summary copy button.
+  1. **USB MTP Malware APK Scanner & Cleaner**: Scans `Download`, `Documents`, `LINE`, `Telegram`, `WhatsApp`, `Pictures`, and `DCIM` over File Transfer (MTP) to detect and safely remove suspicious installers without touching customer photos or documents.
+  2. **Dual Auto QR Pairing + No-Debug LAN Bridge + Saved Wi-Fi/LAN Profiles**.
+  3. **On-Device Safe Mode Removal Checklist**: Brand-specific Safe Mode + USB Debug guides (Samsung, OPPO/realme, vivo/iQOO, Xiaomi/Redmi/POCO, HONOR/Huawei, Infinix/Tecno/itel), interactive 6-step checklist synced between phone & PC, and LINE summary copy button.
 - **Exact USB Model Detection & Auto-Popup Menu**: Expanded 100+ Thai-market model database, reads 15 OEM market-name properties, prevents duplicate/slash brand prefixes, validates customer device names against model codes, and fixes corrupted regex word boundaries & PowerShell/WPD/AT-modem escapes.
 - **Classic Shield Logo & Modern Day/Night UI**: Redesigned classic curved royal security shield with checkmark emblem across all screens, Midnight Sapphire Night Mode & Zero-Black Daylight Mode.
 - **Ultra-Fast USB Ready & Reliable Windows Installer (`install.exe` / `.bat`)**: Pre-warmed ADB daemon, decoupled non-blocking USB watcher, Windows `cmd.exe` CRLF line endings, flattened `if/goto` flow, interactive NSIS setup wizard (`oneClick: false`), disabled code-sign discovery errors, and hardened Electron startup.
@@ -21,7 +24,7 @@ All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Window
 ## How to Push Updates to GitHub
 1. Create a new repository on [GitHub](https://github.com/new) (e.g. `fixit-shield-pro`).
 2. Double-click `PUSH_TO_GITHUB.bat` inside this folder.
-3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.3`).
+3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.5`).
 
 ## Versioning Rule
-Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.1` → `V2.2` → `V2.3`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).
+Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).
