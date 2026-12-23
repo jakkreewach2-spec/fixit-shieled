@@ -150,13 +150,66 @@ function formatBrand(raw) {
   if (lower === "samsung") return "Samsung";
   if (lower === "oppo") return "OPPO";
   if (lower === "vivo") return "vivo";
+  if (lower === "iqoo") return "iQOO";
   if (lower === "xiaomi") return "Xiaomi";
   if (lower === "redmi") return "Redmi";
+  if (lower === "poco") return "POCO";
   if (lower === "realme") return "realme";
   if (lower === "oneplus") return "OnePlus";
   if (lower === "huawei") return "HUAWEI";
   if (lower === "honor") return "HONOR";
+  if (lower === "infinix") return "Infinix";
+  if (lower === "tecno") return "Tecno";
+  if (lower === "itel") return "itel";
+  if (lower === "google") return "Google";
+  if (lower === "motorola") return "Motorola";
+  if (lower === "asus") return "ASUS";
+  if (lower === "nokia" || lower === "hmd" || lower === "hmd global") return "Nokia";
+  if (lower === "sony") return "Sony";
+  if (lower === "lenovo") return "Lenovo";
+  if (lower === "lge" || lower === "lg") return "LG";
+  if (lower === "zte" || lower === "nubia") return "ZTE";
   return b.charAt(0).toUpperCase() + b.slice(1);
+}
+
+function cleanModelCode(raw) {
+  return String(raw || "")
+    .replace(/_/g, " ")
+    .replace(/\s*\(MTP\)\s*$/i, "")
+    .replace(/\s*-\s*Internal(?:\s+shared)?\s+storage\s*$/i, "")
+    .replace(/\s*\(COM\d+\)\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isLikelyRealMarketName(name, rawModel) {
+  const n = cleanModelCode(name);
+  if (!n || n.length < 3 || n.length > 48) return false;
+  if (/^(android|phone|my phone|smartphone|device|mobile|unknown|null|none|mtp|ptp|galaxy|samsung|oppo|vivo|xiaomi|redmi|poco|realme|huawei|honor|infinix|tecno|itel)$/i.test(n)) {
+    return false;
+  }
+  const lowRaw = String(rawModel || "").toLowerCase();
+  if (lowRaw && n.toLowerCase().includes(lowRaw)) return true;
+  return /\b(galaxy|oppo|reno|find|vivo|iqoo|redmi|poco|xiaomi|realme|narzo|infinix|hot|smart|note|spark|pova|camon|tecno|itel|honor|huawei|nova|oneplus|pixel|moto|motorola|xperia|rog|zenfone)\b/i.test(n);
+}
+
+function applyBrandPrefix(brand, displayModel) {
+  const b = formatBrand(brand);
+  const m = cleanModelCode(displayModel);
+  if (!m) return b || "Android Device";
+  if (!b) return m;
+  const lowB = b.toLowerCase();
+  const lowM = m.toLowerCase();
+  // Never duplicate brand or prepend slash-brands like "OPPO / realme"
+  if (lowB.includes("/")) return m;
+  if (lowM.startsWith(lowB) || lowM.includes(lowB)) return m;
+  // Sub-brand protection: never output "Xiaomi Redmi 13C", "OPPO realme C55", "vivo iQOO Z9", "HUAWEI HONOR X9b"
+  if (lowB === "xiaomi" && /\b(redmi|poco|mi\s)\b/i.test(m)) return m;
+  if (lowB === "oppo" && /\b(realme|oneplus)\b/i.test(m)) return m;
+  if (lowB === "vivo" && /\biqoo\b/i.test(m)) return m;
+  if ((lowB === "huawei" || lowB === "hihonor") && /\bhonor\b/i.test(m)) return m;
+  if (lowB === "transsion" && /\b(infinix|tecno|itel)\b/i.test(m)) return m;
+  return `${b} ${m}`;
 }
 
 async function getProp(serial, key) {
@@ -170,17 +223,26 @@ async function getDeviceMeta(serial, fallbackModel) {
     'echo "MODEL=$(getprop ro.product.model)"',
     'echo "MKT1=$(getprop ro.product.marketname)"',
     'echo "MKT2=$(getprop ro.product.vendor.marketname)"',
-    'echo "MKT3=$(getprop ro.product.odm.marketname)"',
-    'echo "MKT4=$(getprop ro.vendor.oplus.market.name)"',
-    'echo "MKT5=$(getprop ro.oppo.market.name)"',
-    'echo "MKT6=$(getprop ro.vivo.market.name)"',
-    'echo "MKT7=$(getprop ro.config.marketing_name)"',
-    'echo "MKT8=$(getprop ro.transsion.product.marketname)"',
+    'echo "MKT3=$(getprop ro.vendor.product.marketname)"',
+    'echo "MKT4=$(getprop ro.product.odm.marketname)"',
+    'echo "MKT5=$(getprop ro.product.odm.device.marketname)"',
+    'echo "MKT6=$(getprop ro.product.system.marketname)"',
+    'echo "MKT7=$(getprop ro.product.product.marketname)"',
+    'echo "MKT8=$(getprop ro.vendor.oplus.market.name)"',
+    'echo "MKT9=$(getprop ro.vendor.oplus.market.enname)"',
+    'echo "MKT10=$(getprop ro.oplus.market.name)"',
+    'echo "MKT11=$(getprop ro.oppo.market.name)"',
+    'echo "MKT12=$(getprop ro.vivo.market.name)"',
+    'echo "MKT13=$(getprop ro.vivo.product.release.name)"',
+    'echo "MKT14=$(getprop ro.config.marketing_name)"',
+    'echo "MKT15=$(getprop ro.transsion.product.marketname)"',
     'echo "DEVNAME=$(settings get global device_name 2>/dev/null)"',
+    'echo "BTNAME=$(settings get secure bluetooth_name 2>/dev/null)"',
     'echo "REL=$(getprop ro.build.version.release)"',
     'echo "ONEUI=$(getprop ro.build.version.oneui)"',
     'echo "OPLUS=$(getprop ro.build.version.oplusrom)"',
     'echo "MIUI=$(getprop ro.miui.ui.version.name)"',
+    'echo "HYPER=$(getprop ro.mi.os.version.name)"',
     'echo "VIVO=$(getprop ro.vivo.os.version)"'
   ].join("; ");
 
@@ -200,22 +262,31 @@ async function getDeviceMeta(serial, fallbackModel) {
     }
   }
 
-  const brand = formatBrand(kv.MANUF || kv.BRAND || "");
-  const rawModel = (kv.MODEL || fallbackModel || "Android").trim().replace(/_/g, "-");
-  const marketName = kv.MKT1 || kv.MKT2 || kv.MKT3 || kv.MKT4 || kv.MKT5 || kv.MKT6 || kv.MKT7 || kv.MKT8 ||
-    (kv.DEVNAME && kv.DEVNAME.length <= 40 && !/android/i.test(kv.DEVNAME) ? kv.DEVNAME : "");
+  const rawModel = cleanModelCode(kv.MODEL || fallbackModel || "Android");
+  const oemMarket = kv.MKT1 || kv.MKT2 || kv.MKT3 || kv.MKT4 || kv.MKT5 || kv.MKT6 || kv.MKT7 ||
+    kv.MKT8 || kv.MKT9 || kv.MKT10 || kv.MKT11 || kv.MKT12 || kv.MKT13 || kv.MKT14 || kv.MKT15 || "";
+  const cleanedOemMarket = oemMarket && !isGenericUsbLabel(oemMarket) ? cleanModelCode(oemMarket) : "";
+  const mappedModel = lookupModelCode(rawModel);
+  const safeDevName = isLikelyRealMarketName(kv.DEVNAME, rawModel)
+    ? cleanModelCode(kv.DEVNAME)
+    : (isLikelyRealMarketName(kv.BTNAME, rawModel) ? cleanModelCode(kv.BTNAME) : "");
+
+  // Priority: Official OEM marketname > verified MODEL_CODE_MAP > validated device_name > raw ro.product.model
+  const bestMarket = cleanedOemMarket || mappedModel || safeDevName || "";
+  const rawBrand = formatBrand(kv.BRAND || kv.MANUF || "");
+  const brand = inferBrandFromModelText(`${bestMarket} ${rawModel}`, rawBrand, "");
 
   let displayModel = rawModel;
-  if (marketName && !rawModel.toLowerCase().includes(marketName.toLowerCase())) {
-    displayModel = marketName.toLowerCase().includes(rawModel.toLowerCase())
-      ? marketName
-      : `${marketName} (${rawModel})`;
-  } else {
-    displayModel = enrichModelName(rawModel, brand || "Android");
+  if (bestMarket) {
+    if (bestMarket.toLowerCase().includes(rawModel.toLowerCase())) {
+      displayModel = bestMarket;
+    } else if (rawModel && rawModel.toLowerCase() !== "android") {
+      displayModel = `${bestMarket} (${rawModel})`;
+    } else {
+      displayModel = bestMarket;
+    }
   }
-  if (brand && !displayModel.toUpperCase().startsWith(brand.toUpperCase()) && !displayModel.toUpperCase().includes(brand.toUpperCase())) {
-    displayModel = `${brand} ${displayModel}`;
-  }
+  displayModel = applyBrandPrefix(brand, displayModel);
 
   let skin = "";
   if (kv.ONEUI) {
@@ -224,6 +295,8 @@ async function getDeviceMeta(serial, fallbackModel) {
     skin = maj > 0 ? `One UI ${maj}.${min}` : "One UI";
   } else if (kv.OPLUS) {
     skin = `ColorOS ${kv.OPLUS}`;
+  } else if (kv.HYPER) {
+    skin = `HyperOS ${kv.HYPER}`;
   } else if (kv.MIUI) {
     skin = kv.MIUI;
   } else if (kv.VIVO) {
@@ -259,12 +332,9 @@ async function listDevicesFast() {
     const serial = parts[0];
     const modelMatch = line.match(/model:([^\s]+)/);
     const deviceMatch = line.match(/device:([^\s]+)/);
-    const rawModel = (modelMatch ? modelMatch[1] : (deviceMatch ? deviceMatch[1] : "Android")).replace(/_/g, "-");
-    const brand = inferBrandFromModelText(rawModel, "");
-    let displayModel = enrichModelName(rawModel, brand || "Android");
-    if (brand && !displayModel.toUpperCase().includes(brand.toUpperCase())) {
-      displayModel = `${brand} ${displayModel}`;
-    }
+    const rawModel = cleanModelCode(modelMatch ? modelMatch[1] : (deviceMatch ? deviceMatch[1] : "Android"));
+    const brand = inferBrandFromModelText(rawModel, "", "");
+    const displayModel = applyBrandPrefix(brand, enrichModelName(rawModel, brand || "Android"));
     return {
       serial,
       brand,
@@ -292,7 +362,7 @@ async function listDevices() {
       const parts = line.trim().split(/\s+/);
       const serial = parts[0];
       const modelMatch = line.match(/model:([^\s]+)/);
-      const fallbackModel = modelMatch ? modelMatch[1].replace(/_/g, "-") : "Android";
+      const fallbackModel = cleanModelCode(modelMatch ? modelMatch[1] : "Android");
       const meta = await getDeviceMeta(serial, fallbackModel).catch(() => ({
         brand: "",
         rawModel: fallbackModel,
@@ -1023,31 +1093,105 @@ const ANDROID_USB_VIDS = {
 };
 
 const MODEL_CODE_MAP = {
-  "SM-A546": "Galaxy A54 5G", "SM-A556": "Galaxy A55 5G", "SM-A346": "Galaxy A34 5G",
-  "SM-A356": "Galaxy A35 5G", "SM-A256": "Galaxy A25 5G", "SM-A155": "Galaxy A15",
-  "SM-A156": "Galaxy A15 5G", "SM-A145": "Galaxy A14", "SM-A146": "Galaxy A14 5G",
-  "SM-A055": "Galaxy A05", "SM-A057": "Galaxy A05s", "SM-A045": "Galaxy A04",
-  "SM-A047": "Galaxy A04s", "SM-A042": "Galaxy A04e", "SM-A135": "Galaxy A13",
-  "SM-A125": "Galaxy A12", "SM-A035": "Galaxy A03", "SM-A037": "Galaxy A03s",
-  "CPH1803": "OPPO A3s", "CPH2591": "OPPO A58", "CPH2577": "OPPO A38",
-  "CPH2599": "OPPO A18", "CPH2477": "OPPO A78 4G", "CPH2269": "OPPO A16",
-  "CPH2185": "OPPO A15", "CPH2179": "OPPO A15s", "CPH2639": "OPPO A3x",
-  "RMX3834": "realme Note 50", "RMX3830": "realme C51", "RMX3760": "realme C53",
-  "RMX3710": "realme C55", "RMX3890": "realme C67", "V2310": "vivo Y17s",
-  "V2244": "vivo Y02t", "V2332": "vivo Y03", "V2206": "vivo Y16",
-  "23129RN51X": "Redmi A3", "23106RN0DA": "Redmi 13C", "23053RN02A": "Redmi 12",
-  "X6833B": "Infinix Note 30", "X6525": "Infinix Smart 8", "X6528": "Infinix Smart 8 Pro",
-  "X6837": "Infinix Hot 40 Pro", "X6526": "Infinix Hot 40i"
+  // Samsung Galaxy A / M / S / Tab
+  "SM-A022": "Galaxy A02", "SM-A025": "Galaxy A02s", "SM-A032": "Galaxy A03 Core",
+  "SM-A035": "Galaxy A03", "SM-A037": "Galaxy A03s", "SM-A042": "Galaxy A04e",
+  "SM-A045": "Galaxy A04", "SM-A047": "Galaxy A04s", "SM-A055": "Galaxy A05",
+  "SM-A057": "Galaxy A05s", "SM-A065": "Galaxy A06", "SM-A066": "Galaxy A06 5G",
+  "SM-A125": "Galaxy A12", "SM-A127": "Galaxy A12 Nacho", "SM-A135": "Galaxy A13",
+  "SM-A136": "Galaxy A13 5G", "SM-A145": "Galaxy A14", "SM-A146": "Galaxy A14 5G",
+  "SM-A155": "Galaxy A15", "SM-A156": "Galaxy A15 5G", "SM-A165": "Galaxy A16",
+  "SM-A166": "Galaxy A16 5G", "SM-A217": "Galaxy A21s", "SM-A225": "Galaxy A22",
+  "SM-A226": "Galaxy A22 5G", "SM-A235": "Galaxy A23", "SM-A236": "Galaxy A23 5G",
+  "SM-A245": "Galaxy A24", "SM-A256": "Galaxy A25 5G", "SM-A266": "Galaxy A26 5G",
+  "SM-A325": "Galaxy A32", "SM-A326": "Galaxy A32 5G", "SM-A336": "Galaxy A33 5G",
+  "SM-A346": "Galaxy A34 5G", "SM-A356": "Galaxy A35 5G", "SM-A366": "Galaxy A36 5G",
+  "SM-A525": "Galaxy A52", "SM-A526": "Galaxy A52 5G", "SM-A528": "Galaxy A52s 5G",
+  "SM-A536": "Galaxy A53 5G", "SM-A546": "Galaxy A54 5G", "SM-A556": "Galaxy A55 5G",
+  "SM-A566": "Galaxy A56 5G", "SM-A725": "Galaxy A72", "SM-A736": "Galaxy A73 5G",
+  "SM-M146": "Galaxy M14 5G", "SM-M156": "Galaxy M15 5G", "SM-M336": "Galaxy M33 5G",
+  "SM-M346": "Galaxy M34 5G", "SM-M546": "Galaxy M54 5G",
+  "SM-S901": "Galaxy S22", "SM-S906": "Galaxy S22+", "SM-S908": "Galaxy S22 Ultra",
+  "SM-S911": "Galaxy S23", "SM-S916": "Galaxy S23+", "SM-S918": "Galaxy S23 Ultra",
+  "SM-S711": "Galaxy S23 FE", "SM-S921": "Galaxy S24", "SM-S926": "Galaxy S24+",
+  "SM-S928": "Galaxy S24 Ultra", "SM-S721": "Galaxy S24 FE",
+  "SM-S931": "Galaxy S25", "SM-S936": "Galaxy S25+", "SM-S938": "Galaxy S25 Ultra",
+  "SM-X200": "Galaxy Tab A8", "SM-X205": "Galaxy Tab A8 LTE",
+  "SM-X110": "Galaxy Tab A9", "SM-X115": "Galaxy Tab A9 LTE",
+  "SM-X210": "Galaxy Tab A9+", "SM-X216": "Galaxy Tab A9+ 5G",
+  // OPPO A / Reno / Find
+  "CPH1803": "OPPO A3s", "CPH1909": "OPPO A5s", "CPH1937": "OPPO A9 2020",
+  "CPH2015": "OPPO A31", "CPH2083": "OPPO A12", "CPH2127": "OPPO A53",
+  "CPH2179": "OPPO A15s", "CPH2185": "OPPO A15", "CPH2239": "OPPO A54",
+  "CPH2269": "OPPO A16", "CPH2271": "OPPO A16k", "CPH2325": "OPPO A55",
+  "CPH2349": "OPPO A16e", "CPH2387": "OPPO A57", "CPH2471": "OPPO A17k",
+  "CPH2473": "OPPO A77s", "CPH2477": "OPPO A78 4G", "CPH2481": "OPPO A78 5G",
+  "CPH2483": "OPPO A17", "CPH2495": "OPPO A98 5G", "CPH2525": "OPPO Reno10 5G",
+  "CPH2531": "OPPO Reno10 Pro", "CPH2565": "OPPO A78 4G", "CPH2577": "OPPO A38",
+  "CPH2579": "OPPO A79 5G", "CPH2591": "OPPO A58", "CPH2599": "OPPO A18",
+  "CPH2603": "OPPO Reno11 F 5G", "CPH2607": "OPPO Reno11 5G",
+  "CPH2629": "OPPO A60", "CPH2631": "OPPO Reno12 F 5G", "CPH2637": "OPPO A3",
+  "CPH2639": "OPPO A3x", "CPH2641": "OPPO A3 5G", "CPH2681": "OPPO A3 Pro 5G",
+  "CPH2695": "OPPO Reno13 5G", "CPH2699": "OPPO Reno13 F 5G",
+  // realme C / Note / Number
+  "RMX3231": "realme C11 2021", "RMX3261": "realme C21Y", "RMX3265": "realme C25Y",
+  "RMX3501": "realme C30", "RMX3624": "realme C33", "RMX3511": "realme C35",
+  "RMX3690": "realme C30s", "RMX3710": "realme C55", "RMX3760": "realme C53",
+  "RMX3780": "realme 11x 5G", "RMX3782": "realme 11 5G", "RMX3830": "realme C51",
+  "RMX3834": "realme Note 50", "RMX3890": "realme C67", "RMX3910": "realme C65",
+  "RMX3930": "realme C63", "RMX3933": "realme C61", "RMX3939": "realme Note 60",
+  "RMX3997": "realme 12x 5G", "RMX3998": "realme C65 5G", "RMX3941": "realme C75",
+  // vivo Y / V
+  "V2026": "vivo Y20", "V2029": "vivo Y20", "V2043": "vivo Y12s",
+  "V2058": "vivo Y33s", "V2111": "vivo Y21", "V2117": "vivo Y15s",
+  "V2120": "vivo Y01", "V2127": "vivo Y21s", "V2140": "vivo Y33T",
+  "V2202": "vivo Y22", "V2204": "vivo Y02s", "V2206": "vivo Y16",
+  "V2217": "vivo Y35", "V2222": "vivo Y02", "V2244": "vivo Y02t",
+  "V2247": "vivo Y36", "V2249": "vivo Y27", "V2250": "vivo V27 5G",
+  "V2283": "vivo V29e", "V2302": "vivo V29 5G", "V2310": "vivo Y17s",
+  "V2318": "vivo V30 5G", "V2322": "vivo Y27s", "V2324": "vivo Y28 5G",
+  "V2332": "vivo Y03", "V2333": "vivo Y18", "V2339": "vivo Y03t",
+  "V2352": "vivo Y28 4G", "V2348": "vivo V40 5G", "V2419": "vivo Y19s",
+  // Xiaomi / Redmi / POCO
+  "220233L2G": "Redmi 10A", "220333QAG": "Redmi 10C", "220733SG": "Redmi A1",
+  "22120RN86G": "Redmi 12C", "23028RN4DG": "Redmi A2", "23053RN02A": "Redmi 12",
+  "23076RN4BI": "Redmi 12 5G", "23106RN0DA": "Redmi 13C", "23129RN51X": "Redmi A3",
+  "2312DRA50G": "Redmi Note 13 Pro 5G", "23129RAA4G": "Redmi Note 13",
+  "2312DRAABG": "Redmi Note 13 Pro", "23090RA98G": "Redmi Note 13 Pro+ 5G",
+  "24040RN64Y": "Redmi 13", "2404ARN45A": "Redmi A3x", "2409BRN2CA": "Redmi 14C",
+  "24117RN76G": "Redmi Note 14", "24115RA8EG": "Redmi Note 14 Pro 5G",
+  "2311DRK48G": "POCO X6 Pro 5G", "23122PCD1G": "POCO X6 5G", "2310FPCA4G": "POCO C65",
+  // Infinix / Tecno / itel
+  "X6525": "Infinix Smart 8", "X6526": "Infinix Hot 40i", "X6528": "Infinix Smart 8 Pro",
+  "X6531": "Infinix Hot 50i", "X6532": "Infinix Smart 9",
+  "X669": "Infinix Hot 30i", "X6710": "Infinix Note 30 5G", "X6731": "Infinix Hot 30",
+  "X6833B": "Infinix Note 30", "X6836": "Infinix Hot 40", "X6837": "Infinix Hot 40 Pro",
+  "X6850": "Infinix Note 40", "X6853": "Infinix Note 40 Pro", "X6882": "Infinix Hot 50",
+  "BG6": "Tecno Spark Go 2024", "KJ5": "Tecno Spark 20", "KJ6": "Tecno Spark 20C",
+  "LH7N": "Tecno Pova 5", "LI7": "Tecno Pova 6 Pro", "A665L": "itel A70",
+  // HONOR / HUAWEI
+  "WAD-LX2": "HONOR X6a", "CLK-LX2": "HONOR X7b", "LLY-LX2": "HONOR X8b",
+  "ALI-NX1": "HONOR X9b 5G", "REA-NX9": "HONOR 90 5G", "ELI-NX9": "HONOR 200 5G"
 };
 
+// Sort longest code first so e.g. SM-A057 matches before shorter prefixes
+const SORTED_MODEL_CODES = Object.entries(MODEL_CODE_MAP).sort((a, b) => b[0].length - a[0].length);
+
+function lookupModelCode(rawName) {
+  const upper = cleanModelCode(rawName).toUpperCase();
+  if (!upper) return "";
+  for (const [code, friendly] of SORTED_MODEL_CODES) {
+    if (upper.includes(code)) return friendly;
+  }
+  return "";
+}
+
 function enrichModelName(rawName, brand) {
-  const clean = String(rawName || "").trim();
-  if (!clean) return `${brand} (USB Connected)`;
-  const upper = clean.toUpperCase();
-  for (const [code, friendly] of Object.entries(MODEL_CODE_MAP)) {
-    if (upper.includes(code)) {
-      return upper.includes(friendly.toUpperCase()) ? clean : `${friendly} (${clean})`;
-    }
+  const clean = cleanModelCode(rawName);
+  if (!clean) return `${brand || "Android"} (USB Connected)`;
+  const friendly = lookupModelCode(clean);
+  if (friendly) {
+    return clean.toUpperCase().includes(friendly.toUpperCase()) ? clean : `${friendly} (${clean})`;
   }
   return clean;
 }
@@ -1055,39 +1199,42 @@ function enrichModelName(rawName, brand) {
 const CHIPSET_GENERIC_VIDS = new Set(["0E8D", "05C6", "1782", "18D1", "1F3A", "2207", ""]);
 
 function inferBrandFromModelText(text, fallbackBrand, vid) {
-  const u = String(text || "").toUpperCase();
+  const u = cleanModelCode(text).toUpperCase();
   const v = String(vid || "").toUpperCase();
-  // Always trust OEM-specific USB VID first (e.g. Samsung 04E8 never mislabeled as itel/vivo!)
+  // 1) Match unmistakable sub-brand / model code patterns first
+  if (/\b(SM-[A-Z0-9]+|SAMSUNG|GALAXY)\b/.test(u)) return "Samsung";
+  if (/\b(RMX\d{4}|REALME)\b/.test(u)) return "realme";
+  if (/\b(ONEPLUS|LE2\d{3}|NE2\d{3}|CPH2449|CPH2451|CPH2581)\b/.test(u)) return "OnePlus";
+  if (/\b(CPH\d{4}|OPPO|RENO\s?\d+)\b/.test(u)) return "OPPO";
+  if (/\b(POCO)\b/.test(u)) return "POCO";
+  if (/\b(REDMI)\b/.test(u)) return "Redmi";
+  if (/\b(XIAOMI|2[2-5]\d{2}[0-9A-Z]{5,6}|M\d{4}[A-Z0-9]{2,3})\b/.test(u)) return "Xiaomi";
+  if (/\b(IQOO)\b/.test(u)) return "iQOO";
+  if (/\b(V2\d{3}[A-Z]?|V1\d{3}[A-Z]?|VIVO)\b/.test(u)) return "vivo";
+  if (/\b(INFINIX|X6\d{2,3}[A-Z]?)\b/.test(u)) return "Infinix";
+  if (/\b(TECNO)\b/.test(u)) return "Tecno";
+  if (/\b(ITEL|A66\d[A-Z]?)\b/.test(u)) return "itel";
+  if (/\b(HONOR)\b/.test(u)) return "HONOR";
+  if (/\b(HUAWEI|NOVA)\b/.test(u)) return "HUAWEI";
+  if (/\b(IPHONE|IPAD|APPLE)\b/.test(u)) return "Apple";
+  if (/\b(PIXEL)\b/.test(u)) return "Google Pixel";
+  if (/\b(XT\d{4}|MOTOROLA)\b/.test(u)) return "Motorola";
+  // 2) Fallback to OEM-specific USB VID
   if (v && !CHIPSET_GENERIC_VIDS.has(v) && ANDROID_USB_VIDS[v]) {
-    const oem = ANDROID_USB_VIDS[v].brand;
-    if (v === "22D9") {
-      if (/(RMX\d|REALME)/.test(u)) return "realme";
-      if (/(ONEPLUS|CPH24\d{2}|LE2\d{3})/.test(u)) return "OnePlus";
-      return "OPPO";
-    }
-    return oem;
+    if (v === "22D9") return "OPPO";
+    if (v === "2717") return "Xiaomi";
+    if (v === "2D95") return "vivo";
+    if (v === "12D1") return "HUAWEI";
+    return ANDROID_USB_VIDS[v].brand;
   }
-  if (/(SM-[A-Z0-9]+|SAMSUNG|GALAXY)/.test(u)) return "Samsung";
-  if (/(CPH\d{4}|OPPO)/.test(u)) return "OPPO";
-  if (/(RMX\d{4}|REALME)/.test(u)) return "realme";
-  if (/(REDMI|POCO|XIAOMI|2[2-5]\d{2}[0-9A-Z]{6})/.test(u)) return "Xiaomi / Redmi / POCO";
-  if (/(V2\d{3}[A-Z]?|V1\d{3}[A-Z]?|VIVO|IQOO)/.test(u)) return "vivo / iQOO";
-  if (/(INFINIX|X6\d{3}[A-Z]?)/.test(u)) return "Infinix";
-  if (/(TECNO)/.test(u)) return "Tecno";
-  if (/(ITEL)/.test(u)) return "itel";
-  if (/(HUAWEI)/.test(u)) return "Huawei";
-  if (/(HONOR)/.test(u)) return "Honor";
-  if (/(ONEPLUS)/.test(u)) return "OnePlus";
-  if (/(IPHONE|IPAD|APPLE)/.test(u)) return "Apple";
-  if (/(PIXEL)/.test(u)) return "Google Pixel";
-  return fallbackBrand || "Android Phone";
+  return formatBrand(fallbackBrand) || "Android Phone";
 }
 
 function isGenericUsbLabel(str) {
   if (!str) return true;
-  const t = String(str).trim();
+  const t = cleanModelCode(str);
   if (t.length <= 2) return true;
-  return /^(mtp|ptp|cdc|adb|modem|android|samsung|xiaomi|oppo|vivo|realme|huawei|honor|infinix|tecno|itel|usb\s+composite\s+device|mtp\s+usb\s+device|samsung\s+mobile\s+usb.*|android\s+phone|android\s+device|portable\s+device|unknown\s+device|usb\s+serial\s+device|generic\s+usb.*|usb\s+input\s+device|composite\s+adb\s+interface|android\s+adb\s+interface|gadget\s+serial.*|cdc\s+serial.*|mediatek\s+usb.*|mtk\s+usb.*|qualcomm\s+hs-usb.*|sprd\s+u2s.*)$/i.test(t);
+  return /^(mtp|ptp|cdc|adb|modem|android|samsung|xiaomi|redmi|poco|oppo|vivo|realme|huawei|honor|infinix|tecno|itel|usb\s+composite\s+device|mtp\s+usb\s+device|samsung\s+mobile\s+usb.*|android\s+phone|android\s+device|portable\s+device|unknown\s+device|usb\s+serial\s+device|generic\s+usb.*|usb\s+input\s+device|composite\s+adb\s+interface|android\s+adb\s+interface|gadget\s+serial.*|cdc\s+serial.*|mediatek\s+usb.*|mtk\s+usb.*|qualcomm\s+hs-usb.*|sprd\s+u2s.*)$/i.test(t);
 }
 
 function detectPoweredOffBootMode(vid, pid, rawName) {
@@ -1227,7 +1374,7 @@ async function _detectConnectedUsbNoDebugImpl() {
       Get-PnpDevice -PresentOnly | Where-Object { $_.Class -in @('Modem','Ports') -and ($_.InstanceId -match 'VID_04E8|VID_22D9|VID_2717|VID_2D95|VID_12D1|VID_0E8D|VID_05C6|VID_1782' -or $_.FriendlyName -match 'SAMSUNG|Android|Modem|PreLoader|QDLoader|SPRD') } | ForEach-Object {
         $inst = [string]$_.InstanceId
         $c = ''
-        if ($_.FriendlyName -match '\((COM\d+)\)') { $c = $Matches[1] }
+        if ($_.FriendlyName -match '\\((COM\\d+)\\)') { $c = $Matches[1] }
         if (-not $c -and $inst) {
           try {
             $pn = (Get-ItemProperty "HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\$inst\\Device Parameters" -Name 'PortName').PortName
@@ -1270,7 +1417,9 @@ async function _detectConnectedUsbNoDebugImpl() {
               $lines = $resp -split "[\`r\`n]+" | Where-Object { $_ -and $_ -notmatch '^(AT\\+|OK|ERROR|\\+|NO CARRIER|RING|BUSY|READY|RDY|CALL READY|SMS READY|CME ERROR|CMS ERROR|COMMAND NOT SUPPORT)' }
               foreach ($ln in $lines) {
                 $t = $ln.Trim()
-                if ($t.Length -ge 4 -and $t.Length -le 32 -and $t -match '^[A-Za-z0-9][A-Za-z0-9 _\-/().]+$' -and $t -match '\d') { $mn = $t; break }
+                if ($t -match '^\\d{7,}$') { continue }
+                if ($t -match '(?i)(IMEI|ICCID|RSSI|CSQ|MODEM|BAND|BAUD|ERROR|COM\\d)') { continue }
+                if ($t -match '(?i)^(SM-[A-Z0-9]+|CPH\\d{4}|RMX\\d{4}|V\\d{4}[A-Z]?|2[1-5]\\d{2}[0-9A-Z]{5,6}|X6\\d{2,3}[A-Z]?|XT\\d{4}|M\\d{4}[A-Z0-9]{2,3}|(GALAXY|OPPO|VIVO|REDMI|POCO|REALME|INFINIX|TECNO|ITEL|HONOR|HUAWEI|ONEPLUS|PIXEL)\\b)') { $mn = $t; break }
               }
             }
             if ($mn -or $sn) {
@@ -1349,7 +1498,7 @@ async function _detectConnectedUsbNoDebugImpl() {
 
       # Match ONLY by exact WPD instance tail (length >= 12) so stale customer phones NEVER leak in!
       $wpdRegName = ''
-      $tailUp = ($idUp -split '\\')[-1]
+      $tailUp = ($idUp -split '\\\\')[-1]
       if ($isWpd -and $tailUp.Length -ge 12) {
         foreach ($spItem in $shellPhones) {
           if ($spItem.path.Contains($tailUp)) {
@@ -1430,10 +1579,10 @@ async function _detectConnectedUsbNoDebugImpl() {
             const vp = vid && pid ? `${vid}:${pid}` : "";
             const vidInfo = ANDROID_USB_VIDS[vid] || null;
 
-            const atModel = String(item.atModel || "").trim();
-            const wpdModel = String(item.wpdModel || "").trim();
-            const rawName = String(item.name || "").trim();
-            const busDesc = String(item.busDesc || "").trim();
+            const atModel = cleanModelCode(item.atModel || "");
+            const wpdModel = cleanModelCode(item.wpdModel || "");
+            const rawName = cleanModelCode(item.name || "");
+            const busDesc = cleanModelCode(item.busDesc || "");
             const isAt = item.pnpClass === "AT_MODEM";
             const isWpd = item.pnpClass === "WPD";
 
@@ -1495,7 +1644,7 @@ async function _detectConnectedUsbNoDebugImpl() {
             const baseBrand = (bootInfo && bootInfo.brand) || (vidInfo && vidInfo.brand) || formatBrand(item.manufacturer) || "Android Phone";
             const brand = inferBrandFromModelText(`${bestRawModel} ${rawName} ${busDesc}`, baseBrand, vid);
             let modelName = bestRawModel
-              ? enrichModelName(bestRawModel, brand)
+              ? applyBrandPrefix(brand, enrichModelName(bestRawModel, brand))
               : `${brand} (เสียบสาย USB • รอปลดล็อกหน้าจอเพื่ออ่านรุ่นย่อย)`;
             if (item.atCsc && !modelName.includes(item.atCsc)) {
               modelName += ` [${item.atCsc}]`;
@@ -1635,7 +1784,9 @@ async function openPhoneSetting(serial, action) {
     "android.settings.SYNC_SETTINGS",
     "android.settings.PRIVACY_SETTINGS",
     "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
-    "android.settings.DEVICE_INFO_SETTINGS"
+    "android.settings.DEVICE_INFO_SETTINGS",
+    "android.settings.SECURITY_SETTINGS",
+    "android.settings.SETTINGS"
   ]);
   const act = allowed.has(action) ? action : "android.settings.SETTINGS";
   return runAdb(["-s", serial, "shell", "am", "start", "-a", act], 5000);
@@ -1813,6 +1964,479 @@ async function factoryResetDevice(serial, mode = "recovery") {
   return { ok: true, mode: "recovery", message: "รีบูตเครื่องเข้า Recovery Mode สำเร็จ — เลือก 'Wipe data / Factory reset' บนหน้าจอมือถือได้เลยครับ" };
 }
 
+// Read-only diagnostic for monthly-plan / carrier / MDM / finance-locked phones (does NOT bypass locks)
+async function inspectMonthlyDebugStatus(serial) {
+  if (!serial) {
+    return { ok: false, connected: false, error: "ยังไม่ได้เชื่อมต่อ ADB" };
+  }
+  const safeOut = (cmdArgs, ms = 5000) => runAdb(["-s", serial, ...cmdArgs], ms).catch(() => "");
+  const [
+    devEnabledRaw,
+    adbEnabledRaw,
+    wifiAdbRaw,
+    propBlockRaw,
+    policyRaw,
+    pkgsRaw
+  ] = await Promise.all([
+    safeOut(["shell", "settings", "get", "global", "development_settings_enabled"], 3500),
+    safeOut(["shell", "settings", "get", "global", "adb_enabled"], 3500),
+    safeOut(["shell", "settings", "get", "global", "adb_wifi_enabled"], 3500),
+    safeOut([
+      "shell",
+      "sh",
+      "-c",
+      "echo KG=$(getprop ro.boot.kg.state); echo KNOX=$(getprop ro.boot.knox.state); echo WARR=$(getprop ro.boot.warranty_bit); echo CSC=$(getprop ro.csc.sales_code); echo CARRIER=$(getprop ro.carrier); echo BRAND=$(getprop ro.product.brand); echo MODEL=$(getprop ro.product.model); echo REL=$(getprop ro.build.version.release); echo PATCH=$(getprop ro.build.version.security_patch)"
+    ], 5000),
+    safeOut(["shell", "dumpsys", "device_policy"], 6000),
+    safeOut(["shell", "pm", "list", "packages"], 6000)
+  ]);
+
+  const props = {};
+  for (const line of String(propBlockRaw || "").split(/\r?\n/)) {
+    const idx = line.indexOf("=");
+    if (idx > 0) props[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+  }
+
+  const devEnabled = String(devEnabledRaw).trim() === "1";
+  const adbEnabled = String(adbEnabledRaw).trim() === "1";
+  const wifiAdbEnabled = String(wifiAdbRaw).trim() === "1";
+  const policyText = String(policyRaw || "");
+  const hasDeviceOwner = /Device Owner:/i.test(policyText) || /mDeviceOwner=/i.test(policyText);
+  const debugRestricted = /no_debugging_features/i.test(policyText);
+  const ownerMatch = policyText.match(/admin=ComponentInfo\{([^/}]+)\//i) || policyText.match(/ComponentInfo\{([^/}]+)\//i);
+  const policyOwnerPkg = hasDeviceOwner && ownerMatch ? ownerMatch[1] : "";
+
+  const knownFinancePkgs = [
+    { pkg: "com.samsung.android.kgclient", label: "Samsung Knox Guard / Finance+" },
+    { pkg: "com.samsung.android.knox.containercore", label: "Samsung Knox Policy" },
+    { pkg: "com.oplus.customize.coreapp", label: "OPPO / realme Enterprise / Customize" },
+    { pkg: "com.coloros.securityguard", label: "OPPO Security Guard" },
+    { pkg: "com.vivo.finance", label: "vivo Finance Lock" },
+    { pkg: "com.bbk.account", label: "vivo Account Policy" },
+    { pkg: "com.payjoy.access", label: "PayJoy Finance Lock" },
+    { pkg: "com.trustonic.telecoms.standard", label: "Trustonic Carrier Lock" },
+    { pkg: "com.trustonic.telecoms.client.standard", label: "Trustonic Carrier Client" },
+    { pkg: "com.transsion.phonemaster", label: "Transsion Policy / Manager" },
+    { pkg: "com.afwsamples.testdpc", label: "MDM / Test DPC" }
+  ];
+
+  const pkgSet = new Set(
+    String(pkgsRaw || "")
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^package:/, "").trim())
+      .filter(Boolean)
+  );
+  const detectedAgents = knownFinancePkgs.filter((item) => pkgSet.has(item.pkg)).map((item) => item.label);
+
+  const kgState = (props.KG || "").toUpperCase();
+  const kgLocked = ["LOCKED", "PRENORMAL", "ACTIVE", "CHECKING"].includes(kgState);
+  const restricted = Boolean(debugRestricted || hasDeviceOwner || kgLocked);
+
+  let lockSummary = "ไม่พบการล็อกนโยบายผู้ดูแลระบบ (MDM / Finance Lock)";
+  if (debugRestricted) {
+    lockSummary = "พบข้อจำกัด no_debugging_features จากผู้ดูแลอุปกรณ์ / ค่ายมือถือ";
+  } else if (kgLocked) {
+    lockSummary = `Samsung Knox Guard สถานะ: ${kgState}`;
+  } else if (hasDeviceOwner) {
+    lockSummary = `พบ Device Owner ควบคุมเครื่อง${policyOwnerPkg ? ` (${policyOwnerPkg})` : ""}`;
+  } else if (detectedAgents.length > 0) {
+    lockSummary = `พบแพ็กเกจระบบ/ค่ายที่ติดตั้งอยู่: ${detectedAgents.slice(0, 2).join(", ")}`;
+  }
+
+  return {
+    ok: true,
+    connected: true,
+    serial,
+    brand: props.BRAND || "",
+    model: props.MODEL || "",
+    androidRelease: props.REL || "",
+    securityPatch: props.PATCH || "",
+    carrier: props.CARRIER || props.CSC || "",
+    kgState: kgState || "-",
+    knoxState: props.KNOX || "-",
+    devEnabled,
+    adbEnabled,
+    wifiAdbEnabled,
+    hasDeviceOwner,
+    policyOwnerPkg,
+    debugRestricted,
+    restricted,
+    detectedAgents,
+    lockSummary
+  };
+}
+
+// Strict validator for IP:Port used by Wireless ADB (prevents invalid input or injection)
+function isValidIpPort(raw) {
+  const s = String(raw || "").trim();
+  const m = s.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{1,5})$/);
+  if (!m) return false;
+  const octets = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+  const port = Number(m[5]);
+  return octets.every((o) => o >= 0 && o <= 255) && port >= 1 && port <= 65535;
+}
+
+async function pairWirelessAdb(ipPort, pairingCode) {
+  const target = String(ipPort || "").trim();
+  const code = String(pairingCode || "").trim();
+  if (!isValidIpPort(target)) {
+    return { ok: false, message: "รูปแบบ IP:Port ไม่ถูกต้อง (ตัวอย่าง: 192.168.1.50:37421)" };
+  }
+  if (!/^\d{4,8}$/.test(code)) {
+    return { ok: false, message: "รหัสจับคู่ต้องเป็นตัวเลข 4-8 หลัก" };
+  }
+  try {
+    const out = await runAdb(["pair", target, code], 15000);
+    const ok = /successfully paired/i.test(out);
+    return {
+      ok,
+      output: out,
+      message: ok ? `จับคู่ Wireless Debugging (${target}) สำเร็จแล้ว ✓` : (out || "จับคู่ไม่สำเร็จ กรุณาตรวจ IP:Port และรหัสจับคู่")
+    };
+  } catch (err) {
+    return { ok: false, message: `จับคู่ไม่สำเร็จ: ${err.message || "หมดเวลา"}` };
+  }
+}
+
+async function connectWirelessAdb(ipPort) {
+  const target = String(ipPort || "").trim();
+  if (!isValidIpPort(target)) {
+    return { ok: false, message: "รูปแบบ IP:Port ไม่ถูกต้อง (ตัวอย่าง: 192.168.1.50:41234)" };
+  }
+  try {
+    const out = await runAdb(["connect", target], 12000);
+    const ok = /connected to|already connected/i.test(out) && !/failed|cannot|unable/i.test(out);
+    return {
+      ok,
+      output: out,
+      serial: ok ? target : "",
+      message: ok ? `เชื่อมต่อ Wireless ADB (${target}) สำเร็จแล้ว — พร้อมสแกนและลบไวรัสทันที ✓` : (out || "เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบว่ามือถือและคอมอยู่วง Wi-Fi เดียวกัน")
+    };
+  } catch (err) {
+    return { ok: false, message: `เชื่อมต่อไม่สำเร็จ: ${err.message || "หมดเวลา"}` };
+  }
+}
+
+// Classify suspicious installer/payload files found on MTP storage (no USB Debugging needed)
+function classifyMtpFile(name, folder) {
+  const lower = String(name || "").toLowerCase();
+  const folderLower = String(folder || "").toLowerCase();
+  const extMatch = lower.match(/(\.[a-z0-9]{2,5})$/);
+  const ext = extMatch ? extMatch[1] : "";
+  const isDoubleExt = /\.(pdf|jpg|jpeg|png|mp4|doc|docx|xls|xlsx|txt|zip)\.(apk|xapk|apkm|exe|bat|scr)$/i.test(lower);
+  const installerExts = new Set([".apk", ".xapk", ".apkm", ".apks", ".exe", ".bat", ".scr", ".jar"]);
+  if (!installerExts.has(ext) && !isDoubleExt) return null;
+
+  let riskPercent = 55;
+  const reasons = [];
+
+  if (isDoubleExt) {
+    riskPercent = 98;
+    reasons.push("ไฟล์ปลอมนามสกุลซ้อน (แอบอ้างเป็นรูป/เอกสาร แต่เป็นไฟล์ติดตั้งแอพ)");
+  }
+  if (/\.(exe|bat|scr)$/.test(ext)) {
+    riskPercent = Math.max(riskPercent, 88);
+    reasons.push("ไฟล์สคริปต์/โปรแกรม Windows แปลกปลอมในมือถือ");
+  }
+  if (/(loan|cash|money|credit|kash|duit|pinjam|กู้|เงินด่วน|เงินสด|สล็อต|slot|casino|bet|joker|pgsoft|บาคาร่า|หวย|แทงบอล|โบนัส|แจกฟรี)/.test(lower)) {
+    riskPercent = Math.max(riskPercent, 95);
+    reasons.push("ชื่อไฟล์เข้าข่ายแอพเงินกู้นอกระบบ/พนัน/ฟิชชิ่ง");
+  }
+  if (/(cleaner|booster|boost|ram|battery|cooler|antivirus|virus|flash|flashlight|launcher|iphone|ios|theme|wallpaper|coloring|asmr|cleanerpro|master|speed)/.test(lower)) {
+    riskPercent = Math.max(riskPercent, 90);
+    reasons.push("ชื่อไฟล์ตรงกลุ่มแอพโฆษณาเด้ง (Adware / Cleaner / Flashlight / Launcher ปลอม)");
+  }
+  if (/(update|chrome|system|android|bank|ktb|scb|kbank|kplus|gsb|gov|กรมที่ดิน|สรรพากร|การไฟฟ้า|thaiid|digital)/.test(lower) && ext === ".apk") {
+    riskPercent = Math.max(riskPercent, 94);
+    reasons.push("ไฟล์ APK แอบอ้างชื่อระบบ/ธนาคาร/หน่วยงานรัฐ (เสี่ยงมัลแวร์ดูดเงิน)");
+  }
+  if (/(download|line|telegram|whatsapp)/.test(folderLower) && ext === ".apk" && reasons.length === 0) {
+    riskPercent = Math.max(riskPercent, 68);
+    reasons.push("ไฟล์ APK นอก Play Store ที่ค้างอยู่ในโฟลเดอร์ดาวน์โหลด/แชต");
+  }
+  if (reasons.length === 0) {
+    reasons.push("ไฟล์ติดตั้งแอพนอก Play Store (ตรวจสอบก่อนลบหากลูกค้าใช้งานจริง)");
+  }
+
+  return {
+    ext,
+    riskPercent,
+    risk: riskPercent >= 85 ? "HIGH" : riskPercent >= 65 ? "MEDIUM" : "LOW",
+    reason: reasons.join(" • ")
+  };
+}
+
+// Read-only MTP storage scanner for phones WITHOUT USB Debugging (works in File Transfer / MTP mode)
+function scanMtpStorageNoDebug() {
+  return new Promise((resolve) => {
+    if (process.platform !== "win32") {
+      return resolve({
+        ok: false,
+        unsupported: true,
+        deviceName: "",
+        scannedCount: 0,
+        threats: [],
+        message: "การสแกนไฟล์ผ่าน USB MTP ใช้ได้บนโปรแกรม Windows Desktop (ต้องเสียบสายโหมดถ่ายโอนไฟล์)"
+      });
+    }
+
+    const psScript = `
+$ErrorActionPreference = 'SilentlyContinue'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$shell = New-Object -ComObject Shell.Application
+$comp = $shell.Namespace(0x11)
+$targetFolders = @('Download','Downloads','Documents','LINE','Telegram','WhatsApp','Pictures','DCIM')
+$devices = @()
+$found = @()
+$scanned = 0
+$maxFiles = 400
+
+foreach ($dev in $comp.Items()) {
+  if ($dev.Type -like '*Portable*' -or $dev.Type -like '*Phone*' -or $dev.Type -like '*Device*' -or $dev.Path -like '\\\\?\\usb*' -or $dev.Path -like '::{*') {
+    $devName = [string]$dev.Name
+    $devFolder = $dev.GetFolder
+    if (-not $devFolder) { continue }
+    $storages = @($devFolder.Items())
+    if ($storages.Count -eq 0) { continue }
+    $devices += $devName
+    foreach ($st in $storages) {
+      $stFolder = $st.GetFolder
+      if (-not $stFolder) { continue }
+      $stName = [string]$st.Name
+      foreach ($top in $stFolder.Items()) {
+        $topName = [string]$top.Name
+        if ($top.IsFolder) {
+          if ($targetFolders -contains $topName) {
+            $sub = $top.GetFolder
+            if ($sub) {
+              foreach ($f in $sub.Items()) {
+                if ($scanned -ge $maxFiles) { break }
+                if (-not $f.IsFolder) {
+                  $scanned++
+                  $fn = [string]$f.Name
+                  if ($fn -match '\\.(apk|xapk|apkm|apks|exe|bat|scr|jar)$') {
+                    $sz = 0
+                    try { $sz = [int64]$sub.GetDetailsOf($f, 2) } catch {}
+                    $found += [PSCustomObject]@{ device=$devName; storage=$stName; folder=$topName; name=$fn; size=$sz }
+                  }
+                } else {
+                  $deep = $f.GetFolder
+                  if ($deep) {
+                    $subName = "$topName/$([string]$f.Name)"
+                    foreach ($df in $deep.Items()) {
+                      if ($scanned -ge $maxFiles) { break }
+                      if (-not $df.IsFolder) {
+                        $scanned++
+                        $dfn = [string]$df.Name
+                        if ($dfn -match '\\.(apk|xapk|apkm|apks|exe|bat|scr|jar)$') {
+                          $found += [PSCustomObject]@{ device=$devName; storage=$stName; folder=$subName; name=$dfn; size=0 }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        } else {
+          $scanned++
+          if ($topName -match '\\.(apk|xapk|apkm|apks|exe|bat|scr|jar)$') {
+            $found += [PSCustomObject]@{ device=$devName; storage=$stName; folder='Root'; name=$topName; size=0 }
+          }
+        }
+      }
+    }
+  }
+}
+
+[PSCustomObject]@{
+  devices = $devices
+  scanned = $scanned
+  files = $found
+} | ConvertTo-Json -Depth 4 -Compress
+`.trim();
+
+    execFile(
+      "powershell.exe",
+      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript],
+      { timeout: 14000, maxBuffer: 1024 * 1024 * 8, windowsHide: true },
+      (err, stdout) => {
+        if (err && !stdout) {
+          return resolve({
+            ok: false,
+            deviceName: "",
+            scannedCount: 0,
+            threats: [],
+            message: "ไม่สามารถอ่านพื้นที่ MTP ได้ — กรุณาปลดล็อกหน้าจอมือถือและเลือกโหมด 'ถ่ายโอนไฟล์ (MTP)'"
+          });
+        }
+        try {
+          const parsed = JSON.parse((stdout || "{}").trim());
+          const devices = Array.isArray(parsed.devices) ? parsed.devices : (parsed.devices ? [parsed.devices] : []);
+          const files = Array.isArray(parsed.files) ? parsed.files : (parsed.files ? [parsed.files] : []);
+          const scannedCount = Number(parsed.scanned) || 0;
+
+          if (devices.length === 0) {
+            return resolve({
+              ok: false,
+              noDevice: true,
+              deviceName: "",
+              scannedCount: 0,
+              threats: [],
+              message: "ไม่พบมือถือในโหมดถ่ายโอนไฟล์ (MTP) — กรุณาปลดล็อกหน้าจอและเปลี่ยนโหมด USB เป็น 'ถ่ายโอนไฟล์'"
+            });
+          }
+
+          const threats = [];
+          for (const f of files) {
+            const cls = classifyMtpFile(f.name, f.folder);
+            if (!cls) continue;
+            threats.push({
+              id: `${f.device}|${f.storage}|${f.folder}|${f.name}`,
+              device: f.device,
+              storage: f.storage,
+              folder: f.folder,
+              name: f.name,
+              path: `${f.storage}/${f.folder}/${f.name}`,
+              sizeBytes: Number(f.size) || 0,
+              ext: cls.ext,
+              risk: cls.risk,
+              riskPercent: cls.riskPercent,
+              reason: cls.reason
+            });
+          }
+          threats.sort((a, b) => b.riskPercent - a.riskPercent);
+
+          return resolve({
+            ok: true,
+            deviceName: devices[0],
+            scannedCount,
+            threats,
+            message: threats.length > 0
+              ? `พบไฟล์ APK / ตัวติดตั้งต้องสงสัย ${threats.length} ไฟล์ จากการสแกน ${scannedCount} ไฟล์บน ${devices[0]}`
+              : `สแกน ${scannedCount} ไฟล์บน ${devices[0]} เรียบร้อย — ไม่พบไฟล์ APK/มัลแวร์ตกค้างในโฟลเดอร์ดาวน์โหลด ✓`
+          });
+        } catch (_) {
+          return resolve({
+            ok: false,
+            deviceName: "",
+            scannedCount: 0,
+            threats: [],
+            message: "อ่านผลสแกน MTP ไม่สำเร็จ กรุณาปลดล็อกหน้าจอแล้วลองอีกครั้ง"
+          });
+        }
+      }
+    );
+  });
+}
+
+// Safely remove ONLY installer/malware extensions from MTP storage via env JSON (zero shell interpolation)
+function deleteMtpFilesNoDebug(targetIds) {
+  return new Promise((resolve) => {
+    if (process.platform !== "win32") {
+      return resolve({ ok: false, removedCount: 0, message: "รองรับการลบไฟล์ผ่าน MTP เฉพาะบน Windows Desktop" });
+    }
+    const safeTargets = (Array.isArray(targetIds) ? targetIds : [])
+      .map((s) => String(s || ""))
+      .filter((id) => {
+        const parts = id.split("|");
+        if (parts.length !== 4) return false;
+        return /\.(apk|xapk|apkm|apks|exe|bat|scr|jar)$/i.test(parts[3]);
+      });
+
+    if (safeTargets.length === 0) {
+      return resolve({ ok: false, removedCount: 0, message: "ไม่มีไฟล์ติดตั้งที่ปลอดภัยสำหรับลบ (ป้องกันการลบรูปภาพ/เอกสารลูกค้า)" });
+    }
+
+    const psScript = `
+$ErrorActionPreference = 'SilentlyContinue'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$targets = ConvertFrom-Json $env:FIXIT_MTP_TARGETS
+$targetSet = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+foreach ($t in $targets) { [void]$targetSet.Add([string]$t) }
+$shell = New-Object -ComObject Shell.Application
+$comp = $shell.Namespace(0x11)
+$removed = 0
+
+foreach ($dev in $comp.Items()) {
+  $devName = [string]$dev.Name
+  $devFolder = $dev.GetFolder
+  if (-not $devFolder) { continue }
+  foreach ($st in $devFolder.Items()) {
+    $stName = [string]$st.Name
+    $stFolder = $st.GetFolder
+    if (-not $stFolder) { continue }
+    foreach ($top in $stFolder.Items()) {
+      $topName = [string]$top.Name
+      if ($top.IsFolder) {
+        $sub = $top.GetFolder
+        if ($sub) {
+          foreach ($f in @($sub.Items())) {
+            if (-not $f.IsFolder) {
+              $id = "$devName|$stName|$topName|$([string]$f.Name)"
+              if ($targetSet.Contains($id)) {
+                $f.InvokeVerb('delete')
+                $removed++
+              }
+            } else {
+              $deep = $f.GetFolder
+              if ($deep) {
+                $subName = "$topName/$([string]$f.Name)"
+                foreach ($df in @($deep.Items())) {
+                  if (-not $df.IsFolder) {
+                    $id2 = "$devName|$stName|$subName|$([string]$df.Name)"
+                    if ($targetSet.Contains($id2)) {
+                      $df.InvokeVerb('delete')
+                      $removed++
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      } else {
+        $idR = "$devName|$stName|Root|$topName"
+        if ($targetSet.Contains($idR)) {
+          $top.InvokeVerb('delete')
+          $removed++
+        }
+      }
+    }
+  }
+}
+
+[PSCustomObject]@{ removed = $removed } | ConvertTo-Json -Compress
+`.trim();
+
+    execFile(
+      "powershell.exe",
+      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript],
+      {
+        timeout: 25000,
+        maxBuffer: 1024 * 1024 * 4,
+        windowsHide: true,
+        env: { ...process.env, FIXIT_MTP_TARGETS: JSON.stringify(safeTargets) }
+      },
+      (err, stdout) => {
+        try {
+          const parsed = JSON.parse((stdout || "{}").trim());
+          const removedCount = Number(parsed.removed) || 0;
+          return resolve({
+            ok: removedCount > 0,
+            removedCount,
+            message: removedCount > 0
+              ? `ส่งคำสั่งลบไฟล์ต้องสงสัย ${removedCount} ไฟล์แล้ว (กดยืนยันบนหน้าต่าง Windows หากระบบถาม) ✓`
+              : "ไม่พบไฟล์ที่เลือกหรือสาย USB หลุดระหว่างดำเนินการ"
+          });
+        } catch (_) {
+          return resolve({ ok: false, removedCount: 0, message: `ลบไฟล์ไม่สำเร็จ: ${err ? err.message : "unknown"}` });
+        }
+      }
+    );
+  });
+}
+
 module.exports = {
   getDbStats,
   warmUpAdb,
@@ -1839,6 +2463,10 @@ module.exports = {
   inspectSystemHealth,
   repairSystemFiles,
   factoryResetDevice,
-  cleanBrowserPushAdware
+  cleanBrowserPushAdware,
+  inspectMonthlyDebugStatus,
+  pairWirelessAdb,
+  connectWirelessAdb,
+  scanMtpStorageNoDebug,
+  deleteMtpFilesNoDebug
 };
-

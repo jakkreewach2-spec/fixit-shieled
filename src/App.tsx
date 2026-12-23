@@ -77,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELED PRO • V1.9 — ANTI-VIRUS ANDROID SUITE</span>
+        <span>FIXIT SHIELD PRO • V2.2 — ANTI-VIRUS ANDROID SUITE</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -164,6 +164,9 @@ export default function App() {
         <button data-tab="repairhub" type="button" className="main-tab">
           <span className="text-lg">🧰</span><span>เครื่องมือซ่อม & QC</span>
         </button>
+        <button data-tab="monthlydebug" type="button" className="main-tab">
+          <span className="text-lg">🛠</span><span>สแกนไม่เปิด Debug / รายเดือน</span>
+        </button>
 
         <div className="nav-section-label mt-2">⚙ ระบบ & บัญชี</div>
         <button data-tab="devices" type="button" className="main-tab">
@@ -216,10 +219,10 @@ export default function App() {
                 <span>INSTANT USB / SCRCPY</span>
               </div>
               <div className="phone-brand-title text-xl font-bold tracking-tight text-white">
-                Fixit Shieled Pro
+                Fixit Shield Pro
               </div>
               <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
-                V1.9
+                V2.2
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
                 เสียบสาย USB แล้วพร้อมทำงานทันที<br/>ตรวจจับรุ่นไว &amp; แสดงจอมือถือแบบเรียลไทม์
@@ -261,7 +264,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • 5-Threat Shield</span>
-              <span>V1.9</span>
+              <span>V2.2</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -296,10 +299,10 @@ export default function App() {
               </div>
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-none text-white">
-                  Fixit Shieled Pro
+                  Fixit Shield Pro
                 </h1>
                 <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
-                  V1.9
+                  V2.2
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
@@ -398,6 +401,7 @@ export default function App() {
               <button data-tab="deepscan" type="button" className="main-tab">🔍 สแกนละเอียด</button>
               <button data-tab="parts" type="button" className="main-tab">🔧 อะไหล่เทียบ</button>
               <button data-tab="repairhub" type="button" className="main-tab">🧰 เครื่องมือซ่อม</button>
+              <button data-tab="monthlydebug" type="button" className="main-tab">🔓 Debug รายเดือน</button>
               <button data-tab="logs" type="button" className="main-tab">📋 Logs</button>
               <button data-tab="devices" type="button" className="main-tab">⚙ Device Manager</button>
             </div>
@@ -419,6 +423,9 @@ export default function App() {
             </button>
             <button id="checkNoDebugModelBtn" type="button" className="btn-tone-soft px-3.5 py-2 rounded-xl text-xs">
               📱 เช็ครุ่น (ไม่เปิด Debug)
+            </button>
+            <button id="openMonthlyDebugBtn" type="button" className="px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/50 hover:bg-amber-500/25 text-amber-300 text-xs font-bold transition">
+              🛠 สแกนไม่เปิด Debug / รายเดือน
             </button>
             <button id="quickTestConnectBtn" type="button" className="btn-tone-soft px-3.5 py-2 rounded-xl text-xs">
               🧪 ทดสอบเชื่อมต่อ (Demo)
@@ -620,7 +627,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V1.9</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.2</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิดอัตโนมัติ</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -1042,6 +1049,150 @@ export default function App() {
           </div>
         </div>
 
+        {/* TAB CONTENT: NO-DEBUG & MONTHLY-PLAN VIRUS SCANNER (สแกนและลบไวรัสเครื่องรายเดือน / ไม่เปิด USB Debug) */}
+        <div id="tab-monthlydebug" className="hidden space-y-3">
+          {/* Top Overview + Real MTP Scan CTA */}
+          <div className="glass-panel rounded-2xl p-4 border-amber-500/45 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-bold">🛠 NO-DEBUG &amp; MONTHLY-PLAN CLEANER</span>
+                  <span id="mdbgOverallBadge" className="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300 text-[11px] font-bold">พร้อมทำงาน</span>
+                </div>
+                <h3 className="text-base sm:text-lg font-extrabold text-white">สแกนและลบไวรัสสำหรับเครื่องรายเดือน / เครื่องที่เปิด USB Debugging ไม่ได้</h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  รวม 3 วิธีที่ใช้งานได้จริงโดยไม่ต้องปลด/แคร็กล็อกค่างวด: (1) สแกนและลบไฟล์ APK มัลแวร์ผ่านโหมดถ่ายโอนไฟล์ <strong>USB MTP</strong> (2) เชื่อมต่อไร้สาย <strong>Wi-Fi Debugging</strong> เพื่อสแกนเต็มระบบ (3) คู่มือ &amp; เช็กลิสต์ลบแอพโฆษณาหน้าเครื่องใน <strong>Safe Mode</strong>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button id="mdbgCheckStatusBtn" type="button" className="btn-primary-blue px-4 py-2 rounded-xl text-xs font-bold shadow">🔍 ตรวจสถานะ Debug &amp; ล็อกรายเดือน</button>
+                <button id="mdbgRefreshAdbBtn" type="button" className="btn-tone-soft px-3 py-2 rounded-xl text-xs">↻ รีเช็ก USB</button>
+              </div>
+            </div>
+
+            {/* 4 Diagnostic KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 text-xs">
+              <div className="rounded-xl bg-[#080E1C] border border-[#1E2E4D] p-3 space-y-1">
+                <span className="text-[10px] text-slate-400 block">รุ่นเครื่อง / ระบบปฏิบัติการ</span>
+                <strong id="mdbgModelState" className="text-white text-xs block truncate">รอเชื่อมต่อ USB</strong>
+                <div id="mdbgCarrierState" className="text-[10px] text-sky-300 truncate">CSC / Carrier: -</div>
+              </div>
+              <div className="rounded-xl bg-[#080E1C] border border-[#1E2E4D] p-3 space-y-1">
+                <span className="text-[10px] text-slate-400 block">โหมดนักพัฒนา (Developer Options)</span>
+                <strong id="mdbgDevState" className="text-slate-200 text-xs block">ยังไม่ทราบสถานะ</strong>
+                <div className="text-[10px] text-slate-400">เปิดโดยแตะเลขรุ่น / Build 7 ครั้ง</div>
+              </div>
+              <div className="rounded-xl bg-[#080E1C] border border-[#1E2E4D] p-3 space-y-1">
+                <span className="text-[10px] text-slate-400 block">USB Debugging / Wireless ADB</span>
+                <strong id="mdbgUsbState" className="text-amber-300 text-xs block">รอตรวจสอบ</strong>
+                <div id="mdbgWifiAdbState" className="text-[10px] text-slate-400">Wireless Debugging: -</div>
+              </div>
+              <div className="rounded-xl bg-[#080E1C] border border-[#1E2E4D] p-3 space-y-1">
+                <span className="text-[10px] text-slate-400 block">สถานะล็อกรายเดือน / MDM / Knox</span>
+                <strong id="mdbgLockState" className="text-emerald-300 text-xs block">รอตรวจสอบ</strong>
+                <div id="mdbgKgState" className="text-[10px] text-slate-400">KG / Knox: -</div>
+              </div>
+            </div>
+
+            <div id="mdbgDetailBox" className="rounded-xl bg-[#080E1C] border border-[#223557] p-3 text-xs text-slate-300 leading-relaxed">
+              หากเครื่องติดสัญญา/เปิด USB Debugging ไม่ได้ ให้เริ่มจาก <strong>วิธีที่ 1: สแกนไฟล์ APK ผ่าน USB MTP</strong> ด้านล่างได้เลยครับ (เสียบสายแล้วเลือกโหมด <strong>&ldquo;ถ่ายโอนไฟล์&rdquo;</strong> บนหน้าจอมือถือ)
+            </div>
+          </div>
+
+          {/* METHOD 1: REAL USB MTP MALWARE APK SCANNER (WORKS WITHOUT USB DEBUGGING!) */}
+          <div className="glass-panel rounded-2xl p-4 border-rose-500/45 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/45 text-rose-300 text-[10px] font-extrabold">วิธีที่ 1 • ไม่ต้องเปิด USB Debug</span>
+                  <span id="mtpScanBadge" className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold">รอสแกน MTP</span>
+                </div>
+                <h4 className="text-sm sm:text-base font-extrabold text-white mt-1">🔍 สแกน &amp; ลบไฟล์ APK มัลแวร์ผ่าน USB MTP (Download / LINE / Telegram / Documents)</h4>
+                <p className="text-[11px] text-slate-300">ตรวจหาไฟล์ติดตั้งต้องสงสัย ไฟล์ปลอมนามสกุลซ้อน แอพเงินกู้/พนัน/โฆษณาเด้งที่ค้างในความจำเครื่อง และลบทิ้งได้ทันทีโดยไม่แตะรูปภาพหรือเอกสารลูกค้า</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button id="mtpScanBtn" type="button" className="btn-primary-blue px-4 py-2 rounded-xl text-xs font-bold shadow">⚡ สแกนไฟล์ APK ผ่าน USB MTP</button>
+                <button id="mtpSelectHighBtn" type="button" className="btn-tone-soft px-3 py-2 rounded-xl text-xs" disabled>เลือกเสี่ยงสูงทั้งหมด</button>
+                <button id="mtpDeleteSelectedBtn" type="button" className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white text-xs font-bold shadow" disabled>🗑 ลบไฟล์ที่เลือก (<span id="mtpSelectedCount">0</span>)</button>
+              </div>
+            </div>
+
+            <div id="mtpScanSummary" className="rounded-xl bg-[#080E1C] border border-[#1E2E4D] px-3 py-2 text-xs text-slate-300">
+              ปลดล็อกหน้าจอมือถือ → เสียบสาย USB → เลือกโหมด <strong>&ldquo;ถ่ายโอนไฟล์ (File Transfer / MTP)&rdquo;</strong> แล้วกดปุ่ม <strong>&ldquo;⚡ สแกนไฟล์ APK ผ่าน USB MTP&rdquo;</strong>
+            </div>
+
+            <div id="mtpThreatsList" className="space-y-2 max-h-64 overflow-y-auto"></div>
+          </div>
+
+          {/* METHOD 2: LIVE WIRELESS ADB (NO USB DEBUG CABLE NEEDED) + METHOD 3: SAFE MODE CHECKLIST */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
+            {/* Method 2: Wireless Debugging Pair & Connect */}
+            <div className="xl:col-span-5 glass-panel rounded-2xl p-4 space-y-3 border-emerald-500/40">
+              <div>
+                <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-extrabold">วิธีที่ 2 • Android 11+ ไม่ใช้สาย Debug</span>
+                <h4 className="text-sm font-extrabold text-emerald-300 mt-1">📶 เชื่อมต่อ Wireless Debugging เพื่อสแกนเต็มระบบ</h4>
+                <p className="text-[11px] text-slate-400">จับคู่และเชื่อมต่อผ่าน Wi-Fi วงเดียวกัน — เมื่อเชื่อมต่อแล้วระบบจะสแกนและลบแอพไวรัส 5 ชนิดได้เหมือนสาย USB เต็มรูปแบบ</p>
+              </div>
+              <div className="space-y-2 text-xs">
+                <label className="block text-[11px] text-slate-300">1) IP:Port หน้าจับคู่ (Pair with pairing code)</label>
+                <div className="flex gap-2">
+                  <input id="mdbgPairIpInput" type="text" placeholder="192.168.1.50:37421" className="flex-1 bg-[#080E1C] border border-[#24375C] rounded-xl px-3 py-2 text-white font-mono-code focus:outline-none focus:border-emerald-400" />
+                  <input id="mdbgPairCodeInput" type="text" maxLength={8} placeholder="123456" className="w-24 bg-[#080E1C] border border-[#24375C] rounded-xl px-2.5 py-2 text-white font-mono-code text-center focus:outline-none focus:border-emerald-400" />
+                </div>
+                <button id="mdbgPairNowBtn" type="button" className="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow">🔗 จับคู่เครื่องทันที (adb pair)</button>
+
+                <label className="block text-[11px] text-slate-300 pt-1">2) IP:Port หลัก (หน้า Wireless Debugging)</label>
+                <input id="mdbgConnectIpInput" type="text" placeholder="192.168.1.50:41234" className="w-full bg-[#080E1C] border border-[#24375C] rounded-xl px-3 py-2 text-white font-mono-code focus:outline-none focus:border-emerald-400" />
+                <button id="mdbgConnectNowBtn" type="button" className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">⚡ เชื่อมต่อ &amp; สแกนไวรัสเต็มระบบ</button>
+              </div>
+              <div id="mdbgPairCmdOut" className="rounded-xl bg-[#080E1C] border border-[#1E2E4D] p-2 text-[10px] font-mono-code text-sky-300 break-all">
+                adb pair 192.168.1.50:37421 123456
+              </div>
+              <div className="flex gap-2">
+                <button id="mdbgCopyPairCmdBtn" type="button" className="flex-1 btn-tone-soft py-1.5 rounded-xl text-[11px]">📋 คัดลอกคำสั่ง pair</button>
+                <button id="mdbgCopyCmdBtn" type="button" className="flex-1 btn-tone-soft py-1.5 rounded-xl text-[11px]">📋 คัดลอกคำสั่งตรวจ</button>
+              </div>
+              <div id="mdbgWifiStatusBox" className="hidden rounded-xl bg-[#080E1C] border border-[#223557] p-2.5 text-[11px] text-slate-200"></div>
+            </div>
+
+            {/* Method 3: On-Device Safe Mode Adware Removal Checklist (100% works even if fully locked) */}
+            <div className="xl:col-span-7 glass-panel rounded-2xl p-4 space-y-3 border-indigo-500/40">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <span className="px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/45 text-indigo-300 text-[10px] font-extrabold">วิธีที่ 3 • ใช้ได้ 100% แม้ล็อกทั้ง USB &amp; Wi-Fi Debug</span>
+                  <h4 className="text-sm font-extrabold text-white mt-1">🛡 เช็กลิสต์ลบไวรัสโฆษณาหน้าเครื่อง (Safe Mode) — ทำแล้ว <span id="noDbgCheckCount" className="text-emerald-400">0/6</span> ขั้นตอน</h4>
+                </div>
+                <div className="flex gap-1.5">
+                  <button id="noDbgCopySummaryBtn" type="button" className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow">📋 คัดลอกส่งลูกค้า</button>
+                  <button id="noDbgResetCheckBtn" type="button" className="btn-tone-soft px-2.5 py-1.5 rounded-xl text-[11px]">ล้างติ๊ก</button>
+                </div>
+              </div>
+              <div id="noDbgChecklistBox" className="space-y-1.5 text-xs"></div>
+              <div className="pt-2 border-t border-[#1E2E4D] space-y-2">
+                <div className="text-[11px] font-bold text-sky-300">📖 วิธีเข้า Safe Mode &amp; เปิด USB Debugging (เลือกยี่ห้อ)</div>
+                <div id="mdbgBrandTabs" className="flex flex-wrap gap-1.5 text-[11px]">
+                  <button data-mdbgbrand="samsung" type="button" className="mdbg-brand-btn btn-primary-blue px-2.5 py-1 rounded-lg font-bold">Samsung</button>
+                  <button data-mdbgbrand="oppo" type="button" className="mdbg-brand-btn px-2.5 py-1 rounded-lg bg-[#080E1C] border border-[#24375C] text-slate-300 font-semibold">OPPO / realme</button>
+                  <button data-mdbgbrand="vivo" type="button" className="mdbg-brand-btn px-2.5 py-1 rounded-lg bg-[#080E1C] border border-[#24375C] text-slate-300 font-semibold">vivo / iQOO</button>
+                  <button data-mdbgbrand="xiaomi" type="button" className="mdbg-brand-btn px-2.5 py-1 rounded-lg bg-[#080E1C] border border-[#24375C] text-slate-300 font-semibold">Xiaomi / Redmi</button>
+                  <button data-mdbgbrand="honor" type="button" className="mdbg-brand-btn px-2.5 py-1 rounded-lg bg-[#080E1C] border border-[#24375C] text-slate-300 font-semibold">HONOR / Huawei</button>
+                  <button data-mdbgbrand="infinix" type="button" className="mdbg-brand-btn px-2.5 py-1 rounded-lg bg-[#080E1C] border border-[#24375C] text-slate-300 font-semibold">Infinix / Tecno</button>
+                </div>
+                <div id="mdbgGuideContent" className="rounded-xl bg-[#080E1C] border border-[#1E2E4D] p-3 text-xs text-slate-200 space-y-1.5 leading-relaxed"></div>
+                <div className="flex flex-wrap gap-1.5 justify-between items-center">
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    <button id="mdbgOpenDevBtn" type="button" className="btn-tone-soft px-2.5 py-1 rounded-lg">⚙ ตัวเลือกนักพัฒนา</button>
+                    <button id="mdbgOpenAboutBtn" type="button" className="btn-tone-soft px-2.5 py-1 rounded-lg">📱 เกี่ยวกับโทรศัพท์</button>
+                    <button id="mdbgOpenSecurityBtn" type="button" className="btn-tone-soft px-2.5 py-1 rounded-lg">🛡 ความปลอดภัย/Admin</button>
+                    <button id="mdbgOpenWirelessBtn" type="button" className="btn-tone-soft px-2.5 py-1 rounded-lg">📶 Wi-Fi Debug</button>
+                  </div>
+                  <button id="mdbgCopyGuideBtn" type="button" className="btn-tone-soft px-2.5 py-1 rounded-lg text-[11px]">📋 คัดลอกคู่มือยี่ห้อนี้</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div id="tab-logs" className="hidden glass-panel rounded-2xl p-4 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-sky-400">ADB & Scanner Real-time Logs</span>
@@ -1085,9 +1236,9 @@ export default function App() {
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V1.9
+          SERVER : OK • V2.2
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shieled Pro <span className="text-sky-400">V1.9</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.2</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 
@@ -1325,6 +1476,11 @@ export default function App() {
           <div className="text-xs font-extrabold text-emerald-300">🔧 เช็คอะไหล่เทียบ (จอ/แบต)</div>
           <div className="text-[10px] text-slate-300">ค้นหาหน้าจอ แบตเตอรี่ และรหัสโมเดลอื่นที่ใช้ร่วมกับเครื่องนี้ได้ทันที</div>
         </button>
+
+        <button id="usbChoiceMonthlyDebugBtn" type="button" className="sm:col-span-2 p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/50 hover:bg-amber-500/25 text-left transition space-y-1">
+          <div className="text-xs font-extrabold text-amber-300">🛠 สแกน &amp; ลบไวรัส (เครื่องรายเดือน / ไม่เปิด USB Debug)</div>
+          <div className="text-[10px] text-slate-300">สแกนไฟล์ APK มัลแวร์ผ่านโหมดถ่ายโอนไฟล์ USB MTP, เชื่อมต่อ Wi-Fi Debugging หรือลบผ่าน Safe Mode</div>
+        </button>
       </div>
 
       <div className="flex items-center justify-between pt-1 text-[11px]">
@@ -1466,7 +1622,7 @@ export default function App() {
         <div className="flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-lg">👑</span>
           <div>
-            <h2 className="text-sm sm:text-base font-extrabold text-white">ระบบหลังบ้านแอดมิน — Fixit Shieled Pro</h2>
+            <h2 className="text-sm sm:text-base font-extrabold text-white">ระบบหลังบ้านแอดมิน — Fixit Shield Pro</h2>
             <p className="text-[11px] text-slate-400">ออก License Key • จัดการผู้ใช้งานทั้งหมด • ตั้งค่าลิงก์ดาวน์โหลดโปรแกรม</p>
           </div>
         </div>
@@ -1593,10 +1749,10 @@ export default function App() {
 
         <div id="admTabDownload" className="hidden space-y-4 text-xs">
           <div className="p-4 rounded-xl bg-[#080E1C] border border-emerald-500/40 space-y-3">
-            <div className="font-bold text-emerald-400 text-sm">⬇ ลิงก์ดาวน์โหลดโปรแกรม Fixit Shieled Pro (สำหรับส่งให้ลูกค้า)</div>
+            <div className="font-bold text-emerald-400 text-sm">⬇ ลิงก์ดาวน์โหลดโปรแกรม Fixit Shield Pro (สำหรับส่งให้ลูกค้า)</div>
             <p className="text-[11px] text-slate-400">ใส่ลิงก์ดาวน์โหลดไฟล์ตัวติดตั้ง <code>install.exe</code> (เช่น ลิงก์ GitHub Releases, Google Drive หรือเว็บของร้าน) ระบบจะแสดงปุ่มดาวน์โหลดให้ลูกค้าอัตโนมัติทั้งหน้าล็อกอินและแถบเมนูด้านบน</p>
             <div className="flex flex-wrap gap-2">
-              <input id="admDownloadUrlInput" type="url" placeholder="https://github.com/your-org/fixit-shieled-pro/releases/latest/download/install.exe" className="flex-1 min-w-[260px] bg-[#0B1222] border border-[#24375C] rounded-xl px-3 py-2 text-xs font-mono-code text-white" />
+              <input id="admDownloadUrlInput" type="url" placeholder="https://github.com/your-org/fixit-shield-pro/releases/latest/download/install.exe" className="flex-1 min-w-[260px] bg-[#0B1222] border border-[#24375C] rounded-xl px-3 py-2 text-xs font-mono-code text-white" />
               <button id="admSaveDownloadUrlBtn" type="button" className="btn-primary-blue px-4 py-2 rounded-xl font-bold">บันทึกลิงก์</button>
               <button id="admCopyDownloadUrlBtn" type="button" className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">📋 คัดลอกลิงก์ส่งลูกค้า</button>
               <button id="admTestDownloadUrlBtn" type="button" className="px-3.5 py-2 rounded-xl bg-[#0B1222] border border-[#24375C] text-slate-200 font-semibold">เปิดลิงก์</button>

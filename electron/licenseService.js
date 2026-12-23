@@ -30,7 +30,7 @@ function defaultDb() {
   const now = Date.now();
   return {
     adminPin: "FIXIT-2026",
-    downloadUrl: "https://github.com/fixit-shop/fixit-shieled-pro/releases/latest/download/install.exe",
+    downloadUrl: "https://github.com/fixit-shop/fixit-shield-pro/releases/latest/download/install.exe",
     users: [
       {
         id: "u_owner",

@@ -1,7 +1,7 @@
 {
-  "name": "fixit-shieled-pro",
-  "version": "1.9.0",
-  "description": "Fixit Shieled Pro - Anti Virus Android App (Desktop Version)",
+  "name": "fixit-shield-pro",
+  "version": "2.2.0",
+  "description": "Fixit Shield Pro - Anti Virus Android App (Desktop Version)",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
@@ -16,7 +16,7 @@
   },
   "build": {
     "appId": "com.fixitshieled.pro",
-    "productName": "Fixit Shieled Pro",
+    "productName": "Fixit Shield Pro",
     "directories": {
       "output": "release"
     },
@@ -52,9 +52,9 @@
       "differentialPackage": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Fixit Shieled Pro",
+      "shortcutName": "Fixit Shield Pro",
       "artifactName": "install.exe"
     }
   },
-  "productName": "Fixit Shieled Pro"
+  "productName": "Fixit Shield Pro"
 }

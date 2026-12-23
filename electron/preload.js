@@ -36,6 +36,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   repairSystemFiles: (serial) => ipcRenderer.invoke("adb:repair-system-files", serial),
   cleanBrowserPushAdware: (serial) => ipcRenderer.invoke("adb:clean-browser-push", serial),
   factoryResetDevice: (payload) => ipcRenderer.invoke("adb:factory-reset", payload),
+  inspectMonthlyDebugStatus: (serial) => ipcRenderer.invoke("adb:monthly-debug-status", serial),
+  pairWirelessAdb: (payload) => ipcRenderer.invoke("adb:pair-wireless", payload),
+  connectWirelessAdb: (ipPort) => ipcRenderer.invoke("adb:connect-wireless", ipPort),
+  scanMtpStorageNoDebug: () => ipcRenderer.invoke("mtp:scan-malware"),
+  deleteMtpFilesNoDebug: (targetIds) => ipcRenderer.invoke("mtp:delete-files", targetIds),
   syncScrcpyBounds: (payload) => ipcRenderer.send("scrcpy:sync-bounds", payload),
   stopScrcpy: () => ipcRenderer.send("scrcpy:stop"),
   onUsbDebugReady: (cb) => {

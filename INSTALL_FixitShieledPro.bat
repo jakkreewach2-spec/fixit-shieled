@@ -1,16 +1,17 @@
 @echo off
 setlocal EnableExtensions
-title Fixit Shieled Pro V1.9 - Windows Installer Builder
+title Fixit Shield Pro V2.2 - Windows Installer Builder
 cd /d "%~dp0"
 
 echo ========================================================
-echo   Fixit Shieled Pro V1.9 - Auto Build and Install PC
+echo   Fixit Shield Pro V2.2 - Auto Build and Install PC
 echo ========================================================
 echo.
 
 if not exist "package.json" goto NO_EXTRACT
 
-echo [0/4] Closing old Fixit Shieled Pro / ADB / scrcpy processes...
+echo [0/4] Closing old Fixit Shield Pro / ADB / scrcpy processes...
+taskkill /F /IM "Fixit Shield Pro.exe" >nul 2>&1
 taskkill /F /IM "Fixit Shieled Pro.exe" >nul 2>&1
 taskkill /F /IM "adb.exe" >nul 2>&1
 taskkill /F /IM "scrcpy.exe" >nul 2>&1
@@ -66,6 +67,7 @@ echo.
 echo ========================================================
 echo   SUCCESS! Created release\install.exe
 echo ========================================================
+taskkill /F /IM "Fixit Shield Pro.exe" >nul 2>&1
 taskkill /F /IM "Fixit Shieled Pro.exe" >nul 2>&1
 taskkill /F /IM "adb.exe" >nul 2>&1
 taskkill /F /IM "scrcpy.exe" >nul 2>&1

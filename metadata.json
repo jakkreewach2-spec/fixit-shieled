@@ -1,6 +1,6 @@
 {
-  "name": "Fixit Shieled Pro",
-  "description": "All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (V1.9)",
+  "name": "Fixit Shield Pro",
+  "description": "All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (V2.2)",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

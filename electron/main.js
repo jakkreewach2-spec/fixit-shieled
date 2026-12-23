@@ -26,7 +26,12 @@ const {
   inspectSystemHealth,
   repairSystemFiles,
   factoryResetDevice,
-  cleanBrowserPushAdware
+  cleanBrowserPushAdware,
+  inspectMonthlyDebugStatus,
+  pairWirelessAdb,
+  connectWirelessAdb,
+  scanMtpStorageNoDebug,
+  deleteMtpFilesNoDebug
 } = require("./adbEngine");
 const { startScrcpy, stopScrcpy } = require("./scrcpyEmbed");
 const { bindLicenseKey, licenseActivate, adminLogin, adminGetDashboard, adminGenerateKeys, adminCreateUser, adminUpdateUser, adminRevokeKey, adminSaveSettings } = require("./licenseService");
@@ -271,4 +276,22 @@ ipcMain.handle("adb:clean-browser-push", async (_e, serial) => {
 ipcMain.handle("adb:factory-reset", async (_e, { serial, mode }) => {
   return await factoryResetDevice(serial, mode || "recovery");
 });
-
+ipcMain.handle("adb:monthly-debug-status", async (_e, serial) => {
+  return await inspectMonthlyDebugStatus(serial);
+});
+ipcMain.handle("adb:pair-wireless", async (_e, { ipPort, pairingCode }) => {
+  return await pairWirelessAdb(ipPort, pairingCode);
+});
+ipcMain.handle("adb:connect-wireless", async (_e, ipPort) => {
+  const res = await connectWirelessAdb(ipPort);
+  if (res && res.ok) {
+    setTimeout(() => runFastAdbPoll(), 250);
+  }
+  return res;
+});
+ipcMain.handle("mtp:scan-malware", async () => {
+  return await scanMtpStorageNoDebug();
+});
+ipcMain.handle("mtp:delete-files", async (_e, targetIds) => {
+  return await deleteMtpFilesNoDebug(targetIds);
+});

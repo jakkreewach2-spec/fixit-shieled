@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* Fixit Shieled Pro V1.9 — Full Interactive Engine (Fast USB + Electron ADB + WebUSB + Repair Suite) */
+/* Fixit Shield Pro V2.2 — Full Interactive Engine (Exact USB Model Match + No-Debug MTP Cleaner + Wireless ADB + Repair Suite) */
 
 let initialized = false;
 
@@ -262,6 +262,7 @@ export function initFixitShieledEngine(): () => void {
       deepscan:  { title: "🔍 สแกนละเอียด (ติ๊กเลือกลบเอง)", sub: "ตรวจสอบความเสี่ยงทีละแอพ และติ๊กเลือกเฉพาะรายการที่ต้องการลบได้เอง" },
       parts:     { title: "🔧 ตารางอะไหล่เทียบ (หน้าจอ LCD / แบตเตอรี่)", sub: "เช็กรุ่นหน้าจอและรหัสแบตที่ใช้แทนกันได้ พร้อมบันทึกรายการอะไหล่ของร้าน" },
       repairhub: { title: "🧰 เครื่องมือซ่อม & เช็กลิสต์ QC 10 จุด", sub: "เช็กสุขภาพแบต/ฮาร์ดแวร์ รีบูตโหมดซ่อม เทสทัชสกรีน ติดตั้ง APK และบันทึกใบงาน" },
+      monthlydebug: { title: "🛠 สแกน & ลบไวรัส (เครื่องรายเดือน / ไม่เปิด Debug)", sub: "สแกนไฟล์ APK ผ่าน USB MTP • เชื่อมต่อ Wi-Fi Debugging • เช็กลิสต์ลบแอพโฆษณาผ่าน Safe Mode" },
       devices:   { title: "⚙ จัดการระบบ บัญชี และอุปกรณ์", sub: "จัดการบัญชีไลเซนส์ โหมดนักพัฒนา อุปกรณ์ที่เชื่อมต่อ และเครื่องมือระบบ" },
       logs:      { title: "📋 บันทึกการทำงาน (Live ADB Logs)", sub: "ประวัติคำสั่ง ADB และการทำงานทั้งหมดแบบเรียลไทม์" }
     };
@@ -306,10 +307,12 @@ export function initFixitShieledEngine(): () => void {
         document.getElementById("tab-deepscan").classList.toggle("hidden", tab !== "deepscan");
         document.getElementById("tab-parts").classList.toggle("hidden", tab !== "parts");
         document.getElementById("tab-repairhub").classList.toggle("hidden", tab !== "repairhub");
+        document.getElementById("tab-monthlydebug")?.classList.toggle("hidden", tab !== "monthlydebug");
         document.getElementById("tab-logs").classList.toggle("hidden", tab !== "logs");
         document.getElementById("tab-devices").classList.toggle("hidden", tab !== "devices");
         applyPageVisibility(tab);
         if (tab === "repairhub") { renderQcChecklist(); renderSavedTickets(); }
+        if (tab === "monthlydebug") { syncMonthlyDebugBrandFromDevice(); runMonthlyDebugStatusCheck(true); }
         if (tab === "allapps") renderAllAppsWorkspace();
         if (tab === "deepscan") renderDeepScanWorkspace();
         if (tab === "parts") renderPartsCatalog();
@@ -441,7 +444,7 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("sendApkBtn").addEventListener("click", () => showToast("สร้าง QR สำหรับดาวน์โหลด Fixit ADB Helper APK แล้ว"));
     document.getElementById("paidAppsBtn").addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn").addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shieled Pro v1.0.56 Desktop (Electron + ADB + scrcpy)"));
+    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.2 Desktop (Electron + ADB + scrcpy)"));
     document.getElementById("clearLogsBtn").addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
 
     // ==================== FULL AUTOMATED PIPELINE ENGINE ====================
@@ -468,16 +471,116 @@ export function initFixitShieledEngine(): () => void {
       { id: 6, title: "6. คืนค่า/แคช", status: "pending", detail: "Timeout 5 วิ ไม่ค้าง" }
     ];
 
+    const FRONTEND_MODEL_MAP = {
+      "SM-A022": "Galaxy A02", "SM-A025": "Galaxy A02s", "SM-A032": "Galaxy A03 Core",
+      "SM-A035": "Galaxy A03", "SM-A037": "Galaxy A03s", "SM-A042": "Galaxy A04e",
+      "SM-A045": "Galaxy A04", "SM-A047": "Galaxy A04s", "SM-A055": "Galaxy A05",
+      "SM-A057": "Galaxy A05s", "SM-A065": "Galaxy A06", "SM-A066": "Galaxy A06 5G",
+      "SM-A125": "Galaxy A12", "SM-A127": "Galaxy A12 Nacho", "SM-A135": "Galaxy A13",
+      "SM-A136": "Galaxy A13 5G", "SM-A145": "Galaxy A14", "SM-A146": "Galaxy A14 5G",
+      "SM-A155": "Galaxy A15", "SM-A156": "Galaxy A15 5G", "SM-A165": "Galaxy A16",
+      "SM-A166": "Galaxy A16 5G", "SM-A217": "Galaxy A21s", "SM-A225": "Galaxy A22",
+      "SM-A226": "Galaxy A22 5G", "SM-A235": "Galaxy A23", "SM-A236": "Galaxy A23 5G",
+      "SM-A245": "Galaxy A24", "SM-A256": "Galaxy A25 5G", "SM-A266": "Galaxy A26 5G",
+      "SM-A325": "Galaxy A32", "SM-A326": "Galaxy A32 5G", "SM-A336": "Galaxy A33 5G",
+      "SM-A346": "Galaxy A34 5G", "SM-A356": "Galaxy A35 5G", "SM-A366": "Galaxy A36 5G",
+      "SM-A525": "Galaxy A52", "SM-A526": "Galaxy A52 5G", "SM-A528": "Galaxy A52s 5G",
+      "SM-A536": "Galaxy A53 5G", "SM-A546": "Galaxy A54 5G", "SM-A556": "Galaxy A55 5G",
+      "SM-A566": "Galaxy A56 5G", "SM-A725": "Galaxy A72", "SM-A736": "Galaxy A73 5G",
+      "SM-M146": "Galaxy M14 5G", "SM-M156": "Galaxy M15 5G", "SM-M336": "Galaxy M33 5G",
+      "SM-M346": "Galaxy M34 5G", "SM-M546": "Galaxy M54 5G",
+      "SM-S901": "Galaxy S22", "SM-S906": "Galaxy S22+", "SM-S908": "Galaxy S22 Ultra",
+      "SM-S911": "Galaxy S23", "SM-S916": "Galaxy S23+", "SM-S918": "Galaxy S23 Ultra",
+      "SM-S711": "Galaxy S23 FE", "SM-S921": "Galaxy S24", "SM-S926": "Galaxy S24+",
+      "SM-S928": "Galaxy S24 Ultra", "SM-S721": "Galaxy S24 FE",
+      "SM-S931": "Galaxy S25", "SM-S936": "Galaxy S25+", "SM-S938": "Galaxy S25 Ultra",
+      "SM-X200": "Galaxy Tab A8", "SM-X205": "Galaxy Tab A8 LTE",
+      "SM-X110": "Galaxy Tab A9", "SM-X115": "Galaxy Tab A9 LTE",
+      "SM-X210": "Galaxy Tab A9+", "SM-X216": "Galaxy Tab A9+ 5G",
+      "CPH1803": "OPPO A3s", "CPH1909": "OPPO A5s", "CPH1937": "OPPO A9 2020",
+      "CPH2015": "OPPO A31", "CPH2083": "OPPO A12", "CPH2127": "OPPO A53",
+      "CPH2179": "OPPO A15s", "CPH2185": "OPPO A15", "CPH2239": "OPPO A54",
+      "CPH2269": "OPPO A16", "CPH2271": "OPPO A16k", "CPH2325": "OPPO A55",
+      "CPH2349": "OPPO A16e", "CPH2387": "OPPO A57", "CPH2471": "OPPO A17k",
+      "CPH2473": "OPPO A77s", "CPH2477": "OPPO A78 4G", "CPH2481": "OPPO A78 5G",
+      "CPH2483": "OPPO A17", "CPH2495": "OPPO A98 5G", "CPH2525": "OPPO Reno10 5G",
+      "CPH2531": "OPPO Reno10 Pro", "CPH2565": "OPPO A78 4G", "CPH2577": "OPPO A38",
+      "CPH2579": "OPPO A79 5G", "CPH2591": "OPPO A58", "CPH2599": "OPPO A18",
+      "CPH2603": "OPPO Reno11 F 5G", "CPH2607": "OPPO Reno11 5G",
+      "CPH2629": "OPPO A60", "CPH2631": "OPPO Reno12 F 5G", "CPH2637": "OPPO A3",
+      "CPH2639": "OPPO A3x", "CPH2641": "OPPO A3 5G", "CPH2681": "OPPO A3 Pro 5G",
+      "CPH2695": "OPPO Reno13 5G", "CPH2699": "OPPO Reno13 F 5G",
+      "RMX3231": "realme C11 2021", "RMX3261": "realme C21Y", "RMX3265": "realme C25Y",
+      "RMX3501": "realme C30", "RMX3624": "realme C33", "RMX3511": "realme C35",
+      "RMX3690": "realme C30s", "RMX3710": "realme C55", "RMX3760": "realme C53",
+      "RMX3780": "realme 11x 5G", "RMX3782": "realme 11 5G", "RMX3830": "realme C51",
+      "RMX3834": "realme Note 50", "RMX3890": "realme C67", "RMX3910": "realme C65",
+      "RMX3930": "realme C63", "RMX3933": "realme C61", "RMX3939": "realme Note 60",
+      "RMX3997": "realme 12x 5G", "RMX3998": "realme C65 5G", "RMX3941": "realme C75",
+      "V2026": "vivo Y20", "V2029": "vivo Y20", "V2043": "vivo Y12s",
+      "V2058": "vivo Y33s", "V2111": "vivo Y21", "V2117": "vivo Y15s",
+      "V2120": "vivo Y01", "V2127": "vivo Y21s", "V2140": "vivo Y33T",
+      "V2202": "vivo Y22", "V2204": "vivo Y02s", "V2206": "vivo Y16",
+      "V2217": "vivo Y35", "V2222": "vivo Y02", "V2244": "vivo Y02t",
+      "V2247": "vivo Y36", "V2249": "vivo Y27", "V2250": "vivo V27 5G",
+      "V2283": "vivo V29e", "V2302": "vivo V29 5G", "V2310": "vivo Y17s",
+      "V2318": "vivo V30 5G", "V2322": "vivo Y27s", "V2324": "vivo Y28 5G",
+      "V2332": "vivo Y03", "V2333": "vivo Y18", "V2339": "vivo Y03t",
+      "V2352": "vivo Y28 4G", "V2348": "vivo V40 5G", "V2419": "vivo Y19s",
+      "220233L2G": "Redmi 10A", "220333QAG": "Redmi 10C", "220733SG": "Redmi A1",
+      "22120RN86G": "Redmi 12C", "23028RN4DG": "Redmi A2", "23053RN02A": "Redmi 12",
+      "23076RN4BI": "Redmi 12 5G", "23106RN0DA": "Redmi 13C", "23129RN51X": "Redmi A3",
+      "2312DRA50G": "Redmi Note 13 Pro 5G", "23129RAA4G": "Redmi Note 13",
+      "2312DRAABG": "Redmi Note 13 Pro", "23090RA98G": "Redmi Note 13 Pro+ 5G",
+      "24040RN64Y": "Redmi 13", "2404ARN45A": "Redmi A3x", "2409BRN2CA": "Redmi 14C",
+      "24117RN76G": "Redmi Note 14", "24115RA8EG": "Redmi Note 14 Pro 5G",
+      "2311DRK48G": "POCO X6 Pro 5G", "23122PCD1G": "POCO X6 5G", "2310FPCA4G": "POCO C65",
+      "X6525": "Infinix Smart 8", "X6526": "Infinix Hot 40i", "X6528": "Infinix Smart 8 Pro",
+      "X6531": "Infinix Hot 50i", "X6532": "Infinix Smart 9",
+      "X669": "Infinix Hot 30i", "X6710": "Infinix Note 30 5G", "X6731": "Infinix Hot 30",
+      "X6833B": "Infinix Note 30", "X6836": "Infinix Hot 40", "X6837": "Infinix Hot 40 Pro",
+      "X6850": "Infinix Note 40", "X6853": "Infinix Note 40 Pro", "X6882": "Infinix Hot 50",
+      "BG6": "Tecno Spark Go 2024", "KJ5": "Tecno Spark 20", "KJ6": "Tecno Spark 20C",
+      "LH7N": "Tecno Pova 5", "LI7": "Tecno Pova 6 Pro", "A665L": "itel A70",
+      "WAD-LX2": "HONOR X6a", "CLK-LX2": "HONOR X7b", "LLY-LX2": "HONOR X8b",
+      "ALI-NX1": "HONOR X9b 5G", "REA-NX9": "HONOR 90 5G", "ELI-NX9": "HONOR 200 5G"
+    };
+    const SORTED_FE_CODES = Object.entries(FRONTEND_MODEL_MAP).sort((a, b) => b[0].length - a[0].length);
+
+    function escapeAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
     function formatRealModelName(rawModel, brand) {
-      let clean = (rawModel || "").trim().replace(/_/g, "-");
-      const b = (brand || "").trim();
+      let clean = String(rawModel || "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+      const bRaw = String(brand || "").trim();
+      const b = bRaw.includes("/") ? "" : bRaw;
       if (!clean) return b || "Android Device";
-      if (b && !clean.toUpperCase().startsWith(b.toUpperCase())) {
+      const upper = clean.toUpperCase();
+      // Enrich known model code if friendly marketing name isn't already present
+      for (const [code, friendly] of SORTED_FE_CODES) {
+        if (upper.includes(code) && !upper.includes(friendly.toUpperCase())) {
+          clean = `${friendly} (${clean})`;
+          break;
+        }
+      }
+      const lowM = clean.toLowerCase();
+      // Sub-brand & duplicate protection (never "Xiaomi Redmi", "OPPO realme", "Samsung Samsung", "OPPO / realme")
+      if (/\b(redmi|poco|realme|oneplus|iqoo|honor|oppo|vivo|samsung|galaxy|infinix|tecno|itel|huawei|pixel|motorola)\b/i.test(clean)) {
+        return clean;
+      }
+      if (b && !lowM.startsWith(b.toLowerCase()) && !lowM.includes(b.toLowerCase())) {
         return `${b} ${clean}`;
       }
-      if (/^SM-[A-Z0-9]/i.test(clean) && !/SAMSUNG/i.test(clean)) return `Samsung ${clean}`;
-      if (/^CPH[0-9]/i.test(clean) && !/OPPO/i.test(clean)) return `OPPO ${clean}`;
-      if (/^RMX[0-9]/i.test(clean) && !/REALME/i.test(clean)) return `realme ${clean}`;
+      if (/^SM-[A-Z0-9]/i.test(clean)) return `Samsung ${clean}`;
+      if (/^CPH[0-9]/i.test(clean)) return `OPPO ${clean}`;
+      if (/^RMX[0-9]/i.test(clean)) return `realme ${clean}`;
+      if (/^V[12][0-9]{3}/i.test(clean)) return `vivo ${clean}`;
       return clean;
     }
 
@@ -497,9 +600,9 @@ export function initFixitShieledEngine(): () => void {
       const serialOnly = (state.connectedDeviceLabel.split("•")[1] || state.liveDeviceMeta?.serial || "-").trim();
       grid.innerHTML = `
         <div class="p-3.5 rounded-xl bg-[#091020] border border-emerald-500/30 space-y-1">
-          <div class="font-bold text-white">${p.model} (${state.usbDebugAuthorized ? "Connected" : "Debug Off"})</div>
-          <div class="font-mono-code text-slate-400">Serial: ${serialOnly}</div>
-          <div class="text-slate-400">OS: ${p.os} • แพ็กเกจทั้งหมด ${p.totalPkg} รายการ</div>
+          <div class="font-bold text-white">${escapeAttr(p.model)} (${state.usbDebugAuthorized ? "Connected" : "Debug Off"})</div>
+          <div class="font-mono-code text-slate-400">Serial: ${escapeAttr(serialOnly)}</div>
+          <div class="text-slate-400">OS: ${escapeAttr(p.os)} • แพ็กเกจทั้งหมด ${p.totalPkg} รายการ</div>
           <div class="text-emerald-400">${state.usbDebugAuthorized ? "USB Debugging: Authorized • ADB Interface OK" : "ยังไม่เปิด USB Debugging"}</div>
         </div>`;
     }
@@ -781,14 +884,14 @@ export function initFixitShieledEngine(): () => void {
         badge.className = "px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-emerald-300";
         badge.textContent = "USB DEBUG: OK";
         sel.className = "flex-1 min-w-[180px] bg-transparent text-xs font-mono-code text-emerald-300 focus:outline-none";
-        sel.innerHTML = `<option value="${state.connectedDeviceLabel}" class="bg-[#0B1222]">USB • ${state.connectedDeviceLabel} • USB Debugging Authorized</option>`;
+        sel.innerHTML = `<option value="${escapeAttr(state.connectedDeviceLabel)}" class="bg-[#0B1222]">USB • ${escapeAttr(state.connectedDeviceLabel)} • USB Debugging Authorized</option>`;
       } else if (state.usbConnected && !state.usbDebugAuthorized) {
         bar.className = "flex flex-wrap items-center bg-[#091020] border border-rose-500/50 rounded-xl px-3 py-2 gap-2";
         dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0";
         badge.className = "px-2 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/40 text-[10px] font-bold text-rose-300";
         badge.textContent = "ยังไม่เปิด DEBUG";
         sel.className = "flex-1 min-w-[180px] bg-transparent text-xs font-mono-code text-rose-300 focus:outline-none";
-        sel.innerHTML = `<option value="" class="bg-[#0B1222]">USB • ${state.connectedDeviceLabel} • Unauthorized (ยังไม่เปิด USB Debugging)</option>`;
+        sel.innerHTML = `<option value="" class="bg-[#0B1222]">USB • ${escapeAttr(state.connectedDeviceLabel)} • Unauthorized (ยังไม่เปิด USB Debugging)</option>`;
       } else {
         bar.className = "flex flex-wrap items-center bg-[#091020] border border-amber-500/40 rounded-xl px-3 py-2 gap-2";
         dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0";
@@ -914,7 +1017,7 @@ export function initFixitShieledEngine(): () => void {
           if (modal && !modal.classList.contains("hidden")) {
             const titleEl = document.getElementById("usbModalDeviceTitle");
             const subEl = document.getElementById("usbModalDeviceSub");
-            if (titleEl) titleEl.textContent = `${dev.brand ? dev.brand + " • " : ""}${displayModel}`;
+            if (titleEl) titleEl.textContent = formatRealModelName(displayModel, dev.brand || "");
             if (subEl) {
               const pkgNote = state.liveDeviceMeta.totalPkg > 0 ? ` • ${state.liveDeviceMeta.totalPkg} แอพ` : "";
               subEl.textContent = `Serial: ${dev.serial || "-"} • ${state.liveDeviceMeta.os}${pkgNote} — พร้อมทำงานทันที`;
@@ -986,15 +1089,35 @@ export function initFixitShieledEngine(): () => void {
         const store = new credMod.default("FixitShieledPro");
         const transport = await adbMod.AdbDaemonTransport.authenticate({ serial: device.serial, connection: conn, credentialStore: store });
         liveWebAdb = new adbMod.Adb(transport);
-        const [mRes, bRes, vRes] = await Promise.all([
-          liveWebAdb.subprocess.noneProtocol.spawnWaitText("getprop ro.product.model").catch(() => ({ stdout: "" })),
-          liveWebAdb.subprocess.noneProtocol.spawnWaitText("getprop ro.product.manufacturer").catch(() => ({ stdout: "" })),
-          liveWebAdb.subprocess.noneProtocol.spawnWaitText("getprop ro.build.version.release").catch(() => ({ stdout: "" }))
-        ]);
-        const displayModel = formatRealModelName((mRes.stdout || "").trim(), (bRes.stdout || "").trim());
-        const ver = (vRes.stdout || "").trim();
+        const propScript = [
+          'echo "MODEL=$(getprop ro.product.model)"',
+          'echo "BRAND=$(getprop ro.product.brand)"',
+          'echo "MANUF=$(getprop ro.product.manufacturer)"',
+          'echo "MKT=$(getprop ro.product.marketname)"',
+          'echo "MKT2=$(getprop ro.vendor.oplus.market.name)"',
+          'echo "MKT3=$(getprop ro.oppo.market.name)"',
+          'echo "MKT4=$(getprop ro.vivo.market.name)"',
+          'echo "MKT5=$(getprop ro.config.marketing_name)"',
+          'echo "REL=$(getprop ro.build.version.release)"'
+        ].join("; ");
+        const propRes = await liveWebAdb.subprocess.noneProtocol.spawnWaitText(propScript).catch(() => ({ stdout: "" }));
+        const kv = {};
+        for (const ln of String(propRes.stdout || "").split(/\r?\n/)) {
+          const eq = ln.indexOf("=");
+          if (eq > 0) {
+            const k = ln.slice(0, eq).trim();
+            const v = ln.slice(eq + 1).trim();
+            if (v && v !== "null" && v !== "unknown") kv[k] = v;
+          }
+        }
+        const rawM = (kv.MODEL || "").replace(/_/g, " ").trim();
+        const mkt = kv.MKT || kv.MKT2 || kv.MKT3 || kv.MKT4 || kv.MKT5 || "";
+        const baseModel = mkt && rawM && !mkt.toLowerCase().includes(rawM.toLowerCase()) ? `${mkt} (${rawM})` : (mkt || rawM || "Android");
+        const displayModel = formatRealModelName(baseModel, kv.BRAND || kv.MANUF || "");
+        const ver = kv.REL || "";
         state.liveDeviceMeta = {
           serial: device.serial,
+          rawModel: rawM,
           model: displayModel,
           os: ver ? `Android ${ver}` : "Android",
           userPkg: 0, sysPkg: 0, totalPkg: 0, market: "Google Play Store"
@@ -1163,7 +1286,7 @@ export function initFixitShieledEngine(): () => void {
         await webAdbExec(`appops set ${pkg} SYSTEM_ALERT_WINDOW deny`).catch(() => {});
         if (hasDeviceAdmin) {
           const adminDump = await webAdbExec("dumpsys device_policy").catch(() => "");
-          const regex = new RegExp(`(${pkg.replace(/\./g, "\\.")}\/[^\s}]+)`, "g");
+          const regex = new RegExp(`(${pkg.replace(/\./g, "\\.")}\\/[^\\s}]+)`, "g");
           for (const comp of (adminDump.match(regex) || [])) {
             await webAdbExec(`dpm remove-active-admin ${comp}`).catch(() => {});
           }
@@ -1803,7 +1926,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shieled Pro V1.9 เริ่มทำงานแล้ว (Fast USB Instant Connect + ตัวติดตั้ง PC เสถียรไม่เด้งออก)");
+    addLog("Fixit Shield Pro V2.2 เริ่มทำงานแล้ว (สแกนไวรัสเครื่องรายเดือน / ไม่เปิด Debug + Wi-Fi ADB + จับชื่อรุ่น USB ตรงรุ่น)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -1985,7 +2108,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shieled-Pro-V1.9-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V2.2-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2142,15 +2265,15 @@ export function initFixitShieledEngine(): () => void {
     async function triggerProgramDownload() {
       const db = await getAdminDbAsync();
       let url = (db.downloadUrl || "").trim();
-      const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("Fixit-Shieled-Pro-V1.7-PC-Installer-Pack.zip") || url.includes("Fixit-Shieled-Pro-V1.8-PC-Installer-Pack.zip");
+      const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shieled-Pro-V1.9-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V2.2-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shieled-Pro-V1.9-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.2-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -2160,10 +2283,10 @@ export function initFixitShieledEngine(): () => void {
         document.body.removeChild(a);
       } catch (_) {}
       if (isPlaceholder || url.endsWith("PC-Installer-Pack.zip")) {
-        showToast("กำลังดาวน์โหลดชุดสร้าง install.exe (.zip) — แตกไฟล์บน Windows แล้วดับเบิลคลิก INSTALL_FixitShieledPro.bat เพื่อสร้างและติดตั้ง install.exe ทันที ✓", "success");
+        showToast("กำลังดาวน์โหลดชุดสร้าง install.exe (.zip) — แตกไฟล์บน Windows แล้วดับเบิลคลิก INSTALL_FixitShieledPro.bat เพื่อสร้างและติดตั้ง Fixit Shield Pro ทันที ✓", "success");
       } else {
         try { await navigator.clipboard.writeText(url); } catch (_) {}
-        showToast("เปิดลิงก์ดาวน์โหลด Fixit Shieled Pro แล้ว ✓", "success");
+        showToast("เปิดลิงก์ดาวน์โหลด Fixit Shield Pro แล้ว ✓", "success");
       }
     }
 
@@ -2470,7 +2593,7 @@ export function initFixitShieledEngine(): () => void {
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "fixit-shieled-pro-users.csv";
+      a.download = "fixit-shield-pro-users.csv";
       a.click();
       showToast("ส่งออกรายชื่อผู้ใช้งานทั้งหมดเป็นไฟล์ CSV แล้ว ✓", "success");
     });
@@ -2916,8 +3039,9 @@ export function initFixitShieledEngine(): () => void {
       if (!info) return;
       const card = document.getElementById("noDebugModelCard");
       if (!card) return;
+      const cleanModelDisplay = formatRealModelName(info.model || info.rawName || "Unknown Model", info.brand || "");
       document.getElementById("noDbgBrand").textContent = info.brand || "Android";
-      document.getElementById("noDbgModel").textContent = info.model || info.rawName || "Unknown Model";
+      document.getElementById("noDbgModel").textContent = cleanModelDisplay;
       document.getElementById("noDbgVidPid").textContent = `${info.vid || "-"} • ${info.pid || "-"}`;
       document.getElementById("noDbgSerial").textContent = info.serial || "-";
       document.getElementById("noDbgModeBadge").textContent = info.mode || "USB MTP (ยังไม่เปิด USB Debugging)";
@@ -2928,12 +3052,12 @@ export function initFixitShieledEngine(): () => void {
       if (!state.usbDebugAuthorized) {
         const dd = document.getElementById("deviceDropdown");
         if (dd) {
-          dd.innerHTML = `<option value="" class="bg-[#0B1222]">📱 ตรวจพบ: ${info.brand} ${info.model} (ยังไม่เปิด USB Debugging)</option>`;
+          dd.innerHTML = `<option value="" class="bg-[#0B1222]">📱 ตรวจพบ: ${escapeAttr(cleanModelDisplay)} (ยังไม่เปิด USB Debugging)</option>`;
         }
         const badge = document.getElementById("usbDebugBadge");
         if (badge) badge.textContent = "NO DEBUG • MODEL OK";
       }
-      addLog(`[NO-DEBUG] ตรวจพบรุ่นมือถือผ่าน USB/MTP: ${info.brand} ${info.model} (${info.vid}/${info.pid}, S/N: ${info.serial})`);
+      addLog(`[NO-DEBUG] ตรวจพบรุ่นมือถือผ่าน USB/MTP: ${cleanModelDisplay} (${info.vid}/${info.pid}, S/N: ${info.serial})`);
     }
 
     document.getElementById("closeNoDbgCardBtn")?.addEventListener("click", () => {
@@ -3072,7 +3196,7 @@ export function initFixitShieledEngine(): () => void {
           ? "px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold"
           : "px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-bold";
       }
-      if (title) title.textContent = `${info.brand ? info.brand + " • " : ""}${info.model || "Android Device"}`;
+      if (title) title.textContent = formatRealModelName(info.model || "Android Device", info.brand || "");
       if (sub) {
         sub.textContent = isDbg
           ? `Serial: ${info.serial || "-"} • ${info.os || "Android"} — พร้อมทำงานทันที เลือกคำสั่งด้านล่างได้เลย`
@@ -3160,6 +3284,16 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("usbChoicePartsBtn")?.addEventListener("click", () => {
       closeUsbActionChooser();
       lookupConnectedDeviceInParts();
+    });
+
+    document.getElementById("usbChoiceMonthlyDebugBtn")?.addEventListener("click", () => {
+      closeUsbActionChooser();
+      switchMainTab("monthlydebug");
+      showToast("เปิดเมนูตรวจสอบ & เปิด USB Debug เครื่องรายเดือนแล้ว", "info");
+    });
+
+    document.getElementById("openMonthlyDebugBtn")?.addEventListener("click", () => {
+      switchMainTab("monthlydebug");
     });
 
     // ==================== ฐานข้อมูลอะไหล่เทียบสำหรับร้านซ่อม (หน้าจอ / แบตเตอรี่ / โมเดลใช้ร่วมกัน) ====================
@@ -3365,7 +3499,7 @@ export function initFixitShieledEngine(): () => void {
       const input = document.getElementById("partsSearchInput");
       if (input && rawModel) {
         // ดึงรหัสสั้นๆ เช่น SM-A546, 23129RN51X, V2310, CPH2591 หรือ Redmi A3
-        const codeMatch = rawModel.match(/(SM-[A-Z0-9]+|23\d+[A-Z0-9]+|CPH\d+|V\d{4}|RMX\d+|M\d+[A-Z0-9]+|Redmi\s+[A-Z0-9]+|A\d+[a-z]?)/i);
+        const codeMatch = rawModel.match(/(SM-[A-Z0-9]+|2[2-5]\d+[A-Z0-9]+|CPH\d+|V\d{4}|RMX\d+|X6\d+[A-Z]?|WAD-LX2|CLK-LX2|LLY-LX2|ALI-NX1|REA-NX9|ELI-NX9|M\d+[A-Z0-9]+|Redmi\s+[A-Za-z0-9]+|Galaxy\s+[A-Za-z0-9]+|A\d+[a-z]?)/i);
         input.value = codeMatch ? codeMatch[0] : rawModel;
       }
       partsBrandFilter = "ALL";
@@ -3529,7 +3663,7 @@ export function initFixitShieledEngine(): () => void {
       const symptom = document.getElementById("ticketSymptom").value.trim() || "ตรวจเช็ค/ซ่อมแซมและล้างไวรัสโฆษณา";
       const price = document.getElementById("ticketPrice").value.trim();
       const passed = QC_ITEMS.filter((_, i) => qcState.has(i)).map(x => "✅ " + x).join("\n");
-      const summary = `📋 สรุปงานซ่อม Fixit Shieled Pro\nลูกค้า: ${cust}\nรุ่น: ${model}\nรายการซ่อม: ${symptom}${price ? "\nค่าบริการ: " + price + " บาท" : ""}\nตรวจเช็ค QC ผ่าน (${qcState.size}/10):\n${passed || "-"}`;
+      const summary = `📋 สรุปงานซ่อม Fixit Shield Pro\nลูกค้า: ${cust}\nรุ่น: ${model}\nรายการซ่อม: ${symptom}${price ? "\nค่าบริการ: " + price + " บาท" : ""}\nตรวจเช็ค QC ผ่าน (${qcState.size}/10):\n${passed || "-"}`;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(summary).then(() => showToast("คัดลอกใบสรุปงานซ่อมส่ง LINE เรียบร้อยแล้ว ✓", "success")).catch(() => {
           const ta = document.createElement("textarea"); ta.value = summary; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
@@ -3905,7 +4039,612 @@ export function initFixitShieledEngine(): () => void {
         showToast("ล้างแจ้งเตือนโฆษณาผ่านเบราว์เซอร์ (Push Adware) สำเร็จ ✓ (โหมดทดสอบ)", "success");
       }
     });
-  
+
+    // ==================== V2.2 NO-DEBUG & MONTHLY-PLAN VIRUS CLEANER ====================
+    const MONTHLY_DEBUG_GUIDES = {
+      samsung: {
+        title: "Samsung (เครื่องรายเดือน / Samsung Finance+ / Knox Guard)",
+        steps: [
+          "1. ตรวจสอบว่าเครื่องปลดล็อกสัญญา/ชำระค่างวดเป็นปกติแล้ว (หากขึ้น 'Samsung Finance+' หรือ Knox Guard LOCKED ระบบจะปิดทางเลือกผู้พัฒนาไว้จนกว่าผู้ให้บริการจะปลดให้)",
+          "2. ปิด Auto Blocker ก่อน (One UI 6 ขึ้นไป): การตั้งค่า → ความปลอดภัยและความเป็นส่วนตัว → ตัวบล็อกอัตโนมัติ (Auto Blocker) → ปิดชั่วคราว",
+          "3. ไปที่ การตั้งค่า → เกี่ยวกับโทรศัพท์ → ข้อมูลซอฟต์แวร์ → แตะ 'หมายเลขรุ่น (Build number)' ติดต่อกัน 7 ครั้ง",
+          "4. กลับไปที่ การตั้งค่า → ทางเลือกผู้พัฒนา → เปิด 'การแก้ไขข้อบกพร่อง USB (USB Debugging)'",
+          "5. เสียบสาย USB แท้ → ปรับโหมดเป็น 'ถ่ายโอนไฟล์ (MTP)' แล้วกด 'อนุญาตเสมอจากคอมพิวเตอร์เครื่องนี้' บนจอมือถือ"
+        ],
+        note: "หากปุ่ม USB Debugging เป็นสีเทาหรือขึ้น 'ถูกจำกัดโดยนโยบายผู้ดูแลระบบ' แปลว่า Knox Guard / MDM ของค่ายยังเปิดใช้งานอยู่ — ให้เจ้าของเครื่องติดต่อศูนย์บริการหรือแอปไฟแนนซ์เพื่อปลดสถานะก่อน"
+      },
+      oppo: {
+        title: "OPPO / realme (เครื่องรายเดือน / Phone Lock / Enterprise)",
+        steps: [
+          "1. ตรวจสอบสถานะการชำระค่างวด/การปลดล็อกเครื่องผ่านร้านหรือค่ายมือถือก่อนเริ่ม",
+          "2. ไปที่ การตั้งค่า → เกี่ยวกับอุปกรณ์ → เวอร์ชัน → แตะ 'หมายเลขบิลด์ (Build number)' 7 ครั้ง แล้วใส่รหัสหน้าจอ",
+          "3. ไปที่ การตั้งค่าระบบ / การตั้งค่าเพิ่มเติม → ตัวเลือกสำหรับนักพัฒนา",
+          "4. เปิด 'การแก้ไขข้อบกพร่อง USB' และเลื่อนลงด้านล่างเปิด 'ปิดการตรวจสอบสิทธิ์ (Disable permission monitoring)'",
+          "5. เมื่อเสียบสาย USB ให้เลือกโหมด 'ถ่ายโอนไฟล์ / Android Auto' แล้วกดยืนยันอนุญาต ADB บนหน้าจอ"
+        ],
+        note: "ColorOS / realme UI เครื่องติดสัญญาบางรุ่นจะปิดเมนูตัวเลือกนักพัฒนาจนกว่าผู้ขายจะปลดล็อก Device Owner / Customize Core"
+      },
+      vivo: {
+        title: "vivo / iQOO (เครื่องรายเดือน / vivo Finance / V-Trust)",
+        steps: [
+          "1. ตรวจสอบให้แน่ใจว่าเครื่องไม่ติดสถานะค้างชำระหรือ V-Trust / Finance Lock",
+          "2. ไปที่ การตั้งค่า → เกี่ยวกับโทรศัพท์ → ข้อมูลซอฟต์แวร์ → แตะ 'หมายเลขบิลด์' 7 ครั้ง",
+          "3. ไปที่ การตั้งค่า → ระบบ → ตัวเลือกสำหรับนักพัฒนาซอฟต์แวร์",
+          "4. เปิด 'การแก้ไขข้อบกพร่อง USB' และเปิด 'การแก้ไขข้อบกพร่อง USB (การตั้งค่าความปลอดภัย)' หากมี",
+          "5. เสียบสาย USB → เลือก 'ถ่ายโอนไฟล์' และกด 'อนุญาต' หน้าต่าง RSA บนหน้าจอมือถือ"
+        ],
+        note: "เครื่อง vivo บางรุ่นจะซ่อนเมนูเมื่อมี vivo Finance Policy ทำงานอยู่ หากแตะ 7 ครั้งแล้วไม่เปิดให้เจ้าของเครื่องติดต่อศูนย์/ผู้ขายเพื่อตรวจสอบสัญญา"
+      },
+      xiaomi: {
+        title: "Xiaomi / Redmi / POCO (MIUI / HyperOS เครื่องรายเดือน)",
+        steps: [
+          "1. ตรวจสอบว่าเครื่องปลดล็อกนโยบายร้าน/ไฟแนนซ์และเชื่อมต่ออินเทอร์เน็ตได้ปกติ",
+          "2. ไปที่ การตั้งค่า → เกี่ยวกับโทรศัพท์ → แตะ 'เวอร์ชัน MIUI / HyperOS' ติดต่อกัน 7 ครั้ง",
+          "3. ไปที่ การตั้งค่า → การตั้งค่าเพิ่มเติม → ตัวเลือกนักพัฒนา",
+          "4. เปิด 'การแก้ไขข้อบกพร่อง USB' + 'ติดตั้งผ่าน USB' + 'การแก้ไขข้อบกพร่อง USB (การตั้งค่าความปลอดภัย)'",
+          "5. เสียบสาย USB → เลือก 'ถ่ายโอนไฟล์ (MTP)' และติ๊ก 'อนุญาตเสมอ' เมื่อขึ้นหน้าต่าง RSA"
+        ],
+        note: "การเปิด 'ติดตั้งผ่าน USB' และ 'Security Settings' บน MIUI/HyperOS อาจต้องใส่ซิมและล็อกอิน Mi Account ในตัวเครื่อง"
+      },
+      honor: {
+        title: "HONOR / Huawei (เครื่องรายเดือน / MDM)",
+        steps: [
+          "1. ตรวจสอบสถานะปลดล็อกเครื่องรายเดือนกับค่ายมือถือ/ผู้ขายก่อน",
+          "2. ไปที่ การตั้งค่า → เกี่ยวกับโทรศัพท์ → แตะ 'หมายเลขบิลด์' 7 ครั้ง",
+          "3. ไปที่ การตั้งค่า → ระบบและการอัปเดต → ตัวเลือกสำหรับนักพัฒนา",
+          "4. เปิด 'การแก้ไขข้อบกพร่อง USB' และเปิด 'อนุญาตการแก้ไขข้อบกพร่อง ADB ในโหมดชาร์จอย่างเดียว' หากจำเป็น",
+          "5. เสียบสาย USB → เลือก 'ถ่ายโอนไฟล์' และกดตกลงอนุญาตคอมพิวเตอร์"
+        ],
+        note: "หากไม่สามารถกดเปิด USB Debugging ได้เพราะถูกจำกัดจากนโยบายองค์กร/ผู้ให้บริการ ให้เจ้าของเครื่องตรวจสอบสิทธิ์การปลดล็อกก่อน"
+      },
+      infinix: {
+        title: "Infinix / Tecno / itel (XOS / HiOS / Transsion)",
+        steps: [
+          "1. ตรวจสอบว่าเครื่องปลดสถานะ PayJoy / Finance Lock และสามารถเข้าหน้าตั้งค่าได้ปกติ",
+          "2. ไปที่ การตั้งค่า → โทรศัพท์ของฉัน → แตะ 'หมายเลขบิลด์' 7 ครั้ง",
+          "3. ไปที่ การตั้งค่า → ระบบ → ตัวเลือกสำหรับนักพัฒนา",
+          "4. เปิด 'การแก้ไขข้อบกพร่อง USB'",
+          "5. เสียบสาย USB → เลือก 'ถ่ายโอนไฟล์ (MTP)' แล้วกดอนุญาตการเชื่อมต่อบนหน้าจอ"
+        ],
+        note: "เครื่องผ่อนชำระที่ใช้ PayJoy หรือ Trustonic จะจำกัดสิทธิ์ Developer Options ไว้จนกว่าสัญญาจะปลดล็อกครบถ้วน"
+      }
+    };
+
+    let activeMonthlyDebugBrand = "samsung";
+
+    function copyTextSafe(text, okMsg) {
+      const fallback = () => {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(okMsg, "success");
+        } catch (_) {
+          showToast("ไม่สามารถคัดลอกได้ กรุณาเลือกข้อความแล้วคัดลอกด้วยตนเอง", "error");
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg, "success")).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function renderMonthlyDebugGuide(brandKey) {
+      activeMonthlyDebugBrand = MONTHLY_DEBUG_GUIDES[brandKey] ? brandKey : "samsung";
+      document.querySelectorAll(".mdbg-brand-btn").forEach((b) => {
+        const isActive = b.dataset.mdbgbrand === activeMonthlyDebugBrand;
+        b.className = isActive
+          ? "mdbg-brand-btn btn-primary-blue px-3 py-1.5 rounded-xl font-bold"
+          : "mdbg-brand-btn px-3 py-1.5 rounded-xl bg-[#080E1C] border border-[#24375C] text-slate-300 font-semibold";
+      });
+      const g = MONTHLY_DEBUG_GUIDES[activeMonthlyDebugBrand];
+      const box = document.getElementById("mdbgGuideContent");
+      if (!box) return;
+      box.innerHTML =
+        `<div class="font-bold text-sky-300 text-xs">${escapeAttr(g.title)}</div>` +
+        `<div class="space-y-1.5 pt-1">${g.steps.map((s) => `<div class="text-slate-200">${escapeAttr(s)}</div>`).join("")}</div>` +
+        `<div class="mt-2 rounded-lg bg-amber-500/10 border border-amber-500/35 px-2.5 py-2 text-[11px] text-amber-200">⚠ ${escapeAttr(g.note)}</div>`;
+    }
+
+    function syncMonthlyDebugBrandFromDevice() {
+      const hint = String(
+        (state.liveDeviceMeta && (state.liveDeviceMeta.brand || state.liveDeviceMeta.model)) ||
+        (lastUsbChooserInfo && (lastUsbChooserInfo.brand || lastUsbChooserInfo.model)) ||
+        state.connectedDeviceLabel ||
+        ""
+      ).toLowerCase();
+      if (/oppo|realme|oneplus|cph|rmx/.test(hint)) renderMonthlyDebugGuide("oppo");
+      else if (/vivo|iqoo/.test(hint)) renderMonthlyDebugGuide("vivo");
+      else if (/xiaomi|redmi|poco|miui|hyperos/.test(hint)) renderMonthlyDebugGuide("xiaomi");
+      else if (/honor|huawei/.test(hint)) renderMonthlyDebugGuide("honor");
+      else if (/infinix|tecno|itel|transsion/.test(hint)) renderMonthlyDebugGuide("infinix");
+      else renderMonthlyDebugGuide(activeMonthlyDebugBrand || "samsung");
+    }
+
+    function setMdbgBadge(text, tone) {
+      const badge = document.getElementById("mdbgOverallBadge");
+      if (!badge) return;
+      badge.textContent = text;
+      const cls = {
+        ok: "px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[11px] font-bold",
+        warn: "px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-bold",
+        danger: "px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-300 text-[11px] font-bold",
+        idle: "px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300 text-[11px] font-bold"
+      };
+      badge.className = cls[tone] || cls.idle;
+    }
+
+    async function runMonthlyDebugStatusCheck(silent = false) {
+      const serial = getActiveSerialOnly();
+      const modelEl = document.getElementById("mdbgModelState");
+      const carrierEl = document.getElementById("mdbgCarrierState");
+      const devEl = document.getElementById("mdbgDevState");
+      const usbEl = document.getElementById("mdbgUsbState");
+      const wifiEl = document.getElementById("mdbgWifiAdbState");
+      const lockEl = document.getElementById("mdbgLockState");
+      const kgEl = document.getElementById("mdbgKgState");
+      const detailEl = document.getElementById("mdbgDetailBox");
+
+      if (state.connectionSource === "ELECTRON" && hasElectron && window.electronAPI.inspectMonthlyDebugStatus && serial && state.usbDebugAuthorized) {
+        if (!silent) showToast("กำลังตรวจสอบสถานะ USB Debugging & ล็อกรายเดือน...", "info");
+        try {
+          const r = await window.electronAPI.inspectMonthlyDebugStatus(serial);
+          const niceModel = (state.liveDeviceMeta && state.liveDeviceMeta.model) || formatRealModelName(r.brand, r.model) || serial;
+          if (modelEl) modelEl.textContent = `${niceModel}${r.androidRelease ? " • Android " + r.androidRelease : ""}`;
+          if (carrierEl) carrierEl.textContent = `CSC / Carrier: ${r.carrier || "-"}${r.securityPatch ? " • Patch " + r.securityPatch : ""}`;
+          if (devEl) {
+            devEl.textContent = r.devEnabled ? "เปิดใช้งานแล้ว ✓" : "ยังไม่เปิด";
+            devEl.className = r.devEnabled ? "text-emerald-400 text-xs block" : "text-amber-300 text-xs block";
+          }
+          if (usbEl) {
+            usbEl.textContent = r.adbEnabled ? "เปิดใช้งาน & อนุญาตแล้ว ✓" : "ปิดอยู่";
+            usbEl.className = r.adbEnabled ? "text-emerald-400 text-xs block" : "text-amber-300 text-xs block";
+          }
+          if (wifiEl) wifiEl.textContent = `Wireless Debugging: ${r.wifiAdbEnabled ? "เปิดอยู่ ✓" : "ปิดอยู่"}`;
+          if (lockEl) {
+            lockEl.textContent = r.restricted ? "พบข้อจำกัด MDM / ล็อก" : (r.detectedAgents && r.detectedAgents.length > 0 ? "พบแพ็กเกจระบบค่าย" : "ไม่พบการล็อก ✓");
+            lockEl.className = r.restricted ? "text-rose-400 text-xs block" : (r.detectedAgents && r.detectedAgents.length > 0 ? "text-amber-300 text-xs block" : "text-emerald-400 text-xs block");
+          }
+          if (kgEl) kgEl.textContent = `KG / Knox: ${r.kgState || "-"} / ${r.knoxState || "-"}`;
+          if (detailEl) {
+            const agentsHtml = r.detectedAgents && r.detectedAgents.length > 0
+              ? `<div class="pt-1 text-amber-300">แพ็กเกจที่ตรวจพบ: ${escapeAttr(r.detectedAgents.join(", "))}</div>`
+              : "";
+            detailEl.innerHTML = `<div class="font-bold text-white">${escapeAttr(r.lockSummary || "ตรวจสอบสำเร็จ")}</div>${agentsHtml}<div class="pt-1 text-slate-400 text-[11px]">${r.restricted ? "แนะนำให้เจ้าของเครื่องตรวจสอบสัญญา/ปลดล็อกผ่านศูนย์บริการหรือผู้ขายก่อนจึงจะสามารถเปิด/ใช้งาน USB Debugging เต็มรูปแบบได้" : "เครื่องพร้อมใช้งาน ADB / สแกนไวรัส และสามารถเปิด-ปิดตัวเลือกนักพัฒนาได้ตามปกติ"}</div>`;
+          }
+          setMdbgBadge(r.restricted ? "พบการจำกัดสิทธิ์ / MDM" : "พร้อมใช้งาน ADB ✓", r.restricted ? "danger" : "ok");
+          syncMonthlyDebugBrandFromDevice();
+          addLog(`[MONTHLY DEBUG] ตรวจสถานะ ${niceModel}: dev=${r.devEnabled}, adb=${r.adbEnabled}, restricted=${r.restricted}, kg=${r.kgState}`);
+          if (!silent) showToast(r.lockSummary || "ตรวจสอบสถานะเสร็จสิ้น", r.restricted ? "error" : "success");
+          return;
+        } catch (err) {
+          if (!silent) showToast("ตรวจสถานะไม่สำเร็จ: " + err.message, "error");
+        }
+      }
+
+      if (state.connectionSource === "WEBADB" && liveWebAdb && state.usbDebugAuthorized) {
+        try {
+          const [devR, adbR, kgR, cscR] = await Promise.all([
+            webAdbExec("settings get global development_settings_enabled").catch(() => ""),
+            webAdbExec("settings get global adb_enabled").catch(() => ""),
+            webAdbExec("getprop ro.boot.kg.state").catch(() => ""),
+            webAdbExec("getprop ro.csc.sales_code").catch(() => "")
+          ]);
+          const devOn = String(devR).trim() === "1";
+          const adbOn = String(adbR).trim() === "1";
+          const kg = String(kgR).trim().toUpperCase() || "-";
+          const kgLocked = ["LOCKED", "PRENORMAL", "ACTIVE", "CHECKING"].includes(kg);
+          if (modelEl) modelEl.textContent = (state.liveDeviceMeta && state.liveDeviceMeta.model) || "อุปกรณ์ WebUSB";
+          if (carrierEl) carrierEl.textContent = `CSC / Carrier: ${String(cscR).trim() || "-"}`;
+          if (devEl) devEl.textContent = devOn ? "เปิดใช้งานแล้ว ✓" : "ยังไม่เปิด";
+          if (usbEl) usbEl.textContent = adbOn ? "เปิดใช้งาน & อนุญาตแล้ว ✓" : "ยังไม่ยืนยัน";
+          if (wifiEl) wifiEl.textContent = "Wireless Debugging: ดูได้บนหน้าจอมือถือ";
+          if (lockEl) {
+            lockEl.textContent = kgLocked ? `Knox Guard: ${kg}` : "ไม่พบ KG Lock";
+            lockEl.className = kgLocked ? "text-rose-400 text-xs block" : "text-emerald-400 text-xs block";
+          }
+          if (kgEl) kgEl.textContent = `KG State: ${kg}`;
+          if (detailEl) detailEl.textContent = kgLocked ? `พบ Samsung Knox Guard สถานะ ${kg} — กรุณาปลดสถานะกับผู้ให้บริการก่อน` : "เชื่อมต่อ WebADB สำเร็จ พร้อมใช้งานคำสั่งทางลัดเปิดหน้าตั้งค่าบนมือถือ";
+          setMdbgBadge(kgLocked ? "พบ KG Lock" : "เชื่อมต่อ WebADB ✓", kgLocked ? "danger" : "ok");
+          if (!silent) showToast("ตรวจสอบสถานะผ่าน WebUSB เรียบร้อยแล้ว ✓", "success");
+          return;
+        } catch (_) {}
+      }
+
+      // No ADB authorized yet -> check No-Debug MTP/USB info
+      let info = lastUsbChooserInfo;
+      if (!info && hasElectron && window.electronAPI.detectUsbNoDebug && !silent) {
+        try {
+          const list = await window.electronAPI.detectUsbNoDebug();
+          if (list && list.length > 0) info = list[0];
+        } catch (_) {}
+      }
+
+      if (info && info.model) {
+        if (modelEl) modelEl.textContent = info.model;
+        if (carrierEl) carrierEl.textContent = `โหมด USB: ${info.mode || "MTP / No-Debug"}`;
+        if (devEl) devEl.textContent = "ยังไม่เปิด / รออนุญาต";
+        if (usbEl) usbEl.textContent = "ยังไม่เปิด USB Debugging";
+        if (wifiEl) wifiEl.textContent = "Wireless Debugging: ใช้ได้บน Android 11+";
+        if (lockEl) lockEl.textContent = "ต้องเปิด Debug ก่อนเช็ก MDM";
+        if (kgEl) kgEl.textContent = "KG / Knox: รอสิทธิ์ ADB";
+        if (detailEl) {
+          detailEl.innerHTML = `ตรวจพบเครื่อง <strong>${escapeAttr(info.model)}</strong> ผ่าน USB แล้ว แต่ยังไม่ได้เปิด/อนุญาต USB Debugging — กรุณาทำตามคู่มือยี่ห้อด้านล่าง (หากปุ่มเป็นสีเทา แปลว่ายังติดนโยบายเครื่องรายเดือน/MDM ของผู้ให้บริการ)`;
+        }
+        setMdbgBadge("พบเครื่อง (ยังไม่เปิด Debug)", "warn");
+        syncMonthlyDebugBrandFromDevice();
+        if (!silent) showToast(`พบเครื่อง ${info.model} — แสดงคู่มือเปิด Debug ด้านล่างแล้ว`, "info");
+      } else {
+        if (modelEl) modelEl.textContent = "รอเชื่อมต่อ USB";
+        if (carrierEl) carrierEl.textContent = "CSC / Carrier: -";
+        if (devEl) devEl.textContent = "ยังไม่ทราบสถานะ";
+        if (usbEl) usbEl.textContent = "รอตรวจสอบ";
+        if (wifiEl) wifiEl.textContent = "Wireless Debugging: -";
+        if (lockEl) lockEl.textContent = "รอตรวจสอบ";
+        if (kgEl) kgEl.textContent = "KG / Knox: -";
+        if (detailEl) {
+          detailEl.innerHTML = `ยังไม่ได้เสียบสาย USB — เสียบมือถือแล้วกด <strong>&ldquo;🔍 ตรวจสถานะ Debug &amp; ล็อกรายเดือน&rdquo;</strong> หรือเลือกยี่ห้อด้านล่างเพื่อดูขั้นตอนเปิด USB Debugging เครื่องรายเดือนได้เลยครับ`;
+        }
+        setMdbgBadge("รอตรวจสอบเครื่อง", "idle");
+        if (!silent) showToast("กรุณาเสียบสาย USB กับมือถือก่อนตรวจสอบสถานะ", "info");
+      }
+    }
+
+    async function openMonthlyDebugSetting(action, label) {
+      const serial = getActiveSerialOnly();
+      if (state.connectionSource === "ELECTRON" && hasElectron && window.electronAPI.openPhoneSetting && serial && state.usbDebugAuthorized) {
+        try {
+          await window.electronAPI.openPhoneSetting({ serial, action });
+          addLog(`[MONTHLY DEBUG] เปิดหน้า ${label} (${action}) บนมือถือสำเร็จ`);
+          showToast(`เปิดหน้า ${label} บนหน้าจอมือถือแล้ว ✓`, "success");
+          return;
+        } catch (err) {
+          showToast(`เปิดหน้า ${label} ไม่สำเร็จ: ${err.message}`, "error");
+          return;
+        }
+      }
+      if (state.connectionSource === "WEBADB" && liveWebAdb && state.usbDebugAuthorized) {
+        await webAdbExec(`am start -a ${action}`).catch(() => {});
+        showToast(`ส่งคำสั่งเปิดหน้า ${label} ผ่าน WebUSB แล้ว ✓`, "success");
+        return;
+      }
+      showToast(`ยังไม่พบสิทธิ์ ADB — กรุณาเปิดหน้า ${label} บนมือถือตามคู่มือด้านล่างก่อนครับ`, "info");
+    }
+
+    function updatePairCmdPreview() {
+      const ip = (document.getElementById("mdbgPairIpInput")?.value || "192.168.1.50:37421").trim() || "192.168.1.50:37421";
+      const code = (document.getElementById("mdbgPairCodeInput")?.value || "123456").trim() || "123456";
+      const out = document.getElementById("mdbgPairCmdOut");
+      if (out) out.textContent = `adb pair ${ip} ${code}`;
+    }
+
+    document.getElementById("mdbgBrandTabs")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".mdbg-brand-btn");
+      if (btn && btn.dataset.mdbgbrand) renderMonthlyDebugGuide(btn.dataset.mdbgbrand);
+    });
+    document.getElementById("mdbgCheckStatusBtn")?.addEventListener("click", () => runMonthlyDebugStatusCheck(false));
+    document.getElementById("mdbgRefreshAdbBtn")?.addEventListener("click", () => runMonthlyDebugStatusCheck(false));
+    document.getElementById("mdbgOpenDevBtn")?.addEventListener("click", () => openMonthlyDebugSetting("android.settings.APPLICATION_DEVELOPMENT_SETTINGS", "ตัวเลือกนักพัฒนา"));
+    document.getElementById("mdbgOpenAboutBtn")?.addEventListener("click", () => openMonthlyDebugSetting("android.settings.DEVICE_INFO_SETTINGS", "เกี่ยวกับโทรศัพท์"));
+    document.getElementById("mdbgOpenSecurityBtn")?.addEventListener("click", () => openMonthlyDebugSetting("android.settings.SECURITY_SETTINGS", "ความปลอดภัย / Device Admin"));
+    document.getElementById("mdbgOpenWirelessBtn")?.addEventListener("click", () => openMonthlyDebugSetting("android.settings.WIFI_SETTINGS", "Wi-Fi / Wireless Debugging"));
+    document.getElementById("mdbgCopyGuideBtn")?.addEventListener("click", () => {
+      const g = MONTHLY_DEBUG_GUIDES[activeMonthlyDebugBrand];
+      const txt = `🔓 วิธีเปิด USB Debugging (${g.title})\n${g.steps.join("\n")}\n\nหมายเหตุ: ${g.note}`;
+      copyTextSafe(txt, "คัดลอกคู่มือเปิด Debug ส่งให้ลูกค้าทาง LINE แล้ว ✓");
+    });
+    document.getElementById("mdbgCopyCmdBtn")?.addEventListener("click", () => {
+      copyTextSafe(
+        "adb shell getprop ro.boot.kg.state && adb shell settings get global adb_enabled && adb shell dumpsys device_policy | findstr /I \"Owner no_debugging_features\"",
+        "คัดลอกคำสั่งตรวจสอบ ADB / Knox / MDM แล้ว ✓"
+      );
+    });
+    document.getElementById("mdbgPairIpInput")?.addEventListener("input", updatePairCmdPreview);
+    document.getElementById("mdbgPairCodeInput")?.addEventListener("input", updatePairCmdPreview);
+    document.getElementById("mdbgCopyPairCmdBtn")?.addEventListener("click", () => {
+      updatePairCmdPreview();
+      const cmd = document.getElementById("mdbgPairCmdOut")?.textContent || "adb pair 192.168.1.50:37421 123456";
+      copyTextSafe(cmd, "คัดลอกคำสั่ง adb pair แล้ว ✓");
+    });
+
+    renderMonthlyDebugGuide("samsung");
+    updatePairCmdPreview();
+
+    // ---- Method 1: Real USB MTP Malware APK Scanner & Cleaner (No USB Debugging needed) ----
+    let mtpFoundThreats = [];
+    const mtpSelectedIds = new Set();
+
+    function formatFileSizeShort(bytes) {
+      const b = Number(bytes) || 0;
+      if (b <= 0) return "-";
+      if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+      if (b >= 1024) return `${Math.round(b / 1024)} KB`;
+      return `${b} B`;
+    }
+
+    function updateMtpSelectionButtons() {
+      const selCountEl = document.getElementById("mtpSelectedCount");
+      const delBtn = document.getElementById("mtpDeleteSelectedBtn");
+      const highBtn = document.getElementById("mtpSelectHighBtn");
+      const cnt = mtpSelectedIds.size;
+      if (selCountEl) selCountEl.textContent = String(cnt);
+      if (delBtn) delBtn.disabled = cnt === 0;
+      if (highBtn) highBtn.disabled = mtpFoundThreats.length === 0;
+    }
+
+    function renderMtpThreats() {
+      const box = document.getElementById("mtpThreatsList");
+      if (!box) return;
+      if (!mtpFoundThreats || mtpFoundThreats.length === 0) {
+        box.innerHTML = "";
+        updateMtpSelectionButtons();
+        return;
+      }
+      box.innerHTML = mtpFoundThreats.map((item) => {
+        const checked = mtpSelectedIds.has(item.id) ? "checked" : "";
+        const badgeCls = item.risk === "HIGH"
+          ? "bg-rose-500/20 border-rose-400/50 text-rose-300"
+          : "bg-amber-500/20 border-amber-400/50 text-amber-300";
+        return `
+          <label class="flex items-start gap-3 p-3 rounded-xl bg-[#080E1C] border border-[#223557] hover:border-rose-400/60 cursor-pointer transition">
+            <input type="checkbox" class="mtp-file-check mt-1 accent-rose-500" data-mtpid="${escapeAttr(item.id)}" ${checked} />
+            <div class="min-w-0 flex-1 space-y-0.5 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded border text-[10px] font-extrabold ${badgeCls}">${item.risk === "HIGH" ? "เสี่ยงสูง" : "เฝ้าระวัง"} ${item.riskPercent}%</span>
+                <strong class="text-white break-all">${escapeAttr(item.name)}</strong>
+                <span class="text-[10px] text-slate-400 font-mono-code">${escapeAttr(formatFileSizeShort(item.sizeBytes))}</span>
+              </div>
+              <div class="text-[10px] text-sky-300 font-mono-code break-all">${escapeAttr(item.path)}</div>
+              <div class="text-[11px] text-slate-300">${escapeAttr(item.reason)}</div>
+            </div>
+          </label>`;
+      }).join("");
+      updateMtpSelectionButtons();
+    }
+
+    function setMtpBadge(text, tone) {
+      const el = document.getElementById("mtpScanBadge");
+      if (!el) return;
+      el.textContent = text;
+      const cls = {
+        ok: "px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold",
+        warn: "px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[10px] font-bold",
+        danger: "px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/50 text-rose-300 text-[10px] font-bold",
+        idle: "px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold"
+      };
+      el.className = cls[tone] || cls.idle;
+    }
+
+    document.getElementById("mtpThreatsList")?.addEventListener("change", (e) => {
+      const cb = e.target.closest(".mtp-file-check");
+      if (!cb) return;
+      const id = cb.dataset.mtpid;
+      if (!id) return;
+      if (cb.checked) mtpSelectedIds.add(id);
+      else mtpSelectedIds.delete(id);
+      updateMtpSelectionButtons();
+    });
+
+    document.getElementById("mtpSelectHighBtn")?.addEventListener("click", () => {
+      mtpSelectedIds.clear();
+      mtpFoundThreats.filter((t) => t.risk === "HIGH").forEach((t) => mtpSelectedIds.add(t.id));
+      renderMtpThreats();
+      showToast(`เลือกไฟล์ความเสี่ยงสูง ${mtpSelectedIds.size} ไฟล์แล้ว`, "info");
+    });
+
+    document.getElementById("mtpScanBtn")?.addEventListener("click", async () => {
+      const summaryEl = document.getElementById("mtpScanSummary");
+      const btn = document.getElementById("mtpScanBtn");
+      mtpSelectedIds.clear();
+      mtpFoundThreats = [];
+      renderMtpThreats();
+
+      if (!hasElectron || !window.electronAPI.scanMtpStorageNoDebug) {
+        setMtpBadge("ต้องใช้บนโปรแกรม PC", "warn");
+        if (summaryEl) {
+          summaryEl.innerHTML = "การสแกนไฟล์ APK ผ่าน USB MTP ใช้งานได้บนโปรแกรม Windows Desktop (<strong>Fixit Shield Pro .exe</strong>) — หากเปิดผ่านเว็บกรุณาใช้ <strong>วิธีที่ 2 (Wi-Fi Debugging)</strong> หรือ <strong>วิธีที่ 3 (เช็กลิสต์ Safe Mode)</strong> ด้านล่างได้เลยครับ";
+        }
+        showToast("ฟีเจอร์สแกน USB MTP รองรับบนโปรแกรม Windows Desktop ครับ", "info");
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      setMtpBadge("กำลังสแกน MTP...", "warn");
+      if (summaryEl) summaryEl.textContent = "กำลังค้นหาไฟล์ APK / ตัวติดตั้งต้องสงสัยบนมือถือ (Download, LINE, Telegram, Documents)...";
+      try {
+        const res = await window.electronAPI.scanMtpStorageNoDebug();
+        if (res && res.ok) {
+          mtpFoundThreats = Array.isArray(res.threats) ? res.threats : [];
+          // Auto-select HIGH risk items for quick review
+          mtpFoundThreats.filter((t) => t.risk === "HIGH").forEach((t) => mtpSelectedIds.add(t.id));
+          renderMtpThreats();
+          if (mtpFoundThreats.length > 0) {
+            setMtpBadge(`พบ ${mtpFoundThreats.length} ไฟล์ต้องสงสัย`, "danger");
+          } else {
+            setMtpBadge("ไม่พบไฟล์ APK ตกค้าง ✓", "ok");
+          }
+          if (summaryEl) {
+            summaryEl.innerHTML = `${escapeAttr(res.message || "สแกนเสร็จสิ้น")}<div class="text-[10px] text-slate-400 pt-1">หมายเหตุ: การลบไฟล์ APK จะช่วยกำจัดไฟล์ติดตั้งมัลแวร์ที่ค้างในเครื่อง ส่วนแอพโฆษณาที่ติดตั้งไปแล้วให้ลบต่อใน <strong>วิธีที่ 3 (Safe Mode)</strong> หากไม่สามารถเปิด USB/Wi-Fi Debug ได้</div>`;
+          }
+          addLog(`[MTP SCAN] ${res.message}`);
+          showToast(res.message || "สแกน USB MTP เสร็จแล้ว", mtpFoundThreats.length > 0 ? "error" : "success");
+        } else {
+          setMtpBadge("ไม่พบ MTP", "warn");
+          if (summaryEl) summaryEl.textContent = (res && res.message) || "ไม่พบมือถือในโหมดถ่ายโอนไฟล์ (MTP)";
+          showToast((res && res.message) || "กรุณาเลือกโหมดถ่ายโอนไฟล์ (MTP)", "info");
+        }
+      } catch (err) {
+        setMtpBadge("สแกนไม่สำเร็จ", "danger");
+        if (summaryEl) summaryEl.textContent = "เกิดข้อผิดพลาดระหว่างสแกน MTP: " + err.message;
+        showToast("สแกน MTP ไม่สำเร็จ: " + err.message, "error");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    document.getElementById("mtpDeleteSelectedBtn")?.addEventListener("click", async () => {
+      if (mtpSelectedIds.size === 0) return;
+      if (!hasElectron || !window.electronAPI.deleteMtpFilesNoDebug) {
+        showToast("รองรับการลบไฟล์ MTP เฉพาะบนโปรแกรม Windows Desktop ครับ", "info");
+        return;
+      }
+      const btn = document.getElementById("mtpDeleteSelectedBtn");
+      const targets = Array.from(mtpSelectedIds);
+      if (btn) btn.disabled = true;
+      try {
+        const res = await window.electronAPI.deleteMtpFilesNoDebug(targets);
+        if (res && res.ok) {
+          mtpFoundThreats = mtpFoundThreats.filter((t) => !mtpSelectedIds.has(t.id));
+          mtpSelectedIds.clear();
+          renderMtpThreats();
+          const summaryEl = document.getElementById("mtpScanSummary");
+          if (summaryEl) summaryEl.textContent = res.message;
+          addLog(`[MTP CLEAN] ${res.message}`);
+          showToast(res.message, "success");
+        } else {
+          showToast((res && res.message) || "ลบไฟล์ไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        showToast("ลบไฟล์ MTP ไม่สำเร็จ: " + err.message, "error");
+      } finally {
+        updateMtpSelectionButtons();
+      }
+    });
+
+    // ---- Method 2: Real Wireless ADB Pair & Connect ----
+    function showWifiStatus(msg, tone) {
+      const box = document.getElementById("mdbgWifiStatusBox");
+      if (!box) return;
+      box.classList.remove("hidden");
+      box.textContent = msg;
+      box.className = tone === "ok"
+        ? "rounded-xl bg-emerald-500/15 border border-emerald-400/45 p-2.5 text-[11px] text-emerald-200"
+        : tone === "err"
+          ? "rounded-xl bg-rose-500/15 border border-rose-400/45 p-2.5 text-[11px] text-rose-200"
+          : "rounded-xl bg-[#080E1C] border border-[#223557] p-2.5 text-[11px] text-slate-200";
+    }
+
+    document.getElementById("mdbgPairNowBtn")?.addEventListener("click", async () => {
+      const ipPort = (document.getElementById("mdbgPairIpInput")?.value || "").trim();
+      const pairingCode = (document.getElementById("mdbgPairCodeInput")?.value || "").trim();
+      if (!ipPort || !pairingCode) {
+        showWifiStatus("กรุณากรอก IP:Port และรหัสจับคู่ 6 หลักจากหน้า Wireless Debugging บนมือถือ", "err");
+        return;
+      }
+      if (!hasElectron || !window.electronAPI.pairWirelessAdb) {
+        copyTextSafe(`adb pair ${ipPort} ${pairingCode}`, "คัดลอกคำสั่ง adb pair แล้ว (เชื่อมอัตโนมัติใช้ได้บนโปรแกรม Windows PC) ✓");
+        showWifiStatus("คัดลอกคำสั่ง adb pair แล้ว — บนโปรแกรม Windows Desktop สามารถกดจับคู่ได้โดยตรงทันที", "info");
+        return;
+      }
+      showWifiStatus("กำลังจับคู่ Wireless Debugging...", "info");
+      const res = await window.electronAPI.pairWirelessAdb({ ipPort, pairingCode });
+      showWifiStatus(res.message || "-", res.ok ? "ok" : "err");
+      addLog(`[WIFI ADB PAIR] ${res.message}`);
+      showToast(res.message || "-", res.ok ? "success" : "error");
+    });
+
+    document.getElementById("mdbgConnectNowBtn")?.addEventListener("click", async () => {
+      const ipPort = (document.getElementById("mdbgConnectIpInput")?.value || "").trim();
+      if (!ipPort) {
+        showWifiStatus("กรุณากรอก IP:Port หลักจากหน้า Wireless Debugging (ไม่ใช่พอร์ตหน้า Pairing Code)", "err");
+        return;
+      }
+      if (!hasElectron || !window.electronAPI.connectWirelessAdb) {
+        copyTextSafe(`adb connect ${ipPort}`, "คัดลอกคำสั่ง adb connect แล้ว (เชื่อมอัตโนมัติใช้ได้บนโปรแกรม Windows PC) ✓");
+        showWifiStatus("คัดลอกคำสั่ง adb connect แล้ว — บนโปรแกรม Windows Desktop สามารถกดเชื่อมต่อและสแกนได้ทันที", "info");
+        return;
+      }
+      showWifiStatus("กำลังเชื่อมต่อ Wireless ADB...", "info");
+      const res = await window.electronAPI.connectWirelessAdb(ipPort);
+      showWifiStatus(res.message || "-", res.ok ? "ok" : "err");
+      addLog(`[WIFI ADB CONNECT] ${res.message}`);
+      showToast(res.message || "-", res.ok ? "success" : "error");
+      if (res.ok) {
+        setTimeout(() => {
+          switchMainTab("connect");
+          showToast("เชื่อมต่อไร้สายสำเร็จแล้ว! กด 'สแกนอีกครั้ง' เพื่อสแกนและกำจัดไวรัสเต็มระบบได้ทันที ✓", "success");
+        }, 700);
+      }
+    });
+
+    // ---- Method 3: On-Device Safe Mode Adware Removal Checklist (works even if fully locked) ----
+    const NO_DBG_SAFE_STEPS = [
+      { title: "1. บูตเครื่องเข้า Safe Mode (โหมดปลอดภัย)", sub: "หยุดการทำงานของแอพโฆษณาเด้งชั่วคราวเพื่อให้กดลบได้ง่ายไม่โดนเด้งบังจอ" },
+      { title: "2. ปิดสิทธิ์ผู้ดูแลอุปกรณ์ (Device Admin Apps)", sub: "การตั้งค่า → ความปลอดภัย → แอพผู้ดูแลอุปกรณ์ → ปิดสิทธิ์แอพแปลกปลอมที่ขึ้นสีเทา" },
+      { title: "3. ปิดสิทธิ์การเข้าถึง (Accessibility) & แสดงทับแอพอื่น", sub: "ปิดสิทธิ์ของแอพไฟฉาย/Cleaner/ตัวเร่งความเร็วปลอมที่แอบเด้งโฆษณา" },
+      { title: "4. ถอนการติดตั้งแอพโฆษณา & ไอคอนใส/ไร้ชื่อ", sub: "การตั้งค่า → แอพ → ดูทั้งหมด → ลบแอพที่ลงล่าสุดหรือไม่คุ้น (เว้นแอพธนาคาร/LINE/ลูกค้า)" },
+      { title: "5. คืนค่า Launcher ระบบเดิม", sub: "การตั้งค่า → แอพเริ่มต้น → แอพหน้าหลัก → เลือก One UI / System Launcher / Pixel Launcher แท้" },
+      { title: "6. ล้างการแจ้งเตือนเว็บโฆษณา (Push Adware) & รีสตาร์ทปกติ", sub: "Chrome → การตั้งค่าเว็บไซต์ → การแจ้งเตือน → ปิดเว็บโฆษณาแปลกๆ แล้วรีสตาร์ทออกจาก Safe Mode" }
+    ];
+    const SAFE_MODE_BRAND_HINTS = {
+      samsung: "เข้า Safe Mode: กดปุ่มเปิดเครื่องค้าง → แตะค้างที่ไอคอน 'ปิดเครื่อง' บนจอ → แตะ 'โหมดปลอดภัย (Safe Mode)'",
+      oppo: "เข้า Safe Mode: กดปุ่มเปิดเครื่องค้าง → แตะค้างที่ 'ปิดเครื่อง' หรือ 'รีสตาร์ท' → กดตกลงเข้าโหมดปลอดภัย",
+      vivo: "เข้า Safe Mode: กดปุ่มเปิดเครื่องค้าง → แตะค้างที่ 'ปิดเครื่อง' บนหน้าจอ → ยืนยันเข้า Safe Mode",
+      xiaomi: "เข้า Safe Mode: รีสตาร์ทเครื่อง → เมื่อขึ้นโลโก้ MIUI/HyperOS ให้กดปุ่ม 'ลดเสียง' ค้างไว้จนเครื่องเปิด",
+      honor: "เข้า Safe Mode: กดปุ่มเปิดเครื่องค้าง → แตะค้างที่ 'ปิดเครื่อง' หรือกด 'ลดเสียง' ค้างตอนบูต",
+      infinix: "เข้า Safe Mode: กดปุ่มเปิดเครื่องค้าง → แตะค้างที่ 'ปิดเครื่อง' → กด OK เพื่อรีบูตเข้า Safe Mode"
+    };
+    const noDbgChecked = new Set();
+
+    function renderNoDbgChecklist() {
+      const box = document.getElementById("noDbgChecklistBox");
+      const cnt = document.getElementById("noDbgCheckCount");
+      if (cnt) cnt.textContent = `${noDbgChecked.size}/${NO_DBG_SAFE_STEPS.length}`;
+      if (!box) return;
+      box.innerHTML = NO_DBG_SAFE_STEPS.map((step, i) => {
+        const done = noDbgChecked.has(i);
+        return `
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${done ? "bg-emerald-500/15 border-emerald-400/45" : "bg-[#080E1C] border-[#1E2E4D] hover:border-indigo-400/50"}">
+            <input type="checkbox" class="nodbg-safe-cb mt-0.5 accent-emerald-500" data-idx="${i}" ${done ? "checked" : ""} />
+            <div class="min-w-0 flex-1">
+              <div class="font-bold ${done ? "text-emerald-300 line-through" : "text-white"}">${escapeAttr(step.title)}</div>
+              <div class="text-[11px] text-slate-400">${escapeAttr(step.sub)}</div>
+            </div>
+          </label>`;
+      }).join("");
+    }
+
+    // Append Safe Mode tip cleanly whenever the brand guide renders
+    const _origRenderMonthlyGuide = renderMonthlyDebugGuide;
+    renderMonthlyDebugGuide = function (brandKey) {
+      _origRenderMonthlyGuide(brandKey);
+      const box = document.getElementById("mdbgGuideContent");
+      const tip = SAFE_MODE_BRAND_HINTS[activeMonthlyDebugBrand];
+      if (box && tip) {
+        const el = document.createElement("div");
+        el.className = "mt-2 rounded-lg bg-emerald-500/10 border border-emerald-500/35 px-2.5 py-2 text-[11px] text-emerald-200 font-semibold";
+        el.textContent = `🛡 ${tip}`;
+        box.appendChild(el);
+      }
+    };
+    renderMonthlyDebugGuide(activeMonthlyDebugBrand);
+
+    document.getElementById("noDbgChecklistBox")?.addEventListener("change", (e) => {
+      const cb = e.target.closest(".nodbg-safe-cb");
+      if (!cb) return;
+      const idx = Number(cb.dataset.idx);
+      if (cb.checked) noDbgChecked.add(idx);
+      else noDbgChecked.delete(idx);
+      renderNoDbgChecklist();
+    });
+    document.getElementById("noDbgResetCheckBtn")?.addEventListener("click", () => {
+      noDbgChecked.clear();
+      renderNoDbgChecklist();
+    });
+    document.getElementById("noDbgCopySummaryBtn")?.addEventListener("click", () => {
+      const model = (lastUsbChooserInfo && lastUsbChooserInfo.model) || (state.liveDeviceMeta && state.liveDeviceMeta.model) || "มือถือ Android";
+      const safeTip = SAFE_MODE_BRAND_HINTS[activeMonthlyDebugBrand] || "";
+      const doneList = NO_DBG_SAFE_STEPS.filter((_, i) => noDbgChecked.has(i)).map((s) => `✅ ${s.title}`).join("\n");
+      const txt = `🛡 สรุปการทำความสะอาดไวรัสโฆษณา (โหมดไม่เปิด USB Debug)\nรุ่น: ${model}\nดำเนินการแล้ว (${noDbgChecked.size}/${NO_DBG_SAFE_STEPS.length}):\n${doneList || "- ยังไม่ได้ติ๊กขั้นตอน"}\n\n${safeTip}`;
+      copyTextSafe(txt, "คัดลอกสรุปการลบไวรัสโหมด Safe Mode ส่งให้ลูกค้าแล้ว ✓");
+    });
+
+    renderNoDbgChecklist();
+
   })();
 
   return () => {};
