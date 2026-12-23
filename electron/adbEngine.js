@@ -131,7 +131,8 @@ function runAdb(args, timeoutMs = 12000) {
         maxBuffer: 1024 * 1024 * 15,
         timeout: timeoutMs,
         killSignal: "SIGTERM",
-        windowsHide: true
+        windowsHide: true,
+        env: { ...process.env, ADB_MDNS_OPENSCREEN: "1" }
       },
       (err, stdout, stderr) => {
         if (err) {
@@ -322,7 +323,12 @@ function warmUpAdb() {
   return runAdb(["start-server"], 4000).catch(() => "");
 }
 
-// Fast ~40ms USB detection using `adb devices -l` only (no blocking shell/pm queries)
+function isWifiSerial(serial) {
+  const s = String(serial || "");
+  return s.includes(":") || /_adb-tls-connect/i.test(s) || /_adb\._tcp/i.test(s);
+}
+
+// Fast ~40ms USB/Wi-Fi detection using `adb devices -l` only (no blocking shell/pm queries)
 async function listDevicesFast() {
   const out = await runAdb(["devices", "-l"], 2500).catch(() => "");
   const rawLines = out
@@ -333,6 +339,7 @@ async function listDevicesFast() {
   return rawLines.map((line) => {
     const parts = line.trim().split(/\s+/);
     const serial = parts[0];
+    const isWifi = isWifiSerial(serial);
     const modelMatch = line.match(/model:([^\s]+)/);
     const deviceMatch = line.match(/device:([^\s]+)/);
     const rawModel = cleanModelCode(modelMatch ? modelMatch[1] : (deviceMatch ? deviceMatch[1] : "Android"));
@@ -343,12 +350,12 @@ async function listDevicesFast() {
       brand,
       rawModel,
       model: displayModel,
-      os: "Android (เชื่อมต่อ USB พร้อมทำงาน)",
+      os: isWifi ? "Android (เชื่อมต่อ Wi-Fi พร้อมทำงาน)" : "Android (เชื่อมต่อ USB พร้อมทำงาน)",
       userPkg: 0,
       sysPkg: 0,
       totalPkg: 0,
       fastDetected: true,
-      mode: serial.includes(":") ? "Wi-Fi" : "USB",
+      mode: isWifi ? "WI-FI" : "USB",
     };
   });
 }
@@ -378,7 +385,7 @@ async function listDevices() {
       return {
         serial,
         ...meta,
-        mode: serial.includes(":") ? "Wi-Fi" : "USB",
+        mode: isWifiSerial(serial) ? "WI-FI" : "USB",
       };
     })
   );
@@ -2085,8 +2092,8 @@ async function pairWirelessAdb(ipPort, pairingCode) {
   if (!isValidIpPort(target)) {
     return { ok: false, message: "รูปแบบ IP:Port ไม่ถูกต้อง (ตัวอย่าง: 192.168.1.50:37421)" };
   }
-  if (!/^\d{4,8}$/.test(code)) {
-    return { ok: false, message: "รหัสจับคู่ต้องเป็นตัวเลข 4-8 หลัก" };
+  if (!/^[A-Za-z0-9._!@#$%^*+-]{4,32}$/.test(code)) {
+    return { ok: false, message: "รหัสจับคู่ไม่ถูกต้อง (ต้องเป็นตัวเลข 6 หลัก หรือรหัสจาก QR)" };
   }
   try {
     const out = await runAdb(["pair", target, code], 15000);
@@ -2475,6 +2482,7 @@ async function pairAndConnectWirelessAdb(pairIpPort, pairingCode, connectIpPort)
 
 // ==================== ANDROID 11+ WIRELESS DEBUGGING QR CODE AUTO-PAIR ====================
 // Official Android format: WIFI:T:ADB;S:<service_name>;P:<password>;;
+const PROGRAM_WIFI_NAME = "FixitShieldPro-WiFi";
 let activeQrSession = null;
 
 function buildQrWirelessPayload(serviceName, password) {
@@ -2484,8 +2492,8 @@ function buildQrWirelessPayload(serviceName, password) {
 }
 
 function startQrWirelessPairing() {
-  const id = crypto.randomBytes(3).toString("hex").toUpperCase();
-  const serviceName = `FixitShield-${id}`;
+  const id = crypto.randomBytes(2).toString("hex").toUpperCase();
+  const serviceName = `${PROGRAM_WIFI_NAME}-${id}`;
   const password = String(crypto.randomInt(100000, 999999));
   const qrText = buildQrWirelessPayload(serviceName, password);
   activeQrSession = {
@@ -2499,11 +2507,109 @@ function startQrWirelessPairing() {
   };
   return {
     ok: true,
+    programWifiName: PROGRAM_WIFI_NAME,
     serviceName,
     password,
     qrText,
-    message: "สร้าง QR Code จับคู่อัตโนมัติแล้ว — สแกนจากหน้า Wireless Debugging → จับคู่ด้วย QR Code บนมือถือ"
+    message: `สร้าง QR (${PROGRAM_WIFI_NAME}) แล้ว — สแกนจาก Wireless Debugging → จับคู่ด้วย QR Code บนมือถือ`
   };
+}
+
+function getActiveRouterSsidWin32() {
+  return new Promise((resolve) => {
+    if (process.platform !== "win32") return resolve("");
+    execFile("netsh", ["wlan", "show", "interfaces"], { timeout: 3000, windowsHide: true }, (err, stdout) => {
+      if (err || !stdout) return resolve("");
+      const m = String(stdout).match(/^\s*SSID\s*:\s*(.+)$/m);
+      resolve(m ? m[1].trim() : "");
+    });
+  });
+}
+
+async function getProgramWifiInfo() {
+  const lan = getLocalLanInfo();
+  const routerSsid = await getActiveRouterSsidWin32();
+  const modeLabel = lan.hasEthernet && !lan.hasWifi
+    ? "สาย LAN (ไม่มีการ์ด Wi-Fi)"
+    : lan.hasWifi
+      ? "Wi-Fi / LAN"
+      : (lan.pcIp ? "LAN" : "ไม่พบเครือข่าย");
+  return {
+    ok: true,
+    programWifiName: PROGRAM_WIFI_NAME,
+    routerSsid,
+    pcIp: lan.pcIp,
+    pcSubnet: lan.pcSubnet,
+    hasWifi: lan.hasWifi,
+    hasEthernet: lan.hasEthernet,
+    adapters: lan.adapters || [],
+    modeLabel,
+    message: routerSsid
+      ? `เครือข่ายโปรแกรม: ${PROGRAM_WIFI_NAME} (เราเตอร์ปัจจุบัน: ${routerSsid})`
+      : `เครือข่ายโปรแกรม: ${PROGRAM_WIFI_NAME} (${modeLabel} • ${lan.pcIp || "-"})`
+  };
+}
+
+function createProgramWifiHotspot() {
+  return new Promise((resolve) => {
+    const lan = getLocalLanInfo();
+    const password = `FS${crypto.randomInt(100000, 999999)}`;
+    const wifiQrText = `WIFI:T:WPA;S:${PROGRAM_WIFI_NAME};P:${password};;`;
+
+    if (process.platform !== "win32") {
+      return resolve({
+        ok: false,
+        supported: false,
+        ssid: PROGRAM_WIFI_NAME,
+        password: "",
+        wifiQrText: "",
+        message: `ชื่อเครือข่ายโปรแกรมคือ ${PROGRAM_WIFI_NAME} — การปล่อยสัญญาณ Wi-Fi Hotspot อัตโนมัติรองรับเฉพาะโปรแกรม Windows PC ที่มีชิป Wi-Fi`
+      });
+    }
+    if (!lan.hasWifi) {
+      return resolve({
+        ok: false,
+        supported: false,
+        ssid: PROGRAM_WIFI_NAME,
+        password: "",
+        wifiQrText: "",
+        message: `คอม PC เครื่องนี้ไม่มีการ์ด Wi-Fi (ใช้สาย LAN ${lan.pcIp || "-"}) — กรุณาต่อ Wi-Fi มือถือเข้าเราเตอร์เดียวกัน แล้วสแกน QR ของโปรแกรมได้เลยครับ`
+      });
+    }
+
+    const ps = `
+$ErrorActionPreference = 'Stop'
+try {
+  netsh wlan set hostednetwork mode=allow ssid='${PROGRAM_WIFI_NAME}' key='${password}' | Out-Null
+  netsh wlan start hostednetwork | Out-Null
+  [PSCustomObject]@{ ok = $true; method = 'hostednetwork' } | ConvertTo-Json -Compress
+} catch {
+  [PSCustomObject]@{ ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
+}
+`.trim();
+    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], { timeout: 10000, windowsHide: true }, (err, stdout) => {
+      let parsed = null;
+      try { parsed = JSON.parse((stdout || "{}").trim()); } catch (_) {}
+      if (!err && parsed && parsed.ok) {
+        return resolve({
+          ok: true,
+          supported: true,
+          ssid: PROGRAM_WIFI_NAME,
+          password,
+          wifiQrText,
+          message: `เปิด Wi-Fi โปรแกรม "${PROGRAM_WIFI_NAME}" สำเร็จแล้ว ✓ ให้มือถือสแกน QR เพื่อต่อ Wi-Fi นี้ได้เลย`
+        });
+      }
+      return resolve({
+        ok: false,
+        supported: true,
+        ssid: PROGRAM_WIFI_NAME,
+        password: "",
+        wifiQrText: "",
+        message: `ไม่สามารถเปิด Hosted Network อัตโนมัติ (ไดรเวอร์ Wi-Fi บางรุ่นต้องกดเปิด Mobile Hotspot ใน Windows Settings แล้วตั้งชื่อเป็น "${PROGRAM_WIFI_NAME}") — ยังคงสแกน QR ผ่านเราเตอร์เดียวกันได้ทันทีครับ`
+      });
+    });
+  });
 }
 
 function stopQrWirelessPairing() {
@@ -2545,7 +2651,7 @@ async function pollQrWirelessPairing() {
     if (!activeQrSession.paired) {
       const svcKey = activeQrSession.serviceName.toLowerCase();
       const matchPair = (disc.pairingTargets || []).find((t) => String(t.name || "").toLowerCase().includes(svcKey))
-        || (disc.pairingTargets || []).find((t) => /^adb-|^studio-|^fixitshield-/i.test(String(t.name || "")));
+        || (disc.pairingTargets || []).find((t) => /fixitshield|adb-|studio-/i.test(String(t.name || "")));
 
       if (!matchPair) {
         return {
@@ -2966,6 +3072,10 @@ module.exports = {
   startQrWirelessPairing,
   pollQrWirelessPairing,
   stopQrWirelessPairing,
+  isWifiSerial,
+  PROGRAM_WIFI_NAME,
+  getProgramWifiInfo,
+  createProgramWifiHotspot,
   getLocalLanInfo,
   probeLanEndpoint,
   connectSavedProfilesAuto,

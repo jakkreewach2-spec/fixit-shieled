@@ -70,6 +70,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   startQrWirelessPairing: () => ipcRenderer.invoke("adb:qr-start"),
   pollQrWirelessPairing: () => ipcRenderer.invoke("adb:qr-poll"),
   stopQrWirelessPairing: () => ipcRenderer.invoke("adb:qr-stop"),
+  getProgramWifiInfo: () => ipcRenderer.invoke("net:program-wifi-info"),
+  startProgramHotspot: () => ipcRenderer.invoke("net:start-program-hotspot"),
   scanMtpStorageNoDebug: () => ipcRenderer.invoke("mtp:scan-malware"),
   deleteMtpFilesNoDebug: (targetIds) => ipcRenderer.invoke("mtp:delete-files", targetIds),
   syncScrcpyBounds: (payload) => ipcRenderer.send("scrcpy:sync-bounds", payload),

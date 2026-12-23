@@ -1,6 +1,6 @@
 // @ts-nocheck
 import QRCode from "qrcode";
-/* Fixit Shield Pro V2.5 — Full Interactive Engine (Dual Auto QR Pairing + Monthly-Plan Virus Removal + LAN Profiles + Startup Auto-Connect + MTP + USB) */
+/* Fixit Shield Pro V2.6 — Full Interactive Engine (Home QR Connect Hub + FixitShieldPro-WiFi + Fixed mDNS QR Auto-Pair + Monthly-Plan Safe Mode + MTP) */
 
 let initialized = false;
 
@@ -445,7 +445,7 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("sendApkBtn").addEventListener("click", () => showToast("สร้าง QR สำหรับดาวน์โหลด Fixit ADB Helper APK แล้ว"));
     document.getElementById("paidAppsBtn").addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn").addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.5 Desktop (Electron + ADB + scrcpy)"));
+    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.6 Desktop (Electron + ADB + scrcpy)"));
     document.getElementById("clearLogsBtn").addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
 
     // ==================== FULL AUTOMATED PIPELINE ENGINE ====================
@@ -1927,7 +1927,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shield Pro V2.5 เริ่มทำงานแล้ว (QR Code จับคู่อัตโนมัติ + QR ลบไวรัสเครื่องติดล็อกรายเดือน + Wi-Fi/LAN โปรไฟล์ + Startup Auto-Connect)");
+    addLog("Fixit Shield Pro V2.6 เริ่มทำงานแล้ว (QR หน้าแรกสแกนผ่านกล้อง + FixitShieldPro-WiFi + แก้ไขจับคู่ QR อัตโนมัติ & เริ่มทำงานทันที)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -2109,7 +2109,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shield-Pro-V2.5-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V2.6-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2268,13 +2268,13 @@ export function initFixitShieledEngine(): () => void {
       let url = (db.downloadUrl || "").trim();
       const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shield-Pro-V2.5-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V2.6-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.5-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.6-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -4041,7 +4041,7 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ==================== V2.5 AUTO QR PAIRING, NO-DEBUG LAN BRIDGE & MONTHLY-PLAN VIRUS CLEANER ====================
+    // ==================== V2.6 HOME QR CONNECT HUB, FIXITSHIELDPRO-WIFI & MONTHLY-PLAN VIRUS CLEANER ====================
     const MONTHLY_DEBUG_GUIDES = {
       samsung: {
         title: "Samsung (เครื่องรายเดือน / Samsung Finance+ / Knox Guard)",
@@ -4661,7 +4661,7 @@ export function initFixitShieledEngine(): () => void {
         if (hint) hint.textContent = "วง Wi-Fi คอมพิวเตอร์: ใช้งานค้นหา IP:Port อัตโนมัติได้บนโปรแกรม Windows PC (ดาวน์โหลดด้านบน)";
         if (autoConnect) {
           setWifiAutoBadge("โหมดเว็บ", "warn");
-          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi/LAN ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.5) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
+          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi/LAN ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.6) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
           showToast("กรุณาใช้โปรแกรม Windows Desktop เพื่อค้นหา IP:Port และเชื่อม Wi-Fi อัตโนมัติครับ", "info");
         }
         return;
@@ -4821,7 +4821,7 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ---- V2.5: Dual Auto QR Code Pairing + Saved Wi-Fi/LAN IP:Port Profiles + PC No-Wi-Fi LAN Support + Startup Auto-Connect ----
+    // ---- V2.6: FixitShieldPro-WiFi + Home QR Connect Hub + Fixed mDNS QR Auto-Pair + LAN Profiles ----
     const WIFI_PROFILES_KEY = "fixit_wifi_adb_profiles_v1";
     const STARTUP_AUTOCONN_KEY = "fixit_wifi_startup_autoconnect_v1";
 
@@ -5031,13 +5031,64 @@ export function initFixitShieledEngine(): () => void {
           : "สถานะมือถือ: รอสแกน QR หรือเปิดลิงก์จากมือถือในวงเดียวกัน";
       }
       const qrSt = document.getElementById("qrBridgeStatusLine");
+      const homeBridgeBadge = document.getElementById("homeQrBridgeBadge");
+      const homeBridgeStatus = document.getElementById("homeQrBridgeStatus");
       if (qrSt) {
         qrSt.textContent = st.pairedDevice
           ? `เชื่อมต่อแล้ว: ${st.pairedDevice.model} (${st.pairedDevice.ip}) ✓`
           : "พร้อมสแกนด้วยกล้องมือถือ/LINE/Chrome (ไม่ต้องเปิด Debug)";
       }
-      if (st.url) renderQrIntoImg("qrBridgeImg", "qrBridgePlaceholder", st.url);
+      if (homeBridgeBadge) {
+        homeBridgeBadge.textContent = st.pairedDevice ? "เชื่อมต่อแล้ว ✓" : "พร้อมสแกน";
+        homeBridgeBadge.className = st.pairedDevice
+          ? "px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[9px] font-bold"
+          : "px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/45 text-sky-200 text-[9px] font-bold";
+      }
+      if (homeBridgeStatus) {
+        homeBridgeStatus.textContent = st.pairedDevice
+          ? `เชื่อมต่อแล้ว: ${st.pairedDevice.model} (${st.pairedDevice.os}) • ${st.pairedDevice.ip} ✓`
+          : "เปิดกล้องมือถือสแกนได้เลย — ดูข้อมูลเครื่อง ตรวจ APK และลบไวรัส Safe Mode";
+      }
+      if (st.pairedDevice) {
+        showHomeQrConnectedBanner(
+          `เชื่อมต่อผ่านกล้อง QR สำเร็จ (${st.pairedDevice.model}) ✓`,
+          buildBridgeDeviceSummary(st.pairedDevice),
+          false
+        );
+      }
+      if (st.url) {
+        renderQrIntoImg("qrBridgeImg", "qrBridgePlaceholder", st.url);
+        renderQrIntoImg("homeQrBridgeImg", "homeQrBridgePlaceholder", st.url);
+      }
       setNetTypeBadge(st);
+    }
+
+    function buildBridgeDeviceSummary(dev) {
+      if (!dev) return "-";
+      const parts = [
+        `Wi-Fi โปรแกรม: ${dev.wifiName || "FixitShieldPro-WiFi"}`,
+        `รุ่น: ${dev.model || "-"}`,
+        `ระบบ: ${dev.os || "-"}`,
+        `IP: ${dev.ip || "-"}`
+      ];
+      if (dev.screen) parts.push(`จอ: ${dev.screen}`);
+      if (dev.cores) parts.push(`CPU: ${dev.cores} cores`);
+      if (dev.memoryGb) parts.push(`RAM: ~${dev.memoryGb} GB`);
+      return parts.join(" • ");
+    }
+
+    function showHomeQrConnectedBanner(title, meta, isFullAdb) {
+      const card = document.getElementById("homeQrConnectedCard");
+      const tEl = document.getElementById("homeQrConnTitle");
+      const mEl = document.getElementById("homeQrConnMeta");
+      const gEl = document.getElementById("homeQrGlobalStatus");
+      if (card) card.classList.remove("hidden");
+      if (tEl) tEl.textContent = title || "เชื่อมต่อมือถือผ่าน QR สำเร็จแล้ว ✓";
+      if (mEl) mEl.textContent = meta || "พร้อมทำงานทันที";
+      if (gEl) {
+        gEl.textContent = isFullAdb ? "● เชื่อมต่อ ADB ไร้สายแล้ว • กำลังทำงานอัตโนมัติ" : "● เชื่อมต่อผ่าน QR กล้องแล้ว • พร้อมดูข้อมูล & ตรวจไฟล์";
+        gEl.className = "text-[11px] text-emerald-300 font-bold";
+      }
     }
 
     async function renderQrIntoImg(imgId, placeholderId, text) {
@@ -5061,21 +5112,36 @@ export function initFixitShieledEngine(): () => void {
       }
     }
 
-    // ---- QR #1: Official Android 11+ Wireless Debugging QR Auto-Pair ----
+    // ---- QR #1: Official Android 11+ Wireless Debugging QR Auto-Pair (FixitShieldPro-WiFi) ----
     let qrAdbPollTimer = null;
     let qrAdbActiveText = "";
 
     function setQrAdbBadge(text, tone) {
-      const badge = document.getElementById("qrAdbBadge");
-      if (!badge) return;
-      badge.textContent = text;
-      badge.className = tone === "ok"
+      const clsFull = tone === "ok"
         ? "px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold"
         : tone === "sky"
           ? "px-2 py-0.5 rounded bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[10px] font-bold"
           : tone === "warn"
             ? "px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold"
             : "px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold";
+      const clsMini = tone === "ok"
+        ? "px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[9px] font-bold"
+        : tone === "sky"
+          ? "px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/45 text-sky-200 text-[9px] font-bold"
+          : tone === "warn"
+            ? "px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[9px] font-bold"
+            : "px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[9px] font-bold";
+      const badge = document.getElementById("qrAdbBadge");
+      if (badge) { badge.textContent = text; badge.className = clsFull; }
+      const hBadge = document.getElementById("homeQrAdbBadge");
+      if (hBadge) { hBadge.textContent = text; hBadge.className = clsMini; }
+    }
+
+    function setQrAdbStatusText(text) {
+      const s1 = document.getElementById("qrAdbStatusLine");
+      const s2 = document.getElementById("homeQrAdbStatus");
+      if (s1) s1.textContent = text;
+      if (s2) s2.textContent = text;
     }
 
     function stopQrAdbPolling() {
@@ -5087,28 +5153,32 @@ export function initFixitShieledEngine(): () => void {
 
     async function startNewQrAdbSession() {
       stopQrAdbPolling();
-      const statusEl = document.getElementById("qrAdbStatusLine");
       if (!hasElectron || !window.electronAPI.startQrWirelessPairing) {
-        // Generate a real scannable preview QR in web mode (pairing listener runs in Windows Desktop Electron)
-        const randId = Math.random().toString(16).slice(2, 8).toUpperCase();
+        const randId = Math.random().toString(16).slice(2, 6).toUpperCase();
         const randPw = String(100000 + Math.floor(Math.random() * 899999));
-        qrAdbActiveText = `WIFI:T:ADB;S:FixitShield-${randId};P:${randPw};;`;
-        await renderQrIntoImg("qrAdbImg", "qrAdbPlaceholder", qrAdbActiveText);
+        qrAdbActiveText = `WIFI:T:ADB;S:FixitShieldPro-WiFi-${randId};P:${randPw};;`;
+        await Promise.all([
+          renderQrIntoImg("qrAdbImg", "qrAdbPlaceholder", qrAdbActiveText),
+          renderQrIntoImg("homeQrAdbImg", "homeQrAdbPlaceholder", qrAdbActiveText)
+        ]);
         setQrAdbBadge("ตัวอย่างเว็บ", "warn");
-        if (statusEl) statusEl.textContent = "QR พร้อมแสดงผล (บนโปรแกรม Windows Desktop จะจับคู่และสแกนไวรัสให้อัตโนมัติเมื่อสแกนทันที)";
+        setQrAdbStatusText("QR พร้อมแสดงผล (บนโปรแกรม Windows Desktop จะจับคู่ & สแกนไวรัสอัตโนมัติทันที)");
         return;
       }
       try {
         const res = await window.electronAPI.startQrWirelessPairing();
         if (!res || !res.ok || !res.qrText) {
           setQrAdbBadge("ผิดพลาด", "warn");
-          if (statusEl) statusEl.textContent = "สร้าง QR ไม่สำเร็จ กรุณากด 'สร้าง QR ใหม่'";
+          setQrAdbStatusText("สร้าง QR ไม่สำเร็จ กรุณากด 'QR ใหม่'");
           return;
         }
         qrAdbActiveText = res.qrText;
-        await renderQrIntoImg("qrAdbImg", "qrAdbPlaceholder", res.qrText);
+        await Promise.all([
+          renderQrIntoImg("qrAdbImg", "qrAdbPlaceholder", res.qrText),
+          renderQrIntoImg("homeQrAdbImg", "homeQrAdbPlaceholder", res.qrText)
+        ]);
         setQrAdbBadge("กำลังรอสแกน...", "sky");
-        if (statusEl) statusEl.textContent = "สแกน QR จากหน้า Wireless Debugging บนมือถือได้เลย (ไม่ต้องพิมพ์ IP/รหัส)";
+        setQrAdbStatusText(`สแกนใน Wireless Debugging → จับคู่ด้วย QR Code (${res.programWifiName || "FixitShieldPro-WiFi"})`);
 
         qrAdbPollTimer = setInterval(async () => {
           if (!window.electronAPI.pollQrWirelessPairing) return;
@@ -5118,28 +5188,33 @@ export function initFixitShieledEngine(): () => void {
             if (p.status === "connected") {
               stopQrAdbPolling();
               setQrAdbBadge("เชื่อมต่อแล้ว ✓", "ok");
-              if (statusEl) statusEl.textContent = p.message || "เชื่อมต่อสำเร็จ!";
+              setQrAdbStatusText(p.message || "เชื่อมต่อสำเร็จ!");
               if (p.connectIpPort) {
                 saveLastWifiAdbIp(p.connectIpPort);
                 const cIn = document.getElementById("mdbgConnectIpInput");
                 if (cIn) cIn.value = p.connectIpPort;
               }
+              showHomeQrConnectedBanner(
+                `เชื่อมต่อไร้สายสำเร็จ (${p.serial || p.connectIpPort}) ✓`,
+                `Wi-Fi โปรแกรม: FixitShieldPro-WiFi • กำลังเริ่มสแกน & ลบไวรัส 5 ชนิดอัตโนมัติ...`,
+                true
+              );
               addLog(`[QR AUTO-PAIR] ${p.message}`);
               showToast(p.message, "success");
               launchVirusScanAfterWifiConnect(p.serial || p.connectIpPort);
             } else if (p.status === "paired_waiting_connect") {
               setQrAdbBadge("จับคู่แล้ว!", "ok");
-              if (statusEl) statusEl.textContent = p.message;
+              setQrAdbStatusText(p.message);
             } else if (p.status === "expired") {
               stopQrAdbPolling();
               setQrAdbBadge("หมดอายุ", "warn");
-              if (statusEl) statusEl.textContent = p.message;
+              setQrAdbStatusText(p.message);
             }
           } catch (_) {}
-        }, 2000);
+        }, 1800);
       } catch (err) {
         setQrAdbBadge("ผิดพลาด", "warn");
-        if (statusEl) statusEl.textContent = "เริ่ม QR จับคู่ไม่สำเร็จ: " + err.message;
+        setQrAdbStatusText("เริ่ม QR จับคู่ไม่สำเร็จ: " + err.message);
       }
     }
 
@@ -5152,6 +5227,49 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("qrAdbRefreshBtn")?.addEventListener("click", () => {
       startNewQrAdbSession();
       showToast("สร้าง QR Code ชุดใหม่พร้อมรอสแกนแล้ว ✓", "info");
+    });
+    document.getElementById("homeQrRefreshBtn")?.addEventListener("click", () => {
+      startNewQrAdbSession();
+      refreshLanAndBridgeStatus();
+      showToast("รีเฟรช QR Code (FixitShieldPro-WiFi) แล้ว ✓", "info");
+    });
+    document.getElementById("homeCopyBridgeBtn")?.addEventListener("click", () => {
+      document.getElementById("bridgeCopyUrlBtn")?.click();
+    });
+    document.getElementById("homeQrAutoScanBtn")?.addEventListener("click", () => {
+      if (state.usbConnected && state.usbDebugAuthorized && typeof runFullAutomatedPipeline === "function") {
+        runFullAutomatedPipeline();
+      } else {
+        switchMainTab("monthlydebug");
+        showToast("หากเครื่องยังไม่เปิด Wireless Debug ให้สแกน USB MTP หรือเช็กลิสต์ Safe Mode ในหน้านี้ครับ", "info");
+      }
+    });
+    document.getElementById("homeQrOpenMonthlyBtn")?.addEventListener("click", () => {
+      switchMainTab("monthlydebug");
+    });
+
+    document.getElementById("homeStartHotspotBtn")?.addEventListener("click", async () => {
+      const box = document.getElementById("homeHotspotQrBox");
+      const msgEl = document.getElementById("homeHotspotMsg");
+      const passEl = document.getElementById("homeHotspotPass");
+      const ssidEl = document.getElementById("homeHotspotSsid");
+      if (!hasElectron || !window.electronAPI.startProgramHotspot) {
+        if (box) box.classList.remove("hidden");
+        if (msgEl) msgEl.textContent = "ชื่อ Wi-Fi โปรแกรมคือ FixitShieldPro-WiFi — กดเปิด Hotspot จริงได้บนโปรแกรม Windows PC ที่มีชิป Wi-Fi ครับ";
+        showToast("ชื่อเครือข่ายโปรแกรม: FixitShieldPro-WiFi (เปิด Hotspot จริงบน Windows Desktop)", "info");
+        return;
+      }
+      const res = await window.electronAPI.startProgramHotspot();
+      if (box) box.classList.remove("hidden");
+      if (ssidEl) ssidEl.textContent = (res && res.ssid) || "FixitShieldPro-WiFi";
+      if (passEl) passEl.textContent = (res && res.password) || "-";
+      if (msgEl) msgEl.textContent = (res && res.message) || "-";
+      if (res && res.ok && res.wifiQrText) {
+        await renderQrIntoImg("homeHotspotQrImg", "", res.wifiQrText);
+        showToast(res.message, "success");
+      } else {
+        showToast((res && res.message) || "เปิด Hotspot ไม่สำเร็จ", "info");
+      }
     });
 
     function renderBridgeCheckedFiles() {
@@ -5172,19 +5290,36 @@ export function initFixitShieledEngine(): () => void {
     }
 
     async function refreshLanAndBridgeStatus() {
+      const homeNet = document.getElementById("homeNetBadge");
       if (!hasElectron) {
         setNetTypeBadge(null);
         renderBridgeStatus(null);
+        if (homeNet) homeNet.textContent = "โหมดเว็บพรีวิว";
         return;
       }
       try {
+        if (window.electronAPI.getProgramWifiInfo) {
+          const wInfo = await window.electronAPI.getProgramWifiInfo();
+          if (wInfo) {
+            const pName = document.getElementById("homeProgramWifiName");
+            if (pName) pName.textContent = wInfo.programWifiName || "FixitShieldPro-WiFi";
+            if (homeNet) {
+              homeNet.textContent = wInfo.routerSsid
+                ? `เราเตอร์: ${wInfo.routerSsid} (${wInfo.pcIp || "-"})`
+                : `${wInfo.modeLabel || "LAN"} • ${wInfo.pcIp || "-"}`;
+              homeNet.className = wInfo.pcIp
+                ? "px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/45 text-sky-200 text-[10px] font-bold"
+                : "px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px] font-bold";
+            }
+          }
+        }
         if (window.electronAPI.getLocalLanInfo) {
           const lan = await window.electronAPI.getLocalLanInfo();
           setNetTypeBadge(lan);
           const hint = document.getElementById("mdbgPcSubnetHint");
           if (hint && lan) {
             const label = lan.hasEthernet && !lan.hasWifi ? "สาย LAN (ไม่มี Wi-Fi)" : lan.hasWifi ? "Wi-Fi/LAN" : "LAN";
-            hint.textContent = `คอมพิวเตอร์ (${label}): ${lan.pcIp || "-"} (วง ${lan.pcSubnet}x) — เสียบสาย LAN/ต่อ Wi-Fi เราเตอร์เดียวกัน`;
+            hint.textContent = `คอมพิวเตอร์ (${label}): ${lan.pcIp || "-"} (วง ${lan.pcSubnet}x) — FixitShieldPro-WiFi`;
           }
         }
         if (window.electronAPI.getNoDebugBridgeStatus) {
@@ -5204,7 +5339,7 @@ export function initFixitShieledEngine(): () => void {
         showToast("ลิงก์ LAN จะถูกสร้างอัตโนมัติบนโปรแกรม Windows Desktop ครับ", "info");
         return;
       }
-      copyTextSafe(url, "คัดลอกลิงก์ No-Debug LAN Bridge แล้ว — เปิดบน Chrome มือถือในเราเตอร์เดียวกันได้เลย ✓");
+      copyTextSafe(url, "คัดลอกลิงก์ FixitShieldPro-WiFi แล้ว — เปิดบน Chrome มือถือในเราเตอร์เดียวกันได้เลย ✓");
     });
 
     document.getElementById("bridgeRestartBtn")?.addEventListener("click", async () => {
@@ -5214,14 +5349,20 @@ export function initFixitShieledEngine(): () => void {
       }
       const st = await window.electronAPI.restartNoDebugBridge();
       renderBridgeStatus(st);
-      showToast(st && st.running ? "รีสตาร์ท No-Debug LAN Bridge สำเร็จ ✓" : "เริ่มระบบ Bridge ไม่สำเร็จ", st && st.running ? "success" : "error");
+      showToast(st && st.running ? "รีสตาร์ท QR Bridge (FixitShieldPro-WiFi) สำเร็จ ✓" : "เริ่มระบบ Bridge ไม่สำเร็จ", st && st.running ? "success" : "error");
     });
 
     if (hasElectron) {
       if (window.electronAPI.onNoDebugBridgePaired) {
         window.electronAPI.onNoDebugBridgePaired((dev) => {
-          addLog(`[NO-DEBUG BRIDGE] มือถือเชื่อมต่อแล้ว: ${dev.model} (${dev.os}) • ${dev.ip}`);
-          showToast(`มือถือเชื่อมต่อแบบไม่เปิด Debug สำเร็จ (${dev.model}) ✓`, "success");
+          addLog(`[QR CAMERA] มือถือเชื่อมต่อผ่าน FixitShieldPro-WiFi แล้ว: ${dev.model} (${dev.os}) • ${dev.ip}`);
+          showToast(`มือถือเชื่อมต่อผ่าน QR สำเร็จ (${dev.model}) — พร้อมดูข้อมูล & ตรวจไวรัส ✓`, "success");
+          showHomeQrConnectedBanner(
+            `เชื่อมต่อผ่านกล้อง QR สำเร็จ (${dev.model}) ✓`,
+            buildBridgeDeviceSummary(dev),
+            false
+          );
+          switchMainTab("connect");
           refreshLanAndBridgeStatus();
         });
       }

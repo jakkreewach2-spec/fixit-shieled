@@ -77,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELD PRO • V2.5 — ANTI-VIRUS ANDROID SUITE</span>
+        <span>FIXIT SHIELD PRO • V2.6 — ANTI-VIRUS ANDROID SUITE</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -222,7 +222,7 @@ export default function App() {
                 Fixit Shield Pro
               </div>
               <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
-                V2.5
+                V2.6
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
                 เสียบสาย USB แล้วพร้อมทำงานทันที<br/>ตรวจจับรุ่นไว &amp; แสดงจอมือถือแบบเรียลไทม์
@@ -264,7 +264,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • 5-Threat Shield</span>
-              <span>V2.5</span>
+              <span>V2.6</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -302,7 +302,7 @@ export default function App() {
                   Fixit Shield Pro
                 </h1>
                 <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
-                  V2.5
+                  V2.6
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
@@ -523,8 +523,88 @@ export default function App() {
           </div>
         </div>
 
-        {/* TAB CONTENT: 3-Step Cards + Live Auto Pipeline (Matches 66563.jpg) */}
+        {/* TAB CONTENT: Home QR Wireless Connect Hub + 3-Step Cards + Live Auto Pipeline */}
         <div id="tab-connect" className="space-y-3">
+          {/* HOME SCREEN AUTO QR CONNECT HUB (FixitShieldPro-WiFi) */}
+          <div id="homeQrConnectHub" className="glass-panel rounded-2xl p-3.5 space-y-2.5 border-emerald-500/40 bg-gradient-to-br from-[#0A182D] via-[#0B162C] to-[#081222]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[11px] font-extrabold">
+                  📶 ชื่อ Wi-Fi โปรแกรม: <span id="homeProgramWifiName" className="font-mono-code text-white">FixitShieldPro-WiFi</span>
+                </span>
+                <span id="homeNetBadge" className="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold">กำลังตรวจเครือข่าย...</span>
+                <span id="homeQrGlobalStatus" className="text-[11px] text-sky-300 font-semibold">สแกน QR เพื่อเชื่อมต่อ &amp; เริ่มทำงานอัตโนมัติ</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button id="homeStartHotspotBtn" type="button" className="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold shadow">📶 เปิด Wi-Fi โปรแกรม</button>
+                <button id="homeQrRefreshBtn" type="button" className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow">↻ QR ใหม่</button>
+                <button id="homeCopyBridgeBtn" type="button" className="btn-tone-soft px-2.5 py-1.5 rounded-xl text-[11px]">📋 คัดลอกลิงก์</button>
+              </div>
+            </div>
+
+            {/* Live Connected Device Banner (shown automatically as soon as phone scans either QR) */}
+            <div id="homeQrConnectedCard" className="hidden rounded-xl bg-emerald-500/15 border border-emerald-400/50 p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                  <strong id="homeQrConnTitle" className="text-xs font-extrabold text-emerald-200">เชื่อมต่อมือถือผ่าน QR สำเร็จแล้ว ✓</strong>
+                </div>
+                <div id="homeQrConnMeta" className="text-[11px] text-slate-200 mt-0.5 truncate">กำลังอ่านข้อมูลเครื่อง...</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button id="homeQrAutoScanBtn" type="button" className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow">🛡 สแกนไวรัสทันที</button>
+                <button id="homeQrOpenMonthlyBtn" type="button" className="btn-tone-soft px-2.5 py-1.5 rounded-xl text-[11px]">🛠 Safe Mode / MTP</button>
+              </div>
+            </div>
+
+            {/* Optional Windows Hotspot Join QR (FixitShieldPro-WiFi) */}
+            <div id="homeHotspotQrBox" className="hidden rounded-xl bg-[#080E1C] border border-sky-400/45 p-2.5 flex flex-wrap items-center gap-3">
+              <div className="bg-white p-1.5 rounded-lg shrink-0 w-24 h-24 flex items-center justify-center">
+                <img id="homeHotspotQrImg" alt="FixitShieldPro-WiFi Hotspot QR" className="w-20 h-20 object-contain hidden" />
+              </div>
+              <div className="min-w-0 flex-1 text-xs space-y-1">
+                <div className="font-bold text-sky-300">📶 Wi-Fi โปรแกรมพร้อมใช้งาน: <span id="homeHotspotSsid" className="text-white font-mono-code">FixitShieldPro-WiFi</span></div>
+                <div className="text-[11px] text-slate-200">รหัสผ่าน Wi-Fi: <strong id="homeHotspotPass" className="font-mono-code text-emerald-300">-</strong> (สแกน QR เพื่อต่อ Wi-Fi นี้ได้เลย)</div>
+                <div id="homeHotspotMsg" className="text-[10px] text-slate-400"></div>
+              </div>
+            </div>
+
+            {/* Compact Dual Scannable QR Cards right on Home Screen */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {/* Camera QR (Regular Phone Info & No-Debug Cleanup) */}
+              <div className="rounded-xl bg-[#080E1C] border border-sky-500/35 p-2.5 flex items-center gap-3">
+                <div className="bg-white p-1.5 rounded-xl shrink-0 w-24 h-24 flex items-center justify-center shadow">
+                  <img id="homeQrBridgeImg" alt="สแกนด้วยกล้องปกติ" className="w-20 h-20 object-contain hidden" />
+                  <span id="homeQrBridgePlaceholder" className="text-[9px] text-slate-600 text-center font-bold">สร้างบน<br/>Windows PC</span>
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[9px] font-bold">สแกนผ่านกล้องปกติ</span>
+                    <span id="homeQrBridgeBadge" className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[9px] font-bold">รอสแกน</span>
+                  </div>
+                  <div className="text-xs font-extrabold text-white">ดูข้อมูลเครื่อง &amp; ตรวจไฟล์ APK ไร้สาย</div>
+                  <div id="homeQrBridgeStatus" className="text-[10px] text-slate-300 leading-snug">เปิดกล้องมือถือสแกนได้เลย — ไม่ต้องเปิด USB Debug (รองรับคอมไม่มี Wi-Fi)</div>
+                </div>
+              </div>
+
+              {/* Wireless Debugging QR (Full 5-Threat Virus Scan & Removal) */}
+              <div className="rounded-xl bg-[#080E1C] border border-emerald-500/35 p-2.5 flex items-center gap-3">
+                <div className="bg-white p-1.5 rounded-xl shrink-0 w-24 h-24 flex items-center justify-center shadow">
+                  <img id="homeQrAdbImg" alt="Wireless Debugging QR" className="w-20 h-20 object-contain hidden" />
+                  <span id="homeQrAdbPlaceholder" className="text-[9px] text-slate-600 text-center font-bold">กำลังสร้าง<br/>QR...</span>
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[9px] font-bold">ลบไวรัสไร้สายเต็มระบบ</span>
+                    <span id="homeQrAdbBadge" className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-300 text-[9px] font-bold">กำลังรอสแกน</span>
+                  </div>
+                  <div className="text-xs font-extrabold text-white">จับคู่ Wireless Debug &amp; สแกนอัตโนมัติ</div>
+                  <div id="homeQrAdbStatus" className="text-[10px] text-slate-300 leading-snug">Android 11+: Wireless Debugging → จับคู่ด้วย QR Code (สแกนปุ๊บเริ่มสแกนไวรัสทันที)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* AVA5-STYLE 3-STEP ACTION STACK (Exact Match to Reference) */}
           <div id="avaActionStack" className="ava-stack-shell rounded-2xl p-3 space-y-2.5">
             {/* Card 01: สแกนไวรัสด่วน */}
@@ -627,7 +707,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.5</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.6</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิดอัตโนมัติ</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -1366,9 +1446,9 @@ export default function App() {
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V2.5
+          SERVER : OK • V2.6
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.5</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.6</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 

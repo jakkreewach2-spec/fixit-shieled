@@ -1,9 +1,13 @@
-# Fixit Shield Pro (V2.5)
+# Fixit Shield Pro (V2.6)
 
 All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Windows Desktop Electron + ADB + scrcpy + WebUSB).
 
 ## Key Features
-- **Dual Auto QR Code Pairing Hub (New in V2.5)**: Generates two crisp offline QR codes automatically using `qrcode`:
+- **Home Screen QR Wireless Connect Hub & Auto-Start (New in V2.6)**:
+  - Placed directly on the **Home Screen** so regular phones can connect by scanning with their normal **Camera** (to inspect real device info, screen/CPU/RAM hint, suspicious APKs & Safe Mode guide) or via **Android 11+ Wireless Debugging QR** (to auto-pair, auto-connect, display live status, and **automatically launch the 5-Threat virus scan**).
+  - **Fixed Windows QR Pairing Bugs**: Enables `ADB_MDNS_OPENSCREEN=1` for reliable Windows mDNS QR discovery, detects both `IP:Port` and `_adb-tls-connect` wireless serials consistently, and supports alphanumeric QR pairing passwords safely.
+  - **Program Wi-Fi Name (`FixitShieldPro-WiFi`)**: Brands QR pairing services, Home Screen badge, and mobile companion page as `FixitShieldPro-WiFi`. Includes a real Windows Mobile Hotspot helper (`netsh wlan set hostednetwork`) for Wi-Fi-capable PCs, with an honest LAN-router fallback for Ethernet-only desktop PCs without a Wi-Fi card.
+- **Dual Auto QR Code Pairing Hub**: Generates two crisp offline QR codes automatically using `qrcode`:
   1. **QR #1 — Android 11+ Wireless Debugging Auto-Pair (`WIFI:T:ADB;S:...;P:...;;`)**: Scan directly in Android Settings → Wireless Debugging → Pair device with QR code. Auto-pairs via mDNS, auto-connects, and immediately launches the 5-Threat virus scanner (no typing IP/port/6-digit code!).
   2. **QR #2 — Monthly-Plan / No-Debug LAN Bridge QR**: Scan with the normal camera/LINE/Chrome (NO USB or Wireless Debug required, works even on Ethernet-only PCs without Wi-Fi). Opens the mobile companion page to inspect suspicious APK metadata, read brand-specific Safe Mode virus removal guides, and sync the 6-step cleanup checklist directly back to PC.
 - **Wi-Fi / LAN Saved Profiles, Ethernet-Only PC Support & Startup Auto-Connect**: Create named profiles (e.g. `Wi-Fi ร้าน`, `A54 โต๊ะ 1`) with `IP:Port`, supports desktop PCs with **no Wi-Fi adapter** (Ethernet LAN cable plugged into the same router as the phone's Wi-Fi), includes direct TCP LAN reachability testing (`ทดสอบ LAN`), and automatically connects saved profiles on program startup.
@@ -24,7 +28,7 @@ All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Window
 ## How to Push Updates to GitHub
 1. Create a new repository on [GitHub](https://github.com/new) (e.g. `fixit-shield-pro`).
 2. Double-click `PUSH_TO_GITHUB.bat` inside this folder.
-3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.5`).
+3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.6`).
 
 ## Versioning Rule
-Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).
+Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).

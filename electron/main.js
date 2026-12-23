@@ -36,6 +36,8 @@ const {
   startQrWirelessPairing,
   pollQrWirelessPairing,
   stopQrWirelessPairing,
+  getProgramWifiInfo,
+  createProgramWifiHotspot,
   getLocalLanInfo,
   probeLanEndpoint,
   connectSavedProfilesAuto,
@@ -385,4 +387,10 @@ ipcMain.handle("adb:qr-poll", async () => {
 });
 ipcMain.handle("adb:qr-stop", async () => {
   return stopQrWirelessPairing();
+});
+ipcMain.handle("net:program-wifi-info", async () => {
+  return await getProgramWifiInfo();
+});
+ipcMain.handle("net:start-program-hotspot", async () => {
+  return await createProgramWifiHotspot();
 });

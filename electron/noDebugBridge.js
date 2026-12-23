@@ -105,10 +105,11 @@ function buildCompanionHtml(token, pcIp) {
 </head>
 <body>
   <div class="card">
-    <span class="badge">สแกน QR เชื่อมต่อ • ไม่ต้องเปิด USB Debug</span>
-    <h1>Fixit Shield Pro V2.5</h1>
+    <span class="badge">FixitShieldPro-WiFi • สแกน QR เชื่อมต่ออัตโนมัติ</span>
+    <h1>Fixit Shield Pro V2.6</h1>
     <p>คอมพิวเตอร์ PC: <strong>${safeIp}</strong> • ใช้งานผ่าน Wi-Fi/LAN วงเดียวกันได้แม้คอมไม่มีการ์ด Wi-Fi และแม้เครื่องติดล็อกรายเดือน</p>
-    <div id="pairStatus" class="ok">กำลังยืนยันการเชื่อมต่อกับคอมพิวเตอร์...</div>
+    <div id="pairStatus" class="ok">กำลังยืนยันการเชื่อมต่อและส่งข้อมูลเครื่องเข้าคอมพิวเตอร์...</div>
+    <div id="devInfoBox" class="item" style="display:none;color:#cbd5e1;margin-top:8px"></div>
   </div>
 
   <div class="card">
@@ -154,14 +155,31 @@ async function postJson(path, body) {
 }
 async function pairNow() {
   try {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const res = await postJson("/api/pair", {
       screen: screen.width + "x" + screen.height,
-      lang: navigator.language || "th"
+      lang: navigator.language || "th",
+      cores: navigator.hardwareConcurrency || 0,
+      memoryGb: navigator.deviceMemory || 0,
+      networkType: conn && conn.effectiveType ? conn.effectiveType : ""
     });
     const el = document.getElementById("pairStatus");
+    const infoEl = document.getElementById("devInfoBox");
     if (res && res.ok) {
       el.className = "ok";
-      el.textContent = "เชื่อมต่อกับคอมพิวเตอร์ PC สำเร็จแล้ว (" + (res.model || "Android") + " • " + (res.os || "") + ") ✓";
+      el.textContent = "เชื่อมต่อกับ FixitShieldPro-WiFi สำเร็จแล้ว (" + (res.model || "Android") + " • " + (res.os || "") + ") ✓";
+      if (infoEl) {
+        infoEl.style.display = "block";
+        const parts = [
+          "รุ่น: " + (res.model || "-"),
+          "ระบบ: " + (res.os || "-"),
+          "จอ: " + (res.screen || "-"),
+          "IP: " + (res.ip || "-")
+        ];
+        if (res.cores) parts.push("CPU: " + res.cores + " cores");
+        if (res.memoryGb) parts.push("RAM: ~" + res.memoryGb + " GB");
+        infoEl.textContent = parts.join(" • ");
+      }
     } else {
       el.className = "err";
       el.textContent = (res && res.message) || "จับคู่ไม่สำเร็จ กรุณาสแกนหรือเปิดลิงก์ใหม่อีกครั้ง";
@@ -288,11 +306,18 @@ async function handleRequest(req, res) {
       }
       const remoteRaw = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
       const uaInfo = parseAndroidFromUa(req.headers["user-agent"] || "");
+      const cores = Number(body.cores) || 0;
+      const memoryGb = Number(body.memoryGb) || 0;
       bridgeState.pairedDevice = {
         ip: remoteRaw,
         model: uaInfo.model,
         os: uaInfo.os,
         screen: String(body.screen || "").slice(0, 32),
+        lang: String(body.lang || "").slice(0, 16),
+        cores: cores > 0 && cores <= 64 ? cores : 0,
+        memoryGb: memoryGb > 0 && memoryGb <= 64 ? memoryGb : 0,
+        networkType: String(body.networkType || "").slice(0, 16),
+        wifiName: "FixitShieldPro-WiFi",
         pairedAt: new Date().toLocaleTimeString("th-TH")
       };
       if (typeof eventCallbacks.onPaired === "function") {
