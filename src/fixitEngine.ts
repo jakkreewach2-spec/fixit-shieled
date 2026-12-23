@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* Fixit Shield Pro V2.2 — Full Interactive Engine (Exact USB Model Match + No-Debug MTP Cleaner + Wireless ADB + Repair Suite) */
+/* Fixit Shield Pro V2.3 — Full Interactive Engine (Auto Wi-Fi ADB IP:Port + No-Debug MTP Cleaner + Exact USB Model Match + Repair Suite) */
 
 let initialized = false;
 
@@ -262,7 +262,7 @@ export function initFixitShieledEngine(): () => void {
       deepscan:  { title: "🔍 สแกนละเอียด (ติ๊กเลือกลบเอง)", sub: "ตรวจสอบความเสี่ยงทีละแอพ และติ๊กเลือกเฉพาะรายการที่ต้องการลบได้เอง" },
       parts:     { title: "🔧 ตารางอะไหล่เทียบ (หน้าจอ LCD / แบตเตอรี่)", sub: "เช็กรุ่นหน้าจอและรหัสแบตที่ใช้แทนกันได้ พร้อมบันทึกรายการอะไหล่ของร้าน" },
       repairhub: { title: "🧰 เครื่องมือซ่อม & เช็กลิสต์ QC 10 จุด", sub: "เช็กสุขภาพแบต/ฮาร์ดแวร์ รีบูตโหมดซ่อม เทสทัชสกรีน ติดตั้ง APK และบันทึกใบงาน" },
-      monthlydebug: { title: "🛠 สแกน & ลบไวรัส (เครื่องรายเดือน / ไม่เปิด Debug)", sub: "สแกนไฟล์ APK ผ่าน USB MTP • เชื่อมต่อ Wi-Fi Debugging • เช็กลิสต์ลบแอพโฆษณาผ่าน Safe Mode" },
+      monthlydebug: { title: "🛠 สแกน & ลบไวรัส (เครื่องรายเดือน / ไม่เปิด Debug)", sub: "เชื่อม Wi-Fi อัตโนมัติ (auto IP:Port) • สแกนไฟล์ APK ผ่าน USB MTP • เช็กลิสต์ลบแอพโฆษณาผ่าน Safe Mode" },
       devices:   { title: "⚙ จัดการระบบ บัญชี และอุปกรณ์", sub: "จัดการบัญชีไลเซนส์ โหมดนักพัฒนา อุปกรณ์ที่เชื่อมต่อ และเครื่องมือระบบ" },
       logs:      { title: "📋 บันทึกการทำงาน (Live ADB Logs)", sub: "ประวัติคำสั่ง ADB และการทำงานทั้งหมดแบบเรียลไทม์" }
     };
@@ -312,7 +312,7 @@ export function initFixitShieledEngine(): () => void {
         document.getElementById("tab-devices").classList.toggle("hidden", tab !== "devices");
         applyPageVisibility(tab);
         if (tab === "repairhub") { renderQcChecklist(); renderSavedTickets(); }
-        if (tab === "monthlydebug") { syncMonthlyDebugBrandFromDevice(); runMonthlyDebugStatusCheck(true); }
+        if (tab === "monthlydebug") { syncMonthlyDebugBrandFromDevice(); runMonthlyDebugStatusCheck(true); runWifiAutoDiscoverAndConnect(false); }
         if (tab === "allapps") renderAllAppsWorkspace();
         if (tab === "deepscan") renderDeepScanWorkspace();
         if (tab === "parts") renderPartsCatalog();
@@ -444,7 +444,7 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("sendApkBtn").addEventListener("click", () => showToast("สร้าง QR สำหรับดาวน์โหลด Fixit ADB Helper APK แล้ว"));
     document.getElementById("paidAppsBtn").addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn").addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.2 Desktop (Electron + ADB + scrcpy)"));
+    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.3 Desktop (Electron + ADB + scrcpy)"));
     document.getElementById("clearLogsBtn").addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
 
     // ==================== FULL AUTOMATED PIPELINE ENGINE ====================
@@ -1926,7 +1926,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shield Pro V2.2 เริ่มทำงานแล้ว (สแกนไวรัสเครื่องรายเดือน / ไม่เปิด Debug + Wi-Fi ADB + จับชื่อรุ่น USB ตรงรุ่น)");
+    addLog("Fixit Shield Pro V2.3 เริ่มทำงานแล้ว (Wi-Fi ADB ค้นหา IP:Port อัตโนมัติ + สแกนไวรัสเครื่องรายเดือน / ไม่เปิด Debug + จับชื่อรุ่น USB ตรงรุ่น)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -2108,7 +2108,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shield-Pro-V2.2-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V2.3-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2267,13 +2267,13 @@ export function initFixitShieledEngine(): () => void {
       let url = (db.downloadUrl || "").trim();
       const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shield-Pro-V2.2-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V2.3-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.2-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.3-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -4040,7 +4040,7 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ==================== V2.2 NO-DEBUG & MONTHLY-PLAN VIRUS CLEANER ====================
+    // ==================== V2.3 NO-DEBUG & MONTHLY-PLAN VIRUS CLEANER (AUTO WI-FI ADB) ====================
     const MONTHLY_DEBUG_GUIDES = {
       samsung: {
         title: "Samsung (เครื่องรายเดือน / Samsung Finance+ / Knox Guard)",
@@ -4515,42 +4515,289 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ---- Method 2: Real Wireless ADB Pair & Connect ----
+    // ---- Method 2: Auto-Discovery Wireless ADB (IP:Port Auto-Fill + Instant Connect + Auto Scan) ----
+    const WIFI_ADB_LAST_IP_KEY = "fixit_last_wifi_adb_ip";
+    let wifiDiscoverBusy = false;
+
+    function getSavedWifiAdbIp() {
+      try { return (localStorage.getItem(WIFI_ADB_LAST_IP_KEY) || "").trim(); } catch (_) { return ""; }
+    }
+    function saveLastWifiAdbIp(ipPort) {
+      const clean = String(ipPort || "").trim();
+      if (!/^\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}$/.test(clean)) return;
+      try { localStorage.setItem(WIFI_ADB_LAST_IP_KEY, clean); } catch (_) {}
+    }
+
+    function setWifiAutoBadge(text, tone) {
+      const badge = document.getElementById("mdbgWifiAutoBadge");
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = tone === "ok"
+        ? "px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold"
+        : tone === "warn"
+          ? "px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold"
+          : tone === "sky"
+            ? "px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[10px] font-bold"
+            : tone === "err"
+              ? "px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-400/50 text-rose-200 text-[10px] font-bold"
+              : "px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold";
+    }
+
     function showWifiStatus(msg, tone) {
       const box = document.getElementById("mdbgWifiStatusBox");
       if (!box) return;
       box.classList.remove("hidden");
       box.textContent = msg;
       box.className = tone === "ok"
-        ? "rounded-xl bg-emerald-500/15 border border-emerald-400/45 p-2.5 text-[11px] text-emerald-200"
+        ? "rounded-xl bg-emerald-500/15 border border-emerald-400/45 p-2.5 text-[11px] text-emerald-200 leading-relaxed"
         : tone === "err"
-          ? "rounded-xl bg-rose-500/15 border border-rose-400/45 p-2.5 text-[11px] text-rose-200"
-          : "rounded-xl bg-[#080E1C] border border-[#223557] p-2.5 text-[11px] text-slate-200";
+          ? "rounded-xl bg-rose-500/15 border border-rose-400/45 p-2.5 text-[11px] text-rose-200 leading-relaxed"
+          : "rounded-xl bg-[#080E1C] border border-[#223557] p-2.5 text-[11px] text-slate-200 leading-relaxed";
     }
 
-    document.getElementById("mdbgPairNowBtn")?.addEventListener("click", async () => {
-      const ipPort = (document.getElementById("mdbgPairIpInput")?.value || "").trim();
+    function renderDiscoveredWifiTargets(res) {
+      const hint = document.getElementById("mdbgPcSubnetHint");
+      if (hint && res) {
+        const netText = res.pcIp ? `${res.pcIp} (วง ${res.pcSubnet}x)` : (res.pcSubnet ? `วง ${res.pcSubnet}x` : "ยังไม่ทราบวง LAN");
+        hint.textContent = `วง Wi-Fi คอมพิวเตอร์: ${netText} — ให้มือถือต่อ Wi-Fi เดียวกัน`;
+      }
+      const list = document.getElementById("mdbgDiscoveredList");
+      if (!list) return;
+      const cList = (res && Array.isArray(res.connectTargets)) ? res.connectTargets : [];
+      const pList = (res && Array.isArray(res.pairingTargets)) ? res.pairingTargets : [];
+      if (cList.length === 0 && pList.length === 0) {
+        list.classList.add("hidden");
+        list.innerHTML = "";
+        return;
+      }
+      list.classList.remove("hidden");
+      const chips = [];
+      cList.forEach((t) => {
+        chips.push(`<button type="button" class="mdbg-pick-connect w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-[11px] text-emerald-200 transition" data-ip="${escapeAttr(t.ipPort)}"><span>● พร้อมเชื่อมต่อ: <strong class="font-mono-code text-white">${escapeAttr(t.ipPort)}</strong></span><span class="text-[10px] underline">กรอกอัตโนมัติ</span></button>`);
+      });
+      pList.forEach((t) => {
+        chips.push(`<button type="button" class="mdbg-pick-pair w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-[11px] text-sky-200 transition" data-ip="${escapeAttr(t.ipPort)}"><span>◎ รอจับคู่ (6 หลัก): <strong class="font-mono-code text-white">${escapeAttr(t.ipPort)}</strong></span><span class="text-[10px] underline">เลือกพอร์ตนี้</span></button>`);
+      });
+      list.innerHTML = chips.join("");
+    }
+
+    document.getElementById("mdbgDiscoveredList")?.addEventListener("click", (e) => {
+      const cBtn = e.target.closest(".mdbg-pick-connect");
+      if (cBtn && cBtn.dataset.ip) {
+        const cIn = document.getElementById("mdbgConnectIpInput");
+        if (cIn) cIn.value = cBtn.dataset.ip;
+        saveLastWifiAdbIp(cBtn.dataset.ip);
+        showWifiStatus(`กรอก IP:Port เชื่อมต่อ (${cBtn.dataset.ip}) แล้ว — กด 'เชื่อมต่อ' เพื่อเข้าสแกนไวรัสทันที`, "ok");
+        document.getElementById("mdbgConnectNowBtn")?.focus();
+        return;
+      }
+      const pBtn = e.target.closest(".mdbg-pick-pair");
+      if (pBtn && pBtn.dataset.ip) {
+        const pIn = document.getElementById("mdbgPairIpInput");
+        if (pIn) pIn.value = pBtn.dataset.ip;
+        updatePairCmdPreview();
+        showWifiStatus(`กรอก IP:Port จับคู่ (${pBtn.dataset.ip}) แล้ว — ใส่รหัส 6 หลักจากจอมือถือแล้วกด 'จับคู่ & เชื่อมต่อ'`, "info");
+        document.getElementById("mdbgPairCodeInput")?.focus();
+      }
+    });
+
+    function launchVirusScanAfterWifiConnect(serialLabel) {
+      state.connMode = "WI-FI";
+      const badgeLbl = document.getElementById("connBadgeLabel");
+      if (badgeLbl) badgeLbl.textContent = "WI-FI";
+      const modeWifiBtn = document.getElementById("modeWifiBtn");
+      const modeUsbBtn = document.getElementById("modeUsbBtn");
+      if (modeWifiBtn) modeWifiBtn.className = "btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold";
+      if (modeUsbBtn) modeUsbBtn.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#0D1629] border border-[#1D2D4D] text-slate-300";
+
+      setTimeout(() => {
+        switchMainTab("connect");
+        showToast(`เชื่อมต่อ Wi-Fi (${serialLabel || "ADB"}) สำเร็จ! กำลังเตรียมสแกนไวรัสอัตโนมัติ ✓`, "success");
+        // Ensure Electron fast ADB device state is applied, then start the 5-Threat virus scan automatically
+        let tries = 0;
+        const waitReady = setInterval(async () => {
+          tries += 1;
+          if (state.usbConnected && state.usbDebugAuthorized) {
+            clearInterval(waitReady);
+            if (typeof runFullAutomatedPipeline === "function") runFullAutomatedPipeline();
+            return;
+          }
+          if (hasElectron && window.electronAPI.listDevicesFast && tries % 2 === 1) {
+            try {
+              const fastList = await window.electronAPI.listDevicesFast();
+              const wifiDev = (fastList || []).find((d) => d.serial === serialLabel || d.mode === "WI-FI" || (serialLabel && d.serial && d.serial.includes(serialLabel))) || (fastList || [])[0];
+              if (wifiDev && typeof applyConnectedElectronDevice === "function") {
+                applyConnectedElectronDevice(wifiDev, false);
+                clearInterval(waitReady);
+                setTimeout(() => {
+                  if (state.usbConnected && state.usbDebugAuthorized && typeof runFullAutomatedPipeline === "function") {
+                    runFullAutomatedPipeline();
+                  }
+                }, 250);
+                return;
+              }
+            } catch (_) {}
+          }
+          if (tries >= 8) {
+            clearInterval(waitReady);
+            if (state.usbConnected && state.usbDebugAuthorized && typeof runFullAutomatedPipeline === "function") {
+              runFullAutomatedPipeline();
+            }
+          }
+        }, 350);
+      }, 650);
+    }
+
+    async function runWifiAutoDiscoverAndConnect(autoConnect = true) {
+      if (wifiDiscoverBusy) return;
+      const savedIp = getSavedWifiAdbIp();
+      const cInput = document.getElementById("mdbgConnectIpInput");
+      const pInput = document.getElementById("mdbgPairIpInput");
+      if (cInput && !cInput.value.trim() && savedIp) cInput.value = savedIp;
+
+      const hint = document.getElementById("mdbgPcSubnetHint");
+      if (!hasElectron || !window.electronAPI.autoConnectWirelessAdb || !window.electronAPI.discoverWirelessAdb) {
+        if (hint) hint.textContent = "วง Wi-Fi คอมพิวเตอร์: ใช้งานค้นหา IP:Port อัตโนมัติได้บนโปรแกรม Windows PC (ดาวน์โหลดด้านบน)";
+        if (autoConnect) {
+          setWifiAutoBadge("โหมดเว็บ", "warn");
+          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.3) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
+          showToast("กรุณาใช้โปรแกรม Windows Desktop เพื่อค้นหา IP:Port และเชื่อม Wi-Fi อัตโนมัติครับ", "info");
+        }
+        return;
+      }
+
+      wifiDiscoverBusy = true;
+      const autoBtn = document.getElementById("mdbgAutoConnectBtn");
+      if (autoConnect && autoBtn) {
+        autoBtn.disabled = true;
+        setWifiAutoBadge("กำลังค้นหา...", "sky");
+        showWifiStatus("กำลังค้นหา IP:Port มือถือในวง Wi-Fi เดียวกันอัตโนมัติ (mDNS)...", "info");
+      }
+
+      try {
+        if (!autoConnect) {
+          const disc = await window.electronAPI.discoverWirelessAdb();
+          renderDiscoveredWifiTargets(disc);
+          if (disc.connectedSerial) {
+            if (cInput && /^\d{1,3}(?:\.\d{1,3}){3}:\d{1,5}$/.test(disc.connectedSerial)) cInput.value = disc.connectedSerial;
+            setWifiAutoBadge("เชื่อมต่อแล้ว", "ok");
+            showWifiStatus(disc.message || `เชื่อมต่อไร้สายอยู่แล้ว (${disc.connectedSerial})`, "ok");
+          } else if (disc.connectTargets && disc.connectTargets.length > 0) {
+            if (cInput) cInput.value = disc.connectTargets[0].ipPort;
+            setWifiAutoBadge("พบ IP:Port แล้ว", "ok");
+            showWifiStatus(`${disc.message} — กดปุ่ม 'ค้นหา IP:Port & เชื่อมต่อมือถือทันที' เพื่อเข้าสแกนไวรัสได้เลย`, "ok");
+          } else if (disc.pairingTargets && disc.pairingTargets.length > 0) {
+            if (pInput) pInput.value = disc.pairingTargets[0].ipPort;
+            updatePairCmdPreview();
+            setWifiAutoBadge("กรอกรหัส 6 หลัก", "sky");
+            showWifiStatus(disc.message, "info");
+          } else {
+            setWifiAutoBadge("พร้อมค้นหา", "default");
+          }
+          return;
+        }
+
+        const res = await window.electronAPI.autoConnectWirelessAdb(savedIp);
+        renderDiscoveredWifiTargets(res);
+        if (res.pairIpPort && pInput) {
+          pInput.value = res.pairIpPort;
+          updatePairCmdPreview();
+        }
+        if (res.connectIpPort && cInput) {
+          cInput.value = res.connectIpPort;
+        }
+
+        if (res.ok && res.connected) {
+          if (res.connectIpPort) saveLastWifiAdbIp(res.connectIpPort);
+          setWifiAutoBadge("เชื่อมต่อแล้ว", "ok");
+          showWifiStatus(res.message || "เชื่อมต่อ Wi-Fi สำเร็จแล้ว", "ok");
+          addLog(`[WIFI AUTO] ${res.message}`);
+          launchVirusScanAfterWifiConnect(res.serial || res.connectIpPort);
+        } else if (res.needsPairing) {
+          setWifiAutoBadge("กรอกรหัส 6 หลัก", "sky");
+          showWifiStatus(res.message || "กรอกรหัสจับคู่ 6 หลักจากมือถือแล้วกด 'จับคู่ & เชื่อมต่อทันที'", "info");
+          addLog(`[WIFI AUTO] พบพอร์ตจับคู่อัตโนมัติ: ${res.pairIpPort}`);
+          document.getElementById("mdbgPairCodeInput")?.focus();
+        } else {
+          setWifiAutoBadge("ยังไม่พบเครื่อง", "warn");
+          showWifiStatus(res.message || "ยังไม่พบมือถือในวง Wi-Fi เดียวกัน", "err");
+          showToast(res.message || "ยังไม่พบมือถือในวง Wi-Fi เดียวกัน", "error");
+        }
+      } catch (err) {
+        setWifiAutoBadge("ผิดพลาด", "err");
+        showWifiStatus("ค้นหา IP:Port ไม่สำเร็จ: " + err.message, "err");
+      } finally {
+        wifiDiscoverBusy = false;
+        if (autoBtn) autoBtn.disabled = false;
+      }
+    }
+
+    // Pre-fill last connected Wi-Fi IP:Port if saved
+    (() => {
+      const saved = getSavedWifiAdbIp();
+      const cIn = document.getElementById("mdbgConnectIpInput");
+      if (saved && cIn && !cIn.value.trim()) cIn.value = saved;
+    })();
+
+    document.getElementById("mdbgAutoConnectBtn")?.addEventListener("click", () => {
+      runWifiAutoDiscoverAndConnect(true);
+    });
+
+    document.getElementById("mdbgPairAndConnectBtn")?.addEventListener("click", async () => {
+      const pairIpPort = (document.getElementById("mdbgPairIpInput")?.value || "").trim();
       const pairingCode = (document.getElementById("mdbgPairCodeInput")?.value || "").trim();
-      if (!ipPort || !pairingCode) {
-        showWifiStatus("กรุณากรอก IP:Port และรหัสจับคู่ 6 หลักจากหน้า Wireless Debugging บนมือถือ", "err");
+      const connectIpPort = (document.getElementById("mdbgConnectIpInput")?.value || "").trim();
+      if (!pairingCode) {
+        showWifiStatus("กรุณากรอกรหัสจับคู่ 6 หลักจากหน้า 'จับคู่อุปกรณ์ด้วยรหัส' บนมือถือ (ช่อง IP:Port เว้นว่างให้ระบบค้นหาเองได้)", "err");
+        document.getElementById("mdbgPairCodeInput")?.focus();
         return;
       }
-      if (!hasElectron || !window.electronAPI.pairWirelessAdb) {
-        copyTextSafe(`adb pair ${ipPort} ${pairingCode}`, "คัดลอกคำสั่ง adb pair แล้ว (เชื่อมอัตโนมัติใช้ได้บนโปรแกรม Windows PC) ✓");
-        showWifiStatus("คัดลอกคำสั่ง adb pair แล้ว — บนโปรแกรม Windows Desktop สามารถกดจับคู่ได้โดยตรงทันที", "info");
+      if (!hasElectron || !window.electronAPI.pairAndConnectWirelessAdb) {
+        const previewIp = pairIpPort || "192.168.1.50:37421";
+        copyTextSafe(`adb pair ${previewIp} ${pairingCode}`, "คัดลอกคำสั่ง adb pair แล้ว (จับคู่อัตโนมัติใช้ได้บนโปรแกรม Windows PC) ✓");
+        showWifiStatus("คัดลอกคำสั่ง adb pair แล้ว — บนโปรแกรม Windows Desktop ระบบจะจับคู่และเชื่อมต่อสแกนไวรัสให้อัตโนมัติในขั้นตอนเดียว", "info");
         return;
       }
-      showWifiStatus("กำลังจับคู่ Wireless Debugging...", "info");
-      const res = await window.electronAPI.pairWirelessAdb({ ipPort, pairingCode });
-      showWifiStatus(res.message || "-", res.ok ? "ok" : "err");
-      addLog(`[WIFI ADB PAIR] ${res.message}`);
-      showToast(res.message || "-", res.ok ? "success" : "error");
+      const btn = document.getElementById("mdbgPairAndConnectBtn");
+      if (btn) btn.disabled = true;
+      setWifiAutoBadge("กำลังจับคู่...", "sky");
+      showWifiStatus("กำลังจับคู่ด้วยรหัส 6 หลัก และค้นหาพอร์ตเชื่อมต่ออัตโนมัติ...", "info");
+      try {
+        const res = await window.electronAPI.pairAndConnectWirelessAdb({ pairIpPort, pairingCode, connectIpPort });
+        if (res.pairIpPort) {
+          const pIn = document.getElementById("mdbgPairIpInput");
+          if (pIn) pIn.value = res.pairIpPort;
+          updatePairCmdPreview();
+        }
+        if (res.connectIpPort) {
+          const cIn = document.getElementById("mdbgConnectIpInput");
+          if (cIn) cIn.value = res.connectIpPort;
+        }
+        showWifiStatus(res.message || "-", res.ok && res.connected ? "ok" : res.ok ? "info" : "err");
+        addLog(`[WIFI PAIR+CONNECT] ${res.message}`);
+        showToast(res.message || "-", res.ok && res.connected ? "success" : res.ok ? "info" : "error");
+        if (res.ok && res.connected) {
+          if (res.connectIpPort) saveLastWifiAdbIp(res.connectIpPort);
+          setWifiAutoBadge("เชื่อมต่อแล้ว", "ok");
+          launchVirusScanAfterWifiConnect(res.serial || res.connectIpPort);
+        } else if (res.ok) {
+          setWifiAutoBadge("จับคู่แล้ว", "warn");
+          document.getElementById("mdbgConnectIpInput")?.focus();
+        } else {
+          setWifiAutoBadge("จับคู่ไม่สำเร็จ", "err");
+        }
+      } catch (err) {
+        setWifiAutoBadge("จับคู่ไม่สำเร็จ", "err");
+        showWifiStatus("จับคู่และเชื่อมต่อไม่สำเร็จ: " + err.message, "err");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     });
 
     document.getElementById("mdbgConnectNowBtn")?.addEventListener("click", async () => {
       const ipPort = (document.getElementById("mdbgConnectIpInput")?.value || "").trim();
       if (!ipPort) {
-        showWifiStatus("กรุณากรอก IP:Port หลักจากหน้า Wireless Debugging (ไม่ใช่พอร์ตหน้า Pairing Code)", "err");
+        runWifiAutoDiscoverAndConnect(true);
         return;
       }
       if (!hasElectron || !window.electronAPI.connectWirelessAdb) {
@@ -4558,16 +4805,18 @@ export function initFixitShieledEngine(): () => void {
         showWifiStatus("คัดลอกคำสั่ง adb connect แล้ว — บนโปรแกรม Windows Desktop สามารถกดเชื่อมต่อและสแกนได้ทันที", "info");
         return;
       }
-      showWifiStatus("กำลังเชื่อมต่อ Wireless ADB...", "info");
+      setWifiAutoBadge("กำลังเชื่อมต่อ...", "sky");
+      showWifiStatus(`กำลังเชื่อมต่อ Wireless ADB (${ipPort})...`, "info");
       const res = await window.electronAPI.connectWirelessAdb(ipPort);
       showWifiStatus(res.message || "-", res.ok ? "ok" : "err");
       addLog(`[WIFI ADB CONNECT] ${res.message}`);
       showToast(res.message || "-", res.ok ? "success" : "error");
       if (res.ok) {
-        setTimeout(() => {
-          switchMainTab("connect");
-          showToast("เชื่อมต่อไร้สายสำเร็จแล้ว! กด 'สแกนอีกครั้ง' เพื่อสแกนและกำจัดไวรัสเต็มระบบได้ทันที ✓", "success");
-        }, 700);
+        saveLastWifiAdbIp(ipPort);
+        setWifiAutoBadge("เชื่อมต่อแล้ว", "ok");
+        launchVirusScanAfterWifiConnect(ipPort);
+      } else {
+        setWifiAutoBadge("เชื่อมต่อไม่สำเร็จ", "err");
       }
     });
 

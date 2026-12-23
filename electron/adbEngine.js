@@ -1,6 +1,7 @@
 const { execFile } = require("child_process");
 const path = require("path");
 const fs = require("fs");
+const os = require("os");
 
 const IS_PACKAGED = process.resourcesPath && fs.existsSync(path.join(process.resourcesPath, "bin", "adb.exe"));
 const ADB_PATH = IS_PACKAGED
@@ -2117,6 +2118,216 @@ async function connectWirelessAdb(ipPort) {
   }
 }
 
+function getLocalLanInfo() {
+  try {
+    const nets = os.networkInterfaces() || {};
+    for (const name of Object.keys(nets)) {
+      for (const info of nets[name] || []) {
+        const isV4 = info && (info.family === "IPv4" || info.family === 4);
+        if (!isV4 || info.internal || !info.address) continue;
+        if (/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(info.address)) {
+          const parts = info.address.split(".");
+          return { pcIp: info.address, pcSubnet: `${parts[0]}.${parts[1]}.${parts[2]}.` };
+        }
+      }
+    }
+  } catch (_) {}
+  return { pcIp: "", pcSubnet: "192.168.1." };
+}
+
+function parseMdnsServices(raw) {
+  const connectTargets = [];
+  const pairingTargets = [];
+  const seenConnect = new Set();
+  const seenPair = new Set();
+  for (const line of String(raw || "").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || /^list of discovered/i.test(trimmed)) continue;
+    const ipMatch = trimmed.match(/(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})\s*$/);
+    if (!ipMatch || !isValidIpPort(ipMatch[1])) continue;
+    const ipPort = ipMatch[1];
+    const nameMatch = trimmed.match(/^(\S+)/);
+    const serviceName = nameMatch ? nameMatch[1] : ipPort;
+    if (/_adb-tls-pairing\._tcp/i.test(trimmed)) {
+      if (!seenPair.has(ipPort)) {
+        seenPair.add(ipPort);
+        pairingTargets.push({ name: serviceName, ipPort });
+      }
+    } else if (/_adb-tls-connect\._tcp/i.test(trimmed) || /_adb\._tcp/i.test(trimmed)) {
+      if (!seenConnect.has(ipPort)) {
+        seenConnect.add(ipPort);
+        connectTargets.push({ name: serviceName, ipPort });
+      }
+    }
+  }
+  return { connectTargets, pairingTargets };
+}
+
+async function discoverWirelessAdb() {
+  const { pcIp, pcSubnet } = getLocalLanInfo();
+  const [mdnsRaw, devRaw] = await Promise.all([
+    runAdb(["mdns", "services"], 6000).catch(() => ""),
+    runAdb(["devices", "-l"], 4000).catch(() => "")
+  ]);
+
+  const { connectTargets, pairingTargets } = parseMdnsServices(mdnsRaw);
+  let connectedSerial = "";
+  for (const line of String(devRaw || "").split(/\r?\n/)) {
+    const m = line.trim().match(/^(\S+)\s+device\b/);
+    if (m && (isValidIpPort(m[1]) || /_adb-tls-connect/i.test(m[1]))) {
+      connectedSerial = m[1];
+      break;
+    }
+  }
+
+  let message = "ไม่พบมือถือที่เปิด Wireless Debugging ในวง Wi-Fi เดียวกัน";
+  if (connectedSerial) {
+    message = `เชื่อมต่อไร้สายอยู่แล้ว (${connectedSerial}) ✓`;
+  } else if (connectTargets.length > 0) {
+    message = `พบมือถือพร้อมเชื่อมต่ออัตโนมัติ: ${connectTargets[0].ipPort}`;
+  } else if (pairingTargets.length > 0) {
+    message = `พบมือถือรอจับคู่ (Pairing): ${pairingTargets[0].ipPort} — กรอกรหัส 6 หลักแล้วกดเชื่อมต่อ`;
+  }
+
+  return {
+    ok: true,
+    pcIp,
+    pcSubnet,
+    connectedSerial,
+    connectTargets,
+    pairingTargets,
+    message
+  };
+}
+
+async function autoConnectWirelessAdb(preferredConnectIp) {
+  const disc = await discoverWirelessAdb();
+  if (disc.connectedSerial) {
+    return {
+      ok: true,
+      connected: true,
+      needsPairing: false,
+      serial: disc.connectedSerial,
+      connectIpPort: isValidIpPort(disc.connectedSerial) ? disc.connectedSerial : (disc.connectTargets[0]?.ipPort || ""),
+      pairIpPort: disc.pairingTargets[0]?.ipPort || "",
+      pcIp: disc.pcIp,
+      pcSubnet: disc.pcSubnet,
+      connectTargets: disc.connectTargets,
+      pairingTargets: disc.pairingTargets,
+      message: `เชื่อมต่อมือถือผ่าน Wi-Fi สำเร็จแล้ว (${disc.connectedSerial}) — พร้อมสแกนและลบไวรัสทันที ✓`
+    };
+  }
+
+  // Try live mDNS connect targets first, then optional saved IP:Port
+  const candidates = disc.connectTargets.map((t) => t.ipPort);
+  const saved = String(preferredConnectIp || "").trim();
+  if (saved && isValidIpPort(saved) && !candidates.includes(saved)) {
+    candidates.push(saved);
+  }
+
+  for (const target of candidates) {
+    const conn = await connectWirelessAdb(target);
+    if (conn.ok) {
+      return {
+        ok: true,
+        connected: true,
+        needsPairing: false,
+        serial: target,
+        connectIpPort: target,
+        pairIpPort: disc.pairingTargets[0]?.ipPort || "",
+        pcIp: disc.pcIp,
+        pcSubnet: disc.pcSubnet,
+        connectTargets: disc.connectTargets,
+        pairingTargets: disc.pairingTargets,
+        message: `ค้นหา IP:Port อัตโนมัติและเชื่อมต่อ ${target} สำเร็จแล้ว — พร้อมสแกนไวรัสทันที ✓`
+      };
+    }
+  }
+
+  if (disc.pairingTargets.length > 0) {
+    const pIp = disc.pairingTargets[0].ipPort;
+    return {
+      ok: false,
+      connected: false,
+      needsPairing: true,
+      pairIpPort: pIp,
+      connectIpPort: disc.connectTargets[0]?.ipPort || "",
+      pcIp: disc.pcIp,
+      pcSubnet: disc.pcSubnet,
+      connectTargets: disc.connectTargets,
+      pairingTargets: disc.pairingTargets,
+      message: `กรอก IP:Port จับคู่อัตโนมัติแล้ว (${pIp}) — ใส่รหัสจับคู่ 6 หลักบนมือถือแล้วกด 'จับคู่ & เชื่อมต่อทันที'`
+    };
+  }
+
+  return {
+    ok: false,
+    connected: false,
+    needsPairing: false,
+    pairIpPort: "",
+    connectIpPort: "",
+    pcIp: disc.pcIp,
+    pcSubnet: disc.pcSubnet,
+    connectTargets: [],
+    pairingTargets: [],
+    message: `ยังไม่พบมือถือในวง Wi-Fi (${disc.pcSubnet}x) — กรุณาเปิด 'การแก้ไขข้อบกพร่องแบบไร้สาย' บนมือถือแล้วลองอีกครั้ง`
+  };
+}
+
+async function pairAndConnectWirelessAdb(pairIpPort, pairingCode, connectIpPort) {
+  let pTarget = String(pairIpPort || "").trim();
+  if (!pTarget) {
+    const discPre = await discoverWirelessAdb();
+    if (discPre.pairingTargets.length > 0) pTarget = discPre.pairingTargets[0].ipPort;
+  }
+  const pairRes = await pairWirelessAdb(pTarget, pairingCode);
+  if (!pairRes.ok) {
+    return { ok: false, connected: false, step: "pair", pairIpPort: pTarget, message: pairRes.message };
+  }
+
+  // Wait briefly for Android to advertise its _adb-tls-connect._tcp port via mDNS
+  await new Promise((r) => setTimeout(r, 800));
+  const discAfter = await discoverWirelessAdb();
+  const candidates = discAfter.connectTargets.map((t) => t.ipPort);
+  const manual = String(connectIpPort || "").trim();
+  if (manual && isValidIpPort(manual) && !candidates.includes(manual)) candidates.push(manual);
+
+  // Check if adb already connected automatically after pairing
+  if (discAfter.connectedSerial) {
+    return {
+      ok: true,
+      connected: true,
+      serial: discAfter.connectedSerial,
+      pairIpPort: pTarget,
+      connectIpPort: isValidIpPort(discAfter.connectedSerial) ? discAfter.connectedSerial : (candidates[0] || ""),
+      message: `จับคู่และเชื่อมต่อ Wi-Fi สำเร็จอัตโนมัติ (${discAfter.connectedSerial}) — กำลังเปิดหน้าสแกนไวรัส ✓`
+    };
+  }
+
+  for (const target of candidates) {
+    const conn = await connectWirelessAdb(target);
+    if (conn.ok) {
+      return {
+        ok: true,
+        connected: true,
+        serial: target,
+        pairIpPort: pTarget,
+        connectIpPort: target,
+        message: `จับคู่และเชื่อมต่อ Wi-Fi สำเร็จ (${target}) — พร้อมสแกนและลบไวรัสทันที ✓`
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    connected: false,
+    step: "connect",
+    pairIpPort: pTarget,
+    connectIpPort: candidates[0] || "",
+    message: "จับคู่สำเร็จแล้ว ✓ แต่ยังหาพอร์ตเชื่อมต่ออัตโนมัติไม่เจอ — กรอก IP:Port หลักจากหน้า Wireless Debugging แล้วกดเชื่อมต่ออีกครั้ง"
+  };
+}
+
 // Classify suspicious installer/payload files found on MTP storage (no USB Debugging needed)
 function classifyMtpFile(name, folder) {
   const lower = String(name || "").toLowerCase();
@@ -2467,6 +2678,9 @@ module.exports = {
   inspectMonthlyDebugStatus,
   pairWirelessAdb,
   connectWirelessAdb,
+  discoverWirelessAdb,
+  autoConnectWirelessAdb,
+  pairAndConnectWirelessAdb,
   scanMtpStorageNoDebug,
   deleteMtpFilesNoDebug
 };

@@ -30,6 +30,9 @@ const {
   inspectMonthlyDebugStatus,
   pairWirelessAdb,
   connectWirelessAdb,
+  discoverWirelessAdb,
+  autoConnectWirelessAdb,
+  pairAndConnectWirelessAdb,
   scanMtpStorageNoDebug,
   deleteMtpFilesNoDebug
 } = require("./adbEngine");
@@ -286,6 +289,23 @@ ipcMain.handle("adb:connect-wireless", async (_e, ipPort) => {
   const res = await connectWirelessAdb(ipPort);
   if (res && res.ok) {
     setTimeout(() => runFastAdbPoll(), 250);
+  }
+  return res;
+});
+ipcMain.handle("adb:discover-wireless", async () => {
+  return await discoverWirelessAdb();
+});
+ipcMain.handle("adb:auto-connect-wireless", async (_e, preferredConnectIp) => {
+  const res = await autoConnectWirelessAdb(preferredConnectIp);
+  if (res && res.ok && res.connected) {
+    setTimeout(() => runFastAdbPoll(), 200);
+  }
+  return res;
+});
+ipcMain.handle("adb:pair-and-connect-wireless", async (_e, { pairIpPort, pairingCode, connectIpPort }) => {
+  const res = await pairAndConnectWirelessAdb(pairIpPort, pairingCode, connectIpPort);
+  if (res && res.ok && res.connected) {
+    setTimeout(() => runFastAdbPoll(), 200);
   }
   return res;
 });

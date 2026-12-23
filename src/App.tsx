@@ -77,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELD PRO • V2.2 — ANTI-VIRUS ANDROID SUITE</span>
+        <span>FIXIT SHIELD PRO • V2.3 — ANTI-VIRUS ANDROID SUITE</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -222,7 +222,7 @@ export default function App() {
                 Fixit Shield Pro
               </div>
               <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
-                V2.2
+                V2.3
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
                 เสียบสาย USB แล้วพร้อมทำงานทันที<br/>ตรวจจับรุ่นไว &amp; แสดงจอมือถือแบบเรียลไทม์
@@ -264,7 +264,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • 5-Threat Shield</span>
-              <span>V2.2</span>
+              <span>V2.3</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -302,7 +302,7 @@ export default function App() {
                   Fixit Shield Pro
                 </h1>
                 <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
-                  V2.2
+                  V2.3
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
@@ -627,7 +627,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.2</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.3</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิดอัตโนมัติ</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -1126,25 +1126,54 @@ export default function App() {
 
           {/* METHOD 2: LIVE WIRELESS ADB (NO USB DEBUG CABLE NEEDED) + METHOD 3: SAFE MODE CHECKLIST */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-3">
-            {/* Method 2: Wireless Debugging Pair & Connect */}
-            <div className="xl:col-span-5 glass-panel rounded-2xl p-4 space-y-3 border-emerald-500/40">
+            {/* Method 2: Wireless Debugging Auto-Discovery, Auto-Fill IP:Port & Instant Connect */}
+            <div className="xl:col-span-5 glass-panel rounded-2xl p-4 space-y-3 border-emerald-500/45">
               <div>
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-extrabold">วิธีที่ 2 • Android 11+ ไม่ใช้สาย Debug</span>
-                <h4 className="text-sm font-extrabold text-emerald-300 mt-1">📶 เชื่อมต่อ Wireless Debugging เพื่อสแกนเต็มระบบ</h4>
-                <p className="text-[11px] text-slate-400">จับคู่และเชื่อมต่อผ่าน Wi-Fi วงเดียวกัน — เมื่อเชื่อมต่อแล้วระบบจะสแกนและลบแอพไวรัส 5 ชนิดได้เหมือนสาย USB เต็มรูปแบบ</p>
-              </div>
-              <div className="space-y-2 text-xs">
-                <label className="block text-[11px] text-slate-300">1) IP:Port หน้าจับคู่ (Pair with pairing code)</label>
-                <div className="flex gap-2">
-                  <input id="mdbgPairIpInput" type="text" placeholder="192.168.1.50:37421" className="flex-1 bg-[#080E1C] border border-[#24375C] rounded-xl px-3 py-2 text-white font-mono-code focus:outline-none focus:border-emerald-400" />
-                  <input id="mdbgPairCodeInput" type="text" maxLength={8} placeholder="123456" className="w-24 bg-[#080E1C] border border-[#24375C] rounded-xl px-2.5 py-2 text-white font-mono-code text-center focus:outline-none focus:border-emerald-400" />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10px] font-extrabold">วิธีที่ 2 • Wi-Fi ไม่ต้องเปิด USB Debug</span>
+                  <span id="mdbgWifiAutoBadge" className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold">ค้นหาอัตโนมัติ</span>
                 </div>
-                <button id="mdbgPairNowBtn" type="button" className="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow">🔗 จับคู่เครื่องทันที (adb pair)</button>
-
-                <label className="block text-[11px] text-slate-300 pt-1">2) IP:Port หลัก (หน้า Wireless Debugging)</label>
-                <input id="mdbgConnectIpInput" type="text" placeholder="192.168.1.50:41234" className="w-full bg-[#080E1C] border border-[#24375C] rounded-xl px-3 py-2 text-white font-mono-code focus:outline-none focus:border-emerald-400" />
-                <button id="mdbgConnectNowBtn" type="button" className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">⚡ เชื่อมต่อ &amp; สแกนไวรัสเต็มระบบ</button>
+                <h4 className="text-sm font-extrabold text-emerald-300 mt-1">📶 เชื่อมต่อ Wi-Fi อัตโนมัติ (กรอก IP:Port ให้เอง)</h4>
+                <p className="text-[11px] text-slate-300">ใช้สแกนและลบไวรัส 5 ชนิดผ่าน Wi-Fi โดยไม่ต้องเสียบสาย USB — เหมาะกับเครื่องพอร์ตเสียหรือเครื่องรายเดือนที่ยังเปิด Wireless Debugging ได้</p>
               </div>
+
+              {/* 4-Step Thai Connection Guide */}
+              <div className="rounded-xl bg-[#080E1C] border border-sky-500/35 p-2.5 text-[11px] text-slate-200 space-y-1 leading-snug">
+                <div className="font-bold text-sky-300">📖 วิธีเชื่อมต่อผ่าน Wi-Fi (4 ขั้นตอนง่ายๆ)</div>
+                <div>1. ต่อ <strong>มือถือ</strong> และ <strong>คอมพิวเตอร์</strong> เข้า <strong>Wi-Fi วงเดียวกัน</strong></div>
+                <div>2. บนมือถือเปิด <strong>การแก้ไขข้อบกพร่องแบบไร้สาย (Wireless Debugging)</strong></div>
+                <div>3. กดปุ่ม <strong>&ldquo;🔎 ค้นหา IP:Port &amp; เชื่อมต่อทันที&rdquo;</strong> ด้านล่าง (ระบบจะกรอก IP:Port ให้อัตโนมัติ)</div>
+                <div>4. หากเป็นครั้งแรก แตะ <strong>&ldquo;จับคู่ด้วยรหัส&rdquo;</strong> บนมือถือ → ใส่แค่ <strong>เลข 6 หลัก</strong> แล้วกด <strong>&ldquo;⚡ จับคู่ &amp; เชื่อมต่อทันที&rdquo;</strong></div>
+              </div>
+
+              {/* One-Click Auto-Discover & Connect */}
+              <button id="mdbgAutoConnectBtn" type="button" className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-emerald-600 hover:from-sky-500 hover:to-emerald-500 text-white text-xs font-extrabold shadow-lg transition">
+                🔎 ค้นหา IP:Port &amp; เชื่อมต่อมือถือทันที (Auto Wi-Fi)
+              </button>
+              <div id="mdbgPcSubnetHint" className="text-[10px] text-slate-400 font-mono-code">วง Wi-Fi คอมพิวเตอร์: กำลังตรวจสอบ...</div>
+              <div id="mdbgDiscoveredList" className="hidden space-y-1.5"></div>
+
+              <div className="space-y-2 text-xs pt-1 border-t border-[#1E2E4D]">
+                <label className="block text-[11px] text-slate-300">1) IP:Port หน้าจับคู่ (กรอกให้อัตโนมัติ) + รหัส 6 หลัก</label>
+                <div className="flex gap-2">
+                  <input id="mdbgPairIpInput" type="text" placeholder="ค้นหาอัตโนมัติ หรือ 192.168.1.50:37421" className="flex-1 min-w-0 bg-[#080E1C] border border-[#24375C] rounded-xl px-3 py-2 text-white font-mono-code focus:outline-none focus:border-emerald-400" />
+                  <input id="mdbgPairCodeInput" type="text" maxLength={8} placeholder="รหัส 6 หลัก" className="w-24 bg-[#080E1C] border border-[#24375C] rounded-xl px-2 py-2 text-white font-mono-code text-center focus:outline-none focus:border-emerald-400" />
+                </div>
+                <button id="mdbgPairAndConnectBtn" type="button" className="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow">⚡ จับคู่ &amp; เชื่อมต่อสแกนไวรัสทันที (ขั้นตอนเดียว)</button>
+
+                <label className="block text-[11px] text-slate-300 pt-1">2) IP:Port เชื่อมต่อหลัก (กรอกให้อัตโนมัติเมื่อเคยจับคู่แล้ว)</label>
+                <div className="flex gap-2">
+                  <input id="mdbgConnectIpInput" type="text" placeholder="ค้นหาอัตโนมัติ หรือ 192.168.1.50:41234" className="flex-1 min-w-0 bg-[#080E1C] border border-[#24375C] rounded-xl px-3 py-2 text-white font-mono-code focus:outline-none focus:border-emerald-400" />
+                  <button id="mdbgConnectNowBtn" type="button" className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow shrink-0">เชื่อมต่อ</button>
+                </div>
+              </div>
+
+              <div id="mdbgWifiStatusBox" className="hidden rounded-xl bg-[#080E1C] border border-[#223557] p-2.5 text-[11px] text-slate-200 leading-relaxed"></div>
+
+              <div className="rounded-lg bg-amber-500/10 border border-amber-500/35 px-2.5 py-2 text-[10px] text-amber-200 leading-snug">
+                ⚠ กรณีเครื่องติดล็อกรายเดือน/MDM ที่ <strong>ปิดตายทั้งเมนู USB &amp; Wireless Debugging</strong> ระบบจะไม่แคร็กหรือหลบเลี่ยงล็อกค่างวด — ให้ใช้วิธีที่ <strong>1 (สแกน APK ผ่าน USB MTP)</strong> และวิธีที่ <strong>3 (Safe Mode)</strong> เพื่อลบไวรัสโฆษณาหน้าเครื่องแทนครับ
+              </div>
+
               <div id="mdbgPairCmdOut" className="rounded-xl bg-[#080E1C] border border-[#1E2E4D] p-2 text-[10px] font-mono-code text-sky-300 break-all">
                 adb pair 192.168.1.50:37421 123456
               </div>
@@ -1152,7 +1181,6 @@ export default function App() {
                 <button id="mdbgCopyPairCmdBtn" type="button" className="flex-1 btn-tone-soft py-1.5 rounded-xl text-[11px]">📋 คัดลอกคำสั่ง pair</button>
                 <button id="mdbgCopyCmdBtn" type="button" className="flex-1 btn-tone-soft py-1.5 rounded-xl text-[11px]">📋 คัดลอกคำสั่งตรวจ</button>
               </div>
-              <div id="mdbgWifiStatusBox" className="hidden rounded-xl bg-[#080E1C] border border-[#223557] p-2.5 text-[11px] text-slate-200"></div>
             </div>
 
             {/* Method 3: On-Device Safe Mode Adware Removal Checklist (100% works even if fully locked) */}
@@ -1236,9 +1264,9 @@ export default function App() {
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V2.2
+          SERVER : OK • V2.3
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.2</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.3</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 
