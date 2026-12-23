@@ -106,9 +106,10 @@ function buildCompanionHtml(token, pcIp) {
 <body>
   <div class="card">
     <span class="badge">FixitShieldPro-WiFi • สแกน QR เชื่อมต่ออัตโนมัติ</span>
-    <h1>Fixit Shield Pro V2.6</h1>
+    <h1>Fixit Shield Pro V2.7</h1>
     <p>คอมพิวเตอร์ PC: <strong>${safeIp}</strong> • ใช้งานผ่าน Wi-Fi/LAN วงเดียวกันได้แม้คอมไม่มีการ์ด Wi-Fi และแม้เครื่องติดล็อกรายเดือน</p>
     <div id="pairStatus" class="ok">กำลังยืนยันการเชื่อมต่อและส่งข้อมูลเครื่องเข้าคอมพิวเตอร์...</div>
+    <button id="retryPairBtn" type="button" class="sec" style="display:none">↻ ลองเชื่อมต่อใหม่อีกครั้ง</button>
     <div id="devInfoBox" class="item" style="display:none;color:#cbd5e1;margin-top:8px"></div>
   </div>
 
@@ -165,7 +166,9 @@ async function pairNow() {
     });
     const el = document.getElementById("pairStatus");
     const infoEl = document.getElementById("devInfoBox");
+    const retryBtn = document.getElementById("retryPairBtn");
     if (res && res.ok) {
+      if (retryBtn) retryBtn.style.display = "none";
       el.className = "ok";
       el.textContent = "เชื่อมต่อกับ FixitShieldPro-WiFi สำเร็จแล้ว (" + (res.model || "Android") + " • " + (res.os || "") + ") ✓";
       if (infoEl) {
@@ -181,14 +184,18 @@ async function pairNow() {
         infoEl.textContent = parts.join(" • ");
       }
     } else {
+      if (retryBtn) retryBtn.style.display = "block";
       el.className = "err";
       el.textContent = (res && res.message) || "จับคู่ไม่สำเร็จ กรุณาสแกนหรือเปิดลิงก์ใหม่อีกครั้ง";
     }
   } catch (e) {
+    const retryBtn = document.getElementById("retryPairBtn");
+    if (retryBtn) retryBtn.style.display = "block";
     document.getElementById("pairStatus").className = "err";
     document.getElementById("pairStatus").textContent = "ติดต่อคอมพิวเตอร์ไม่สำเร็จ: " + e.message;
   }
 }
+document.getElementById("retryPairBtn")?.addEventListener("click", pairNow);
 document.getElementById("checkFileBtn").addEventListener("click", async () => {
   const inp = document.getElementById("apkFileInput");
   const out = document.getElementById("fileResult");
@@ -284,6 +291,16 @@ async function handleRequest(req, res) {
   try {
     const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
     const pathname = reqUrl.pathname;
+
+    if (req.method === "GET" && pathname === "/api/ping") {
+      const lan = deps.getLocalLanInfo();
+      return sendJson(res, 200, {
+        ok: true,
+        wifiName: "FixitShieldPro-WiFi",
+        version: "V2.7",
+        pcIp: lan.pcIp || bridgeState.pcIp || ""
+      });
+    }
 
     if (req.method === "GET" && pathname === "/") {
       const t = (reqUrl.searchParams.get("t") || "").trim().toUpperCase();
@@ -442,13 +459,14 @@ function startNoDebugBridge(options = {}) {
 
 function getNoDebugBridgeStatus() {
   const lan = deps.getLocalLanInfo();
-  const host = lan.pcIp || bridgeState.pcIp || "127.0.0.1";
-  const url = bridgeState.running && bridgeState.port && bridgeState.token
+  const host = lan.pcIp || bridgeState.pcIp || "";
+  const url = bridgeState.running && bridgeState.port && bridgeState.token && host
     ? `http://${host}:${bridgeState.port}/?t=${bridgeState.token}`
     : "";
   return {
     ...bridgeState,
-    pcIp: lan.pcIp || bridgeState.pcIp || "",
+    pcIp: host,
+    reachableLan: Boolean(host),
     hasWifi: Boolean(lan.hasWifi),
     hasEthernet: Boolean(lan.hasEthernet),
     url

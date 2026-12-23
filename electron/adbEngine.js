@@ -2295,7 +2295,8 @@ function parseMdnsServices(raw) {
   for (const line of String(raw || "").split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || /^list of discovered/i.test(trimmed)) continue;
-    const ipMatch = trimmed.match(/(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})\s*$/);
+    // Match IPv4:Port anywhere after service type (handles tabs, spaces, trailing text on Windows adb)
+    const ipMatch = trimmed.match(/(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})(?:\s|$)/);
     if (!ipMatch || !isValidIpPort(ipMatch[1])) continue;
     const ipPort = ipMatch[1];
     const nameMatch = trimmed.match(/^(\S+)/);
@@ -2313,6 +2314,48 @@ function parseMdnsServices(raw) {
     }
   }
   return { connectTargets, pairingTargets };
+}
+
+async function checkAdbMdns() {
+  try {
+    const out = await runAdb(["mdns", "check"], 4500);
+    const text = String(out || "").trim();
+    const ok = /mdns daemon version/i.test(text) && !/unavailable|error|failed/i.test(text);
+    return {
+      ok,
+      detail: text || (ok ? "mDNS ready" : "mDNS unavailable")
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      detail: String((err && err.message) || "mDNS unavailable").trim()
+    };
+  }
+}
+
+async function restartAdbMdns() {
+  try {
+    await runAdb(["kill-server"], 5000).catch(() => "");
+    await new Promise((r) => setTimeout(r, 350));
+    await runAdb(["start-server"], 7000).catch(() => "");
+    await new Promise((r) => setTimeout(r, 300));
+    const mdns = await checkAdbMdns();
+    return {
+      ok: mdns.ok,
+      mdnsOk: mdns.ok,
+      mdnsDetail: mdns.detail,
+      message: mdns.ok
+        ? `รีสตาร์ท ADB mDNS (OpenScreen) สำเร็จแล้ว — พร้อมจับคู่ QR Code ✓ (${mdns.detail})`
+        : `รีสตาร์ท ADB แล้ว แต่ mDNS ยังไม่พร้อม (${mdns.detail}) — ตรวจสอบ Windows Firewall (UDP 5353) หรือใช้ปุ่มจับคู่ IP:Port / กล้อง QR ปกติ`
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mdnsOk: false,
+      mdnsDetail: String((err && err.message) || "unknown"),
+      message: `รีสตาร์ท ADB mDNS ไม่สำเร็จ: ${err && err.message ? err.message : "unknown"}`
+    };
+  }
 }
 
 async function discoverWirelessAdb() {
@@ -2491,11 +2534,26 @@ function buildQrWirelessPayload(serviceName, password) {
   return `WIFI:T:ADB;S:${s};P:${p};;`;
 }
 
-function startQrWirelessPairing() {
+async function startQrWirelessPairing() {
   const id = crypto.randomBytes(2).toString("hex").toUpperCase();
   const serviceName = `${PROGRAM_WIFI_NAME}-${id}`;
   const password = String(crypto.randomInt(100000, 999999));
   const qrText = buildQrWirelessPayload(serviceName, password);
+  const lan = getLocalLanInfo();
+
+  // Check if adb mDNS is alive; if unavailable and no ADB device is currently connected, try one clean OpenScreen restart
+  let mdns = { ok: false, detail: "" };
+  try {
+    mdns = await checkAdbMdns();
+    if (!mdns.ok) {
+      const devs = await listDevicesFast().catch(() => []);
+      if (!devs || devs.length === 0) {
+        const restarted = await restartAdbMdns();
+        mdns = { ok: restarted.mdnsOk, detail: restarted.mdnsDetail };
+      }
+    }
+  } catch (_) {}
+
   activeQrSession = {
     serviceName,
     password,
@@ -2503,15 +2561,33 @@ function startQrWirelessPairing() {
     startedAt: Date.now(),
     paired: false,
     pairIpPort: "",
+    pairHost: "",
+    pairAttempts: {},
+    lastError: "",
+    mdnsOk: Boolean(mdns.ok),
+    mdnsDetail: mdns.detail || "",
     busy: false
   };
+
+  let statusMsg = `สร้าง QR (${PROGRAM_WIFI_NAME}) แล้ว — สแกนจาก Wireless Debugging → จับคู่ด้วย QR Code บนมือถือ`;
+  if (!lan.pcIp) {
+    statusMsg = "ยังไม่พบเครือข่าย Wi-Fi/LAN ของคอมพิวเตอร์ — กรุณาต่อ Wi-Fi หรือสาย LAN เข้าเราเตอร์เดียวกับมือถือ";
+  } else if (!mdns.ok) {
+    statusMsg = `สร้าง QR แล้ว แต่ระบบค้นหา mDNS บน PC ยังไม่พร้อม (${mdns.detail || "unavailable"}) — กด 'รีเซ็ต mDNS' หรือตรวจสอบ Firewall (UDP 5353)`;
+  }
+
   return {
     ok: true,
     programWifiName: PROGRAM_WIFI_NAME,
     serviceName,
     password,
     qrText,
-    message: `สร้าง QR (${PROGRAM_WIFI_NAME}) แล้ว — สแกนจาก Wireless Debugging → จับคู่ด้วย QR Code บนมือถือ`
+    pcIp: lan.pcIp || "",
+    hasWifi: Boolean(lan.hasWifi),
+    hasEthernet: Boolean(lan.hasEthernet),
+    mdnsOk: Boolean(mdns.ok),
+    mdnsDetail: mdns.detail || "",
+    message: statusMsg
   };
 }
 
@@ -2579,21 +2655,48 @@ function createProgramWifiHotspot() {
 
     const ps = `
 $ErrorActionPreference = 'Stop'
+$method = ''
 try {
   netsh wlan set hostednetwork mode=allow ssid='${PROGRAM_WIFI_NAME}' key='${password}' | Out-Null
   netsh wlan start hostednetwork | Out-Null
-  [PSCustomObject]@{ ok = $true; method = 'hostednetwork' } | ConvertTo-Json -Compress
+  $method = 'hostednetwork'
+  [PSCustomObject]@{ ok = $true; method = $method } | ConvertTo-Json -Compress
 } catch {
-  [PSCustomObject]@{ ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
+  try {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime | Out-Null
+    $null = [Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime]
+    $null = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager,Windows.Networking.NetworkOperators,ContentType=WindowsRuntime]
+    $profile = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile()
+    if (-not $profile) { throw 'No active internet profile for Mobile Hotspot' }
+    $mgr = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($profile)
+    $cfg = $mgr.GetCurrentAccessPointConfiguration()
+    $cfg.Ssid = '${PROGRAM_WIFI_NAME}'
+    $cfg.Passphrase = '${password}'
+    $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1' })[0]
+    $asTaskVoid = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' })[0]
+    $t1 = $asTaskVoid.Invoke($null, @($mgr.ConfigureAccessPointAsync($cfg)))
+    $t1.Wait()
+    $op = $mgr.StartTetheringAsync()
+    $t2 = $asTaskGeneric.MakeGenericMethod([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult]).Invoke($null, @($op))
+    $res = $t2.Result
+    if ($res.Status.ToString() -eq 'Success') {
+      [PSCustomObject]@{ ok = $true; method = 'winrt_hotspot' } | ConvertTo-Json -Compress
+    } else {
+      throw ('Tethering status: ' + $res.Status.ToString() + ' ' + $res.AdditionalErrorMessage)
+    }
+  } catch {
+    [PSCustomObject]@{ ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
+  }
 }
 `.trim();
-    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], { timeout: 10000, windowsHide: true }, (err, stdout) => {
+    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], { timeout: 14000, windowsHide: true }, (err, stdout) => {
       let parsed = null;
       try { parsed = JSON.parse((stdout || "{}").trim()); } catch (_) {}
       if (!err && parsed && parsed.ok) {
         return resolve({
           ok: true,
           supported: true,
+          method: parsed.method || "hotspot",
           ssid: PROGRAM_WIFI_NAME,
           password,
           wifiQrText,
@@ -2606,7 +2709,7 @@ try {
         ssid: PROGRAM_WIFI_NAME,
         password: "",
         wifiQrText: "",
-        message: `ไม่สามารถเปิด Hosted Network อัตโนมัติ (ไดรเวอร์ Wi-Fi บางรุ่นต้องกดเปิด Mobile Hotspot ใน Windows Settings แล้วตั้งชื่อเป็น "${PROGRAM_WIFI_NAME}") — ยังคงสแกน QR ผ่านเราเตอร์เดียวกันได้ทันทีครับ`
+        message: `ไม่สามารถเปิด Hotspot อัตโนมัติได้${parsed && parsed.error ? ` (${parsed.error})` : ""} — กดเปิด Mobile Hotspot ใน Windows Settings แล้วตั้งชื่อเป็น "${PROGRAM_WIFI_NAME}" หรือต่อมือถือกับเราเตอร์เดียวกับคอมครับ`
       });
     });
   });
@@ -2624,10 +2727,11 @@ async function pollQrWirelessPairing() {
   if (activeQrSession.busy) {
     return { ok: true, status: "waiting", message: "กำลังตรวจสอบการสแกน QR..." };
   }
+  const elapsedSec = Math.max(0, Math.floor((Date.now() - activeQrSession.startedAt) / 1000));
   // Auto-expire QR session after 10 minutes
-  if (Date.now() - activeQrSession.startedAt > 10 * 60 * 1000) {
+  if (elapsedSec > 600) {
     activeQrSession = null;
-    return { ok: false, status: "expired", message: "QR หมดอายุแล้ว กรุณากด 'สร้าง QR ใหม่'" };
+    return { ok: false, status: "expired", message: "QR หมดอายุแล้ว กรุณากด 'QR ใหม่'" };
   }
 
   activeQrSession.busy = true;
@@ -2643,6 +2747,7 @@ async function pollQrWirelessPairing() {
         status: "connected",
         serial: doneSerial,
         connectIpPort: isValidIpPort(doneSerial) ? doneSerial : (disc.connectTargets[0]?.ipPort || ""),
+        elapsedSec,
         message: `สแกน QR และเชื่อมต่อมือถือสำเร็จ (${doneSerial}) — กำลังสแกนไวรัสทันที ✓`
       };
     }
@@ -2650,33 +2755,67 @@ async function pollQrWirelessPairing() {
     // Step 1: Wait for phone to advertise matching _adb-tls-pairing._tcp after scanning QR
     if (!activeQrSession.paired) {
       const svcKey = activeQrSession.serviceName.toLowerCase();
-      const matchPair = (disc.pairingTargets || []).find((t) => String(t.name || "").toLowerCase().includes(svcKey))
-        || (disc.pairingTargets || []).find((t) => /fixitshield|adb-|studio-/i.test(String(t.name || "")));
+      const targets = disc.pairingTargets || [];
+      let matchPair = targets.find((t) => String(t.name || "").toLowerCase().includes(svcKey))
+        || targets.find((t) => /fixitshield|adb-|studio-/i.test(String(t.name || "")));
+      // Fallback: Android OEMs sometimes announce a custom mDNS service label when only 1 phone scans QR
+      if (!matchPair && targets.length === 1) {
+        matchPair = targets[0];
+      }
 
       if (!matchPair) {
+        let waitMsg = `กำลังรอให้มือถือสแกน QR (${elapsedSec}วิ) — PC: ${disc.pcIp || "-"}`;
+        if (!disc.pcIp) {
+          waitMsg = "ไม่พบ IP วง Wi-Fi/LAN ของคอมพิวเตอร์ — กรุณาต่อเครือข่ายก่อนสแกน QR";
+        } else if (!activeQrSession.mdnsOk && elapsedSec >= 5) {
+          waitMsg = `mDNS บน PC ยังไม่พร้อม (${activeQrSession.mdnsDetail || "unavailable"}) — กด 'รีเซ็ต mDNS' หรือตรวจ Firewall UDP 5353`;
+        } else if (elapsedSec >= 20) {
+          waitMsg = `ยังรอการสแกน QR (${elapsedSec}วิ) — ตรวจว่าคอม & มือถืออยู่เราเตอร์เดียวกัน และสแกนผ่าน Wireless Debugging`;
+        }
         return {
           ok: true,
-          status: "waiting",
+          status: activeQrSession.mdnsOk ? "waiting" : "mdns_warning",
           serviceName: activeQrSession.serviceName,
-          message: "กำลังรอให้มือถือสแกน QR Code (ตรวจสอบว่าต่อ Wi-Fi/LAN เราเตอร์เดียวกัน)..."
+          pcIp: disc.pcIp || "",
+          mdnsOk: Boolean(activeQrSession.mdnsOk),
+          elapsedSec,
+          message: waitMsg
         };
       }
 
+      // Limit retries per pairing IP:Port so we don't spam adb pair or hit Android lockout
+      const tries = Number(activeQrSession.pairAttempts[matchPair.ipPort] || 0);
+      if (tries >= 4) {
+        return {
+          ok: false,
+          status: "pair_failed",
+          pairIpPort: matchPair.ipPort,
+          elapsedSec,
+          message: `พบมือถือที่ ${matchPair.ipPort} แต่จับคู่ไม่สำเร็จหลังลอง ${tries} ครั้ง (${activeQrSession.lastError || "รหัสหมดอายุ"}) — กด 'QR ใหม่' แล้วสแกนอีกครั้ง`
+        };
+      }
+
+      activeQrSession.pairAttempts[matchPair.ipPort] = tries + 1;
       const pairRes = await pairWirelessAdb(matchPair.ipPort, activeQrSession.password);
       if (!pairRes.ok) {
+        activeQrSession.lastError = pairRes.message || "จับคู่ไม่สำเร็จ";
         return {
           ok: true,
-          status: "waiting",
+          status: "pairing",
           pairIpPort: matchPair.ipPort,
-          message: `พบมือถือที่ ${matchPair.ipPort} กำลังลองจับคู่ใหม่... (${pairRes.message})`
+          attempt: tries + 1,
+          elapsedSec,
+          message: `พบมือถือที่ ${matchPair.ipPort} — กำลังลองจับคู่ (${tries + 1}/4): ${activeQrSession.lastError}`
         };
       }
+
       activeQrSession.paired = true;
       activeQrSession.pairIpPort = matchPair.ipPort;
-      await new Promise((r) => setTimeout(r, 700));
+      activeQrSession.pairHost = matchPair.ipPort.slice(0, matchPair.ipPort.lastIndexOf(":"));
+      await new Promise((r) => setTimeout(r, 850));
     }
 
-    // Step 2: Connect automatically to _adb-tls-connect._tcp
+    // Step 2: Connect automatically to _adb-tls-connect._tcp (prioritizing the same phone IP)
     const discAfter = await discoverWirelessAdb();
     if (discAfter.connectedSerial) {
       const s = discAfter.connectedSerial;
@@ -2686,11 +2825,21 @@ async function pollQrWirelessPairing() {
         status: "connected",
         serial: s,
         connectIpPort: isValidIpPort(s) ? s : (discAfter.connectTargets[0]?.ipPort || ""),
+        elapsedSec,
         message: `จับคู่ QR และเชื่อมต่อสำเร็จอัตโนมัติ (${s}) — กำลังเปิดสแกนไวรัสทันที ✓`
       };
     }
 
-    for (const target of discAfter.connectTargets || []) {
+    const connectList = [...(discAfter.connectTargets || [])];
+    if (activeQrSession.pairHost) {
+      connectList.sort((a, b) => {
+        const aMatch = String(a.ipPort || "").startsWith(activeQrSession.pairHost + ":") ? 0 : 1;
+        const bMatch = String(b.ipPort || "").startsWith(activeQrSession.pairHost + ":") ? 0 : 1;
+        return aMatch - bMatch;
+      });
+    }
+
+    for (const target of connectList) {
       const conn = await connectWirelessAdb(target.ipPort);
       if (conn.ok) {
         activeQrSession = null;
@@ -2699,6 +2848,7 @@ async function pollQrWirelessPairing() {
           status: "connected",
           serial: target.ipPort,
           connectIpPort: target.ipPort,
+          elapsedSec,
           message: `จับคู่ QR และเชื่อมต่อ ${target.ipPort} สำเร็จแล้ว — กำลังสแกนและลบไวรัสทันที ✓`
         };
       }
@@ -2708,7 +2858,8 @@ async function pollQrWirelessPairing() {
       ok: true,
       status: "paired_waiting_connect",
       pairIpPort: activeQrSession.pairIpPort,
-      message: "จับคู่ QR สำเร็จแล้ว ✓ กำลังรอพอร์ตเชื่อมต่ออัตโนมัติจากมือถือ..."
+      elapsedSec,
+      message: `จับคู่ QR สำเร็จแล้ว (${activeQrSession.pairIpPort}) ✓ กำลังรอพอร์ตเชื่อมต่อไร้สายจากมือถือ...`
     };
   } finally {
     if (activeQrSession) activeQrSession.busy = false;
@@ -3072,6 +3223,8 @@ module.exports = {
   startQrWirelessPairing,
   pollQrWirelessPairing,
   stopQrWirelessPairing,
+  checkAdbMdns,
+  restartAdbMdns,
   isWifiSerial,
   PROGRAM_WIFI_NAME,
   getProgramWifiInfo,

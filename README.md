@@ -1,9 +1,13 @@
-# Fixit Shield Pro (V2.6)
+# Fixit Shield Pro (V2.7)
 
 All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Windows Desktop Electron + ADB + scrcpy + WebUSB).
 
 ## Key Features
-- **Home Screen QR Wireless Connect Hub & Auto-Start (New in V2.6)**:
+- **Reliable Wi-Fi QR Pairing & Live Status Tracking (New in V2.7)**:
+  - **ADB mDNS Check & 1-Click Reset (`🛠 รีเซ็ต mDNS`)**: Automatically checks `adb mdns check` before generating Wireless Debugging QR codes, restarts the ADB server with `ADB_MDNS_OPENSCREEN=1` when needed, and shows a live `mDNS` status badge on the Home Screen.
+  - **Full Live Connection Status**: Shows real-time stage updates (`กำลังรอสแกน` → `พบมือถือ / กำลังจับคู่ 1/4` → `จับคู่แล้ว กำลังเชื่อมต่อ` → `เชื่อมต่อแล้ว เริ่มสแกนไวรัสอัตโนมัติ`) plus clear warnings if PC network/mDNS/Firewall needs attention.
+  - **Smarter QR Auto-Pair & Bridge Startup**: Flexible mDNS parser, OEM-friendly pairing target matching with retry limit, same-IP connect prioritization, awaited Bridge startup before window load, `/api/ping` health check, Retry button on mobile companion page, and Windows 10/11 WinRT Mobile Hotspot fallback for `FixitShieldPro-WiFi`.
+- **Home Screen QR Wireless Connect Hub & Auto-Start**:
   - Placed directly on the **Home Screen** so regular phones can connect by scanning with their normal **Camera** (to inspect real device info, screen/CPU/RAM hint, suspicious APKs & Safe Mode guide) or via **Android 11+ Wireless Debugging QR** (to auto-pair, auto-connect, display live status, and **automatically launch the 5-Threat virus scan**).
   - **Fixed Windows QR Pairing Bugs**: Enables `ADB_MDNS_OPENSCREEN=1` for reliable Windows mDNS QR discovery, detects both `IP:Port` and `_adb-tls-connect` wireless serials consistently, and supports alphanumeric QR pairing passwords safely.
   - **Program Wi-Fi Name (`FixitShieldPro-WiFi`)**: Brands QR pairing services, Home Screen badge, and mobile companion page as `FixitShieldPro-WiFi`. Includes a real Windows Mobile Hotspot helper (`netsh wlan set hostednetwork`) for Wi-Fi-capable PCs, with an honest LAN-router fallback for Ethernet-only desktop PCs without a Wi-Fi card.
@@ -28,7 +32,7 @@ All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Window
 ## How to Push Updates to GitHub
 1. Create a new repository on [GitHub](https://github.com/new) (e.g. `fixit-shield-pro`).
 2. Double-click `PUSH_TO_GITHUB.bat` inside this folder.
-3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.6`).
+3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.7`).
 
 ## Versioning Rule
-Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).
+Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6` → `V2.7`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).

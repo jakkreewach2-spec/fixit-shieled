@@ -77,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELD PRO • V2.6 — ANTI-VIRUS ANDROID SUITE</span>
+        <span>FIXIT SHIELD PRO • V2.7 — ANTI-VIRUS ANDROID SUITE</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -222,7 +222,7 @@ export default function App() {
                 Fixit Shield Pro
               </div>
               <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
-                V2.6
+                V2.7
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
                 เสียบสาย USB แล้วพร้อมทำงานทันที<br/>ตรวจจับรุ่นไว &amp; แสดงจอมือถือแบบเรียลไทม์
@@ -264,7 +264,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • 5-Threat Shield</span>
-              <span>V2.6</span>
+              <span>V2.7</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -302,7 +302,7 @@ export default function App() {
                   Fixit Shield Pro
                 </h1>
                 <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
-                  V2.6
+                  V2.7
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
@@ -533,13 +533,18 @@ export default function App() {
                   📶 ชื่อ Wi-Fi โปรแกรม: <span id="homeProgramWifiName" className="font-mono-code text-white">FixitShieldPro-WiFi</span>
                 </span>
                 <span id="homeNetBadge" className="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold">กำลังตรวจเครือข่าย...</span>
-                <span id="homeQrGlobalStatus" className="text-[11px] text-sky-300 font-semibold">สแกน QR เพื่อเชื่อมต่อ &amp; เริ่มทำงานอัตโนมัติ</span>
+                <span id="homeQrMdnsBadge" className="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-bold">mDNS: กำลังตรวจ</span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                 <button id="homeStartHotspotBtn" type="button" className="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold shadow">📶 เปิด Wi-Fi โปรแกรม</button>
+                <button id="homeQrFixMdnsBtn" type="button" className="px-2.5 py-1.5 rounded-xl bg-amber-600/90 hover:bg-amber-500 text-white text-[11px] font-bold shadow">🛠 รีเซ็ต mDNS</button>
                 <button id="homeQrRefreshBtn" type="button" className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow">↻ QR ใหม่</button>
                 <button id="homeCopyBridgeBtn" type="button" className="btn-tone-soft px-2.5 py-1.5 rounded-xl text-[11px]">📋 คัดลอกลิงก์</button>
               </div>
+            </div>
+            <div className="rounded-xl bg-[#080E1C]/90 border border-sky-500/25 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+              <span id="homeQrGlobalStatus" className="text-[11px] text-sky-300 font-semibold">● กำลังเตรียม QR Code และตรวจสอบสถานะการเชื่อมต่อ...</span>
+              <span id="homeQrStatusTime" className="text-[10px] text-slate-400 font-mono-code"></span>
             </div>
 
             {/* Live Connected Device Banner (shown automatically as soon as phone scans either QR) */}
@@ -707,7 +712,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.6</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.7</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิดอัตโนมัติ</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -1446,9 +1451,9 @@ export default function App() {
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V2.6
+          SERVER : OK • V2.7
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.6</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.7</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 

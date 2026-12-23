@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Fixit Shield Pro V2.6 Custom Theme & Component Styles */
+/* Fixit Shield Pro V2.7 Custom Theme & Component Styles */
 :root { color-scheme: dark; }
     html { font-size: 16px; }
     html, body, button, input, select, textarea, pre, code, .font-mono-code {

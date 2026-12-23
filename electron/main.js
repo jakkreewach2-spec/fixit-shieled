@@ -36,6 +36,8 @@ const {
   startQrWirelessPairing,
   pollQrWirelessPairing,
   stopQrWirelessPairing,
+  checkAdbMdns,
+  restartAdbMdns,
   getProgramWifiInfo,
   createProgramWifiHotspot,
   getLocalLanInfo,
@@ -211,9 +213,9 @@ function initBridge() {
   }).catch(() => ({ running: false }));
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   warmUpAdb();
-  initBridge();
+  await initBridge();
   createWindow();
   startUsbDebugWatcher();
 });
@@ -376,7 +378,7 @@ ipcMain.handle("bridge:restart", async () => {
   return await initBridge();
 });
 ipcMain.handle("adb:qr-start", async () => {
-  return startQrWirelessPairing();
+  return await startQrWirelessPairing();
 });
 ipcMain.handle("adb:qr-poll", async () => {
   const res = await pollQrWirelessPairing();
@@ -387,6 +389,12 @@ ipcMain.handle("adb:qr-poll", async () => {
 });
 ipcMain.handle("adb:qr-stop", async () => {
   return stopQrWirelessPairing();
+});
+ipcMain.handle("adb:mdns-check", async () => {
+  return await checkAdbMdns();
+});
+ipcMain.handle("adb:mdns-restart", async () => {
+  return await restartAdbMdns();
 });
 ipcMain.handle("net:program-wifi-info", async () => {
   return await getProgramWifiInfo();
