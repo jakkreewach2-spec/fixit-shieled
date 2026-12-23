@@ -121,29 +121,42 @@ function getDbStats() {
   };
 }
 
+// Dynamic mDNS backend mode: "1" (OpenScreen, preferred on modern Windows) or "0" (legacy/Bonjour fallback)
+let adbMdnsMode = "1";
+
 // รัน ADB พร้อม Timeout ป้องกันโปรแกรมค้างถาวรบน Android 14/15
 function runAdb(args, timeoutMs = 12000) {
   return new Promise((resolve, reject) => {
-    execFile(
-      ADB_PATH,
-      args,
-      {
-        maxBuffer: 1024 * 1024 * 15,
-        timeout: timeoutMs,
-        killSignal: "SIGTERM",
-        windowsHide: true,
-        env: { ...process.env, ADB_MDNS_OPENSCREEN: "1" }
-      },
-      (err, stdout, stderr) => {
-        if (err) {
-          if (err.killed || err.signal === "SIGTERM") {
-            return reject(new Error(`TIMEOUT (${Math.round(timeoutMs / 1000)}s): adb ${args.slice(-2).join(" ")}`));
+    if (!fs.existsSync(ADB_PATH)) {
+      return reject(new Error(`ไม่พบไฟล์ adb.exe ที่ ${ADB_PATH} — กรุณาติดตั้งแพ็กเกจ PC ใหม่ หรือเชื่อมต่อผ่านกล้อง QR / USB MTP`));
+    }
+    try {
+      execFile(
+        ADB_PATH,
+        args,
+        {
+          maxBuffer: 1024 * 1024 * 15,
+          timeout: timeoutMs,
+          killSignal: "SIGTERM",
+          windowsHide: true,
+          env: { ...process.env, ADB_MDNS_OPENSCREEN: adbMdnsMode }
+        },
+        (err, stdout, stderr) => {
+          if (err) {
+            if (err.code === "ENOENT") {
+              return reject(new Error(`ไม่สามารถเรียกใช้งาน adb.exe (${ADB_PATH})`));
+            }
+            if (err.killed || err.signal === "SIGTERM") {
+              return reject(new Error(`TIMEOUT (${Math.round(timeoutMs / 1000)}s): adb ${args.slice(-2).join(" ")}`));
+            }
+            return reject(new Error((stderr || err.message || "").trim()));
           }
-          return reject(new Error((stderr || err.message || "").trim()));
+          resolve((stdout || "").trim());
         }
-        resolve((stdout || "").trim());
-      }
-    );
+      );
+    } catch (spawnErr) {
+      reject(new Error(spawnErr && spawnErr.message ? spawnErr.message : "ADB spawn error"));
+    }
   });
 }
 
@@ -2333,25 +2346,53 @@ async function checkAdbMdns() {
   }
 }
 
-async function restartAdbMdns() {
+function getAdbMdnsMode() {
+  return adbMdnsMode;
+}
+
+async function restartAdbMdns(opts = {}) {
+  const tryFallback = opts.tryFallback !== false;
   try {
-    await runAdb(["kill-server"], 5000).catch(() => "");
-    await new Promise((r) => setTimeout(r, 350));
-    await runAdb(["start-server"], 7000).catch(() => "");
-    await new Promise((r) => setTimeout(r, 300));
-    const mdns = await checkAdbMdns();
+    const attemptRestart = async (mode) => {
+      adbMdnsMode = mode;
+      await runAdb(["kill-server"], 5000).catch(() => "");
+      await new Promise((r) => setTimeout(r, 350));
+      await runAdb(["start-server"], 7500).catch(() => "");
+      await new Promise((r) => setTimeout(r, 300));
+      return await checkAdbMdns();
+    };
+
+    let mdns = await attemptRestart(adbMdnsMode);
+    let switched = false;
+    if (!mdns.ok && tryFallback) {
+      const altMode = adbMdnsMode === "1" ? "0" : "1";
+      const altMdns = await attemptRestart(altMode);
+      if (altMdns.ok) {
+        mdns = altMdns;
+        switched = true;
+      } else {
+        // Restore OpenScreen default for modern Platform-Tools if neither worked
+        adbMdnsMode = "1";
+      }
+    }
+
+    const modeName = adbMdnsMode === "1" ? "OpenScreen" : "Bonjour/Legacy";
     return {
       ok: mdns.ok,
       mdnsOk: mdns.ok,
+      mdnsMode: adbMdnsMode,
+      modeName,
+      switched,
       mdnsDetail: mdns.detail,
       message: mdns.ok
-        ? `รีสตาร์ท ADB mDNS (OpenScreen) สำเร็จแล้ว — พร้อมจับคู่ QR Code ✓ (${mdns.detail})`
+        ? `รีสตาร์ท ADB mDNS (${modeName}${switched ? " • สลับโหมดอัตโนมัติ" : ""}) สำเร็จแล้ว — พร้อมจับคู่ QR Code ✓`
         : `รีสตาร์ท ADB แล้ว แต่ mDNS ยังไม่พร้อม (${mdns.detail}) — ตรวจสอบ Windows Firewall (UDP 5353) หรือใช้ปุ่มจับคู่ IP:Port / กล้อง QR ปกติ`
     };
   } catch (err) {
     return {
       ok: false,
       mdnsOk: false,
+      mdnsMode: adbMdnsMode,
       mdnsDetail: String((err && err.message) || "unknown"),
       message: `รีสตาร์ท ADB mDNS ไม่สำเร็จ: ${err && err.message ? err.message : "unknown"}`
     };
@@ -2724,8 +2765,13 @@ async function pollQrWirelessPairing() {
   if (!activeQrSession) {
     return { ok: false, status: "idle", message: "ยังไม่ได้เปิด QR จับคู่" };
   }
+  // Watchdog: never stay stuck in busy state if a previous adb command hung
   if (activeQrSession.busy) {
-    return { ok: true, status: "waiting", message: "กำลังตรวจสอบการสแกน QR..." };
+    const busyAge = Date.now() - Number(activeQrSession.busySince || 0);
+    if (busyAge < 12000) {
+      return { ok: true, status: "waiting", message: "กำลังตรวจสอบการสแกน QR..." };
+    }
+    activeQrSession.busy = false;
   }
   const elapsedSec = Math.max(0, Math.floor((Date.now() - activeQrSession.startedAt) / 1000));
   // Auto-expire QR session after 10 minutes
@@ -2735,7 +2781,17 @@ async function pollQrWirelessPairing() {
   }
 
   activeQrSession.busy = true;
+  activeQrSession.busySince = Date.now();
   try {
+    // Auto-attempt one mDNS backend switch if still unavailable after 6 seconds
+    if (!activeQrSession.mdnsOk && !activeQrSession.autoSwitchedMdns && elapsedSec >= 6) {
+      activeQrSession.autoSwitchedMdns = true;
+      const fix = await restartAdbMdns({ tryFallback: true }).catch(() => null);
+      if (fix && fix.mdnsOk) {
+        activeQrSession.mdnsOk = true;
+        activeQrSession.mdnsDetail = fix.mdnsDetail || "";
+      }
+    }
     const disc = await discoverWirelessAdb();
 
     // If ADB is already connected wirelessly, finish immediately!
@@ -2862,8 +2918,220 @@ async function pollQrWirelessPairing() {
       message: `จับคู่ QR สำเร็จแล้ว (${activeQrSession.pairIpPort}) ✓ กำลังรอพอร์ตเชื่อมต่อไร้สายจากมือถือ...`
     };
   } finally {
-    if (activeQrSession) activeQrSession.busy = false;
+    if (activeQrSession) {
+      activeQrSession.busy = false;
+      activeQrSession.busySince = 0;
+    }
   }
+}
+
+function checkWindowsFirewallHint() {
+  const safeCmd = 'netsh advfirewall firewall add rule name="FixitShieldPro-Bridge" dir=in action=allow protocol=TCP localport=47832 profile=private';
+  if (process.platform !== "win32") {
+    return Promise.resolve({
+      ok: true,
+      status: "skipped",
+      command: safeCmd,
+      message: "การตรวจ Windows Firewall ทำงานบน Windows Desktop PC"
+    });
+  }
+  return new Promise((resolve) => {
+    execFile("netsh", ["advfirewall", "firewall", "show", "rule", "name=all"], { timeout: 5000, windowsHide: true, maxBuffer: 1024 * 1024 * 4 }, (err, stdout) => {
+      if (err || !stdout) {
+        return resolve({
+          ok: true,
+          status: "warn",
+          command: safeCmd,
+          message: "ตรวจสอบ Firewall ไม่สำเร็จ — หากมือถือสแกน QR แล้วเปิดหน้าไม่ได้ ให้อนุญาตพอร์ต TCP 47832 และ adb.exe (UDP 5353) บน Private Network"
+        });
+      }
+      const text = String(stdout);
+      const hasBridgeRule = /FixitShieldPro-Bridge|47832/i.test(text);
+      const hasAdbAllow = /adb\.exe/i.test(text);
+      if (hasBridgeRule || hasAdbAllow) {
+        return resolve({
+          ok: true,
+          status: "ok",
+          command: safeCmd,
+          message: `พบกฎอนุญาตเครือข่ายใน Firewall แล้ว (${hasAdbAllow ? "adb.exe " : ""}${hasBridgeRule ? "Bridge:47832" : ""}) ✓`
+        });
+      }
+      return resolve({
+        ok: true,
+        status: "warn",
+        command: safeCmd,
+        message: "ยังไม่พบกฎอนุญาต FixitShieldPro/ADB ใน Firewall — หากเชื่อมต่อไม่ตอบสนอง ให้รันคำสั่งอนุญาต Private Network ด้านล่าง (Run as Admin)"
+      });
+    });
+  });
+}
+
+// 7-Step Self-Healing Connection & Auto-Repair Engine
+async function autoRepairAndConnect(options = {}) {
+  const onStep = typeof options.onStep === "function" ? options.onStep : () => {};
+  const profiles = Array.isArray(options.profiles) ? options.profiles : [];
+  const steps = [];
+  const emit = (id, label, status, detail) => {
+    const item = { id, label, status, detail, at: new Date().toLocaleTimeString("th-TH") };
+    const idx = steps.findIndex((s) => s.id === id);
+    if (idx >= 0) steps[idx] = item; else steps.push(item);
+    try { onStep(item); } catch (_) {}
+  };
+
+  let connectedSerial = "";
+  let connectIpPort = "";
+  let pairIpPort = "";
+  let mdnsOk = false;
+  let firewallCommand = "";
+
+  // Step 1: Check PC Network (LAN / Wi-Fi)
+  emit("network", "1. ตรวจสอบเครือข่ายคอมพิวเตอร์ (Wi-Fi / LAN)", "running", "กำลังตรวจการ์ดเครือข่ายและ IP วงเดียวกับมือถือ...");
+  const lan = getLocalLanInfo();
+  if (lan.pcIp) {
+    const typeLabel = lan.hasEthernet && !lan.hasWifi ? "สาย LAN (ไม่มี Wi-Fi)" : (lan.hasWifi ? "Wi-Fi / LAN" : "LAN");
+    emit("network", "1. ตรวจสอบเครือข่ายคอมพิวเตอร์ (Wi-Fi / LAN)", "ok", `พบ ${typeLabel} • IP: ${lan.pcIp} (วง ${lan.pcSubnet}x) ✓`);
+  } else {
+    emit("network", "1. ตรวจสอบเครือข่ายคอมพิวเตอร์ (Wi-Fi / LAN)", "warn", "ยังไม่พบ IP วง Wi-Fi/LAN — กรุณาต่อคอมเข้าเราเตอร์เดียวกับมือถือ (หรือใช้สาย USB MTP)");
+  }
+
+  // Step 2: Check adb.exe binary
+  emit("adb_bin", "2. ตรวจสอบไฟล์ ADB (adb.exe)", "running", "กำลังตรวจสอบไฟล์และเวอร์ชัน ADB...");
+  const adbExists = fs.existsSync(ADB_PATH);
+  let adbVer = "";
+  if (adbExists) {
+    try {
+      const vOut = await runAdb(["version"], 4000);
+      adbVer = String(vOut || "").split(/\r?\n/)[0] || "ADB Ready";
+      emit("adb_bin", "2. ตรวจสอบไฟล์ ADB (adb.exe)", "ok", `${adbVer} ✓`);
+    } catch (err) {
+      emit("adb_bin", "2. ตรวจสอบไฟล์ ADB (adb.exe)", "warn", `พบ adb.exe แต่เรียกใช้ขัดข้อง: ${err.message}`);
+    }
+  } else {
+    emit("adb_bin", "2. ตรวจสอบไฟล์ ADB (adb.exe)", "warn", "ไม่พบ adb.exe ในเครื่อง — ใช้โหมดกล้อง QR (No-Debug) หรือติดตั้งแพ็กเกจ PC ใหม่");
+  }
+
+  // Step 3: Check ADB server health & auto-restart if hung
+  if (adbExists) {
+    emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "running", "กำลังทดสอบการตอบสนองของ ADB...");
+    try {
+      await runAdb(["devices", "-l"], 4000);
+      emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "ok", "เซิร์ฟเวอร์ ADB ตอบสนองปกติ ✓");
+    } catch (_) {
+      emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "running", "ADB ไม่ตอบสนอง — กำลังรีสตาร์ทอัตโนมัติ...");
+      await runAdb(["kill-server"], 5000).catch(() => "");
+      await new Promise((r) => setTimeout(r, 350));
+      await runAdb(["start-server"], 7500).catch(() => "");
+      emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "fixed", "รีสตาร์ทเซิร์ฟเวอร์ ADB ให้ใหม่อัตโนมัติแล้ว ✓");
+    }
+
+    // Step 4: Check mDNS & auto-switch OpenScreen <-> Bonjour fallback
+    emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", "running", "กำลังตรวจสอบ adb mdns check...");
+    const mc = await checkAdbMdns();
+    if (mc.ok) {
+      mdnsOk = true;
+      emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", "ok", `mDNS พร้อม (${adbMdnsMode === "1" ? "OpenScreen" : "Bonjour"}) ✓`);
+    } else {
+      emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", "running", "mDNS ไม่พร้อม — กำลังลองสลับโหมด OpenScreen/Bonjour และรีสตาร์ท...");
+      const fixed = await restartAdbMdns({ tryFallback: true });
+      mdnsOk = Boolean(fixed.mdnsOk);
+      emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", mdnsOk ? "fixed" : "warn", fixed.message);
+    }
+
+    // Step 5: Discover live USB / Wireless devices & auto-connect
+    emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "running", "กำลังสแกน USB & mDNS ในวงเดียวกัน...");
+    const disc = await discoverWirelessAdb().catch(() => ({ connectedSerial: "", connectTargets: [], pairingTargets: [] }));
+    if (disc.connectedSerial) {
+      connectedSerial = disc.connectedSerial;
+      connectIpPort = isValidIpPort(connectedSerial) ? connectedSerial : (disc.connectTargets[0]?.ipPort || "");
+      emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "ok", `เชื่อมต่อแล้ว: ${connectedSerial} ✓`);
+    } else if (disc.connectTargets && disc.connectTargets.length > 0) {
+      for (const t of disc.connectTargets) {
+        const c = await connectWirelessAdb(t.ipPort);
+        if (c.ok) {
+          connectedSerial = t.ipPort;
+          connectIpPort = t.ipPort;
+          break;
+        }
+      }
+      if (connectedSerial) {
+        emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "fixed", `พบและเชื่อมต่ออัตโนมัติสำเร็จ: ${connectedSerial} ✓`);
+      } else {
+        emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "warn", `พบพอร์ต ${disc.connectTargets[0].ipPort} แต่ยังเชื่อมต่อไม่ได้ — กดจับคู่ด้วย QR หรือรหัส 6 หลัก`);
+      }
+    } else if (disc.pairingTargets && disc.pairingTargets.length > 0) {
+      pairIpPort = disc.pairingTargets[0].ipPort;
+      emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "warn", `พบมือถือรอจับคู่ที่ ${pairIpPort} — กรอกรหัส 6 หลักหรือสแกน QR เพื่อจับคู่`);
+    } else {
+      emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "warn", "ยังไม่พบมือถือเปิด Wireless Debugging ในวงนี้ — สแกน QR หรือเสียบสาย USB");
+    }
+
+    // Step 6: Probe saved Wi-Fi/LAN profiles if not connected yet
+    if (!connectedSerial) {
+      const validProfs = profiles.filter((p) => p && isValidIpPort(String(p.connectIpPort || "").trim()));
+      emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "running", `กำลังตรวจสอบ ${validProfs.length} โปรไฟล์...`);
+      if (validProfs.length === 0) {
+        emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "ok", "ยังไม่มีโปรไฟล์ที่บันทึก (ใช้ QR หรือค้นหาอัตโนมัติได้)");
+      } else {
+        for (const p of validProfs) {
+          const target = String(p.connectIpPort).trim();
+          const pr = await probeLanEndpoint(target, 950);
+          if (!pr.reachable) continue;
+          const c = await connectWirelessAdb(target);
+          if (c.ok) {
+            connectedSerial = target;
+            connectIpPort = target;
+            emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "fixed", `เชื่อมต่อโปรไฟล์ "${p.name || target}" สำเร็จ ✓`);
+            break;
+          }
+        }
+        if (!connectedSerial) {
+          emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "warn", "ยังไม่พบเครื่องในโปรไฟล์ที่เปิดพอร์ตอยู่ในตอนนี้");
+        }
+      }
+    } else {
+      emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "ok", "ข้ามการทดสอบเพราะเชื่อมต่อมือถือสำเร็จแล้ว ✓");
+    }
+  } else {
+    emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "warn", "ข้าม (ไม่มี adb.exe)");
+    emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", "warn", "ข้าม (ไม่มี adb.exe)");
+    emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "warn", "ข้าม (ไม่มี adb.exe)");
+    emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "warn", "ข้าม (ไม่มี adb.exe)");
+  }
+
+  // Step 7: Check / auto-restart No-Debug LAN Bridge + Windows Firewall hint
+  emit("bridge", "7. ตรวจสอบ QR Bridge & Firewall", "running", "กำลังตรวจสอบเซิร์ฟเวอร์กล้อง QR (Port 47832)...");
+  let bridgeOk = Boolean(options.bridgeStatus && options.bridgeStatus.running);
+  if (!bridgeOk && typeof options.ensureBridge === "function") {
+    const restartedBridge = await options.ensureBridge().catch(() => null);
+    bridgeOk = Boolean(restartedBridge && restartedBridge.running);
+  }
+  const fw = await checkWindowsFirewallHint();
+  firewallCommand = fw.command || "";
+  const bridgeDetail = `${bridgeOk ? "QR Bridge พร้อม ✓" : "QR Bridge ยังไม่เริ่ม"} • ${fw.message}`;
+  emit("bridge", "7. ตรวจสอบ QR Bridge & Firewall", bridgeOk && fw.status !== "warn" ? "ok" : "warn", bridgeDetail);
+
+  const summary = connectedSerial
+    ? `แก้ปัญหาและเชื่อมต่อมือถือสำเร็จแล้ว (${connectedSerial}) — พร้อมใช้งานเต็มระบบทันที ✓`
+    : bridgeOk && lan.pcIp
+      ? `ซ่อมระบบเชื่อมต่อแล้ว — QR Bridge พร้อม (${lan.pcIp}) • ${mdnsOk ? "mDNS พร้อมสแกนจับคู่ ✓" : "แนะนำใช้ QR กล้องปกติ / คัดลอกคำสั่ง Firewall หาก Wireless QR ไม่ตอบสนอง"}`
+      : "ตรวจพบปัญหาเครือข่ายหรือไม่มี adb.exe — ดูรายละเอียดแต่ละขั้นตอนด้านบนเพื่อแก้ไขทันที";
+
+  return {
+    ok: true,
+    connected: Boolean(connectedSerial),
+    serial: connectedSerial,
+    connectIpPort,
+    pairIpPort,
+    pcIp: lan.pcIp || "",
+    hasWifi: Boolean(lan.hasWifi),
+    hasEthernet: Boolean(lan.hasEthernet),
+    mdnsOk,
+    mdnsMode: adbMdnsMode,
+    bridgeOk,
+    firewallCommand,
+    steps,
+    message: summary
+  };
 }
 
 // Classify suspicious installer/payload files found on MTP storage (no USB Debugging needed)
@@ -3225,6 +3493,9 @@ module.exports = {
   stopQrWirelessPairing,
   checkAdbMdns,
   restartAdbMdns,
+  getAdbMdnsMode,
+  checkWindowsFirewallHint,
+  autoRepairAndConnect,
   isWifiSerial,
   PROGRAM_WIFI_NAME,
   getProgramWifiInfo,

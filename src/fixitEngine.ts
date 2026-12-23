@@ -1,6 +1,6 @@
 // @ts-nocheck
 import QRCode from "qrcode";
-/* Fixit Shield Pro V2.7 — Full Interactive Engine (Fixed Wi-Fi QR Pairing + Live Status Stages + mDNS Check/Reset + FixitShieldPro-WiFi + Safe Mode + MTP) */
+/* Fixit Shield Pro V2.8 — Full Interactive Engine (7-Step Auto-Repair Connect + Monthly-Plan Debug Workbench + Tools Matrix + Detailed Per-Brand No-Debug Guides) */
 
 let initialized = false;
 
@@ -313,7 +313,7 @@ export function initFixitShieledEngine(): () => void {
         document.getElementById("tab-devices").classList.toggle("hidden", tab !== "devices");
         applyPageVisibility(tab);
         if (tab === "repairhub") { renderQcChecklist(); renderSavedTickets(); }
-        if (tab === "monthlydebug") { syncMonthlyDebugBrandFromDevice(); runMonthlyDebugStatusCheck(true); runWifiAutoDiscoverAndConnect(false); refreshLanAndBridgeStatus(); ensureQrAdbActive(); }
+        if (tab === "monthlydebug") { syncMonthlyDebugBrandFromDevice(); runMonthlyDebugStatusCheck(true); runWifiAutoDiscoverAndConnect(false); refreshLanAndBridgeStatus(); ensureQrAdbActive(); if (typeof renderMonthlyToolsMatrix === "function") renderMonthlyToolsMatrix(); }
         if (tab === "allapps") renderAllAppsWorkspace();
         if (tab === "deepscan") renderDeepScanWorkspace();
         if (tab === "parts") renderPartsCatalog();
@@ -445,7 +445,7 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("sendApkBtn").addEventListener("click", () => showToast("สร้าง QR สำหรับดาวน์โหลด Fixit ADB Helper APK แล้ว"));
     document.getElementById("paidAppsBtn").addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn").addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.7 Desktop (Electron + ADB + scrcpy)"));
+    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.8 Desktop (Electron + ADB + scrcpy)"));
     document.getElementById("clearLogsBtn").addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
 
     // ==================== FULL AUTOMATED PIPELINE ENGINE ====================
@@ -1927,7 +1927,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shield Pro V2.7 เริ่มทำงานแล้ว (แก้ไขจับคู่ QR Wi-Fi + ตรวจ/รีเซ็ต mDNS อัตโนมัติ + แจ้งสถานะการเชื่อมต่อทุกขั้นตอน)");
+    addLog("Fixit Shield Pro V2.8 เริ่มทำงานแล้ว (ระบบแก้ปัญหาเชื่อมต่ออัตโนมัติ 7 ขั้นตอน + หน้าเครื่องมือเครื่องรายเดือน + คู่มือเชื่อมต่อไม่ต้องเปิด Debug ทุกรุ่น)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -2109,7 +2109,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shield-Pro-V2.7-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V2.8-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2268,13 +2268,13 @@ export function initFixitShieledEngine(): () => void {
       let url = (db.downloadUrl || "").trim();
       const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shield-Pro-V2.7-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V2.8-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.7-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.8-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -4041,7 +4041,7 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ==================== V2.7 HOME QR CONNECT HUB, FIXITSHIELDPRO-WIFI & MONTHLY-PLAN VIRUS CLEANER ====================
+    // ==================== V2.8 AUTO-REPAIR CONNECT, MONTHLY-PLAN WORKBENCH & NO-DEBUG GUIDES ====================
     const MONTHLY_DEBUG_GUIDES = {
       samsung: {
         title: "Samsung (เครื่องรายเดือน / Samsung Finance+ / Knox Guard)",
@@ -4111,7 +4111,104 @@ export function initFixitShieledEngine(): () => void {
       }
     };
 
+    const NO_DEBUG_BRAND_GUIDES = {
+      samsung: {
+        title: "Samsung (One UI — เชื่อมต่อโดยไม่ต้องเปิด USB / Wi-Fi Debug)",
+        qrSteps: [
+          "1. ต่อ Wi-Fi มือถือเข้าเราเตอร์ตัวเดียวกับคอมพิวเตอร์ PC (หรือต่อ Wi-Fi ชื่อ FixitShieldPro-WiFi หาก PC เปิด Hotspot)",
+          "2. ปัดแผงควบคุมด่วน (Quick Panel) ด้านบนลง → แตะ 'สแกนคิวอาร์โค้ด (Scan QR code)' หรือเปิดแอพ 'กล้อง (Camera)' ส่อง QR ฝั่งซ้าย ('สแกนผ่านกล้องปกติ')",
+          "3. แตะลิงก์ที่เด้งขึ้นมาบนจอ (http://...) → หาก Chrome เตือนไม่ใช่ HTTPS ให้กด 'ดำเนินการต่อ' (เป็นลิงก์ภายในร้าน ไม่ส่งข้อมูลออกนอก)",
+          "4. หน้ามือถือจะส่งข้อมูลรุ่น/OS/หน้าจอ เข้าคอมอัตโนมัติ → ใช้เมนูตรวจไฟล์ APK และเช็กลิสต์ Safe Mode ซิงค์เข้าคอมทันที"
+        ],
+        mtpSteps: [
+          "1. ปลดล็อกหน้าจอมือถือ (สำคัญมาก มิฉะนั้น Windows จะมองไม่เห็นความจำเครื่อง)",
+          "2. เสียบสาย USB แท้ → ปัดแถบแจ้งเตือนลง → แตะ 'ระบบ Android: การชาร์จโทรศัพท์เครื่องนี้ผ่าน USB'",
+          "3. เลือกโหมด 'โอนย้ายไฟล์ / Android Auto (Transferring files)'",
+          "4. บนโปรแกรมกดปุ่ม '⚡ สแกนไฟล์ APK ผ่าน USB MTP' เพื่อหา & ลบไฟล์ติดตั้งไวรัสใน Download/LINE/Telegram โดยไม่แตะรูปภาพลูกค้า"
+        ],
+        safeSteps: "กดปุ่มเปิดเครื่องค้าง (หรือ ปุ่มลดเสียง+เปิดเครื่อง ในรุ่นใหม่) → แตะค้าง 'ปิดเครื่อง (Power off)' บนหน้าจอ → แตะ 'โหมดปลอดภัย (Safe Mode)' → ลบแอพโฆษณาใน การตั้งค่า → แอพ → แล้วรีสตาร์ทปกติ (ไม่กระทบ Samsung Finance+/Knox Guard)",
+        note: "ใช้ได้ 100% แม้ Samsung Knox Guard / Finance+ ล็อกเมนู Developer Options และ USB Debugging ไว้ทั้งหมด"
+      },
+      oppo: {
+        title: "OPPO / realme / OnePlus (ColorOS — ไม่ต้องเปิด USB / Wi-Fi Debug)",
+        qrSteps: [
+          "1. เชื่อม Wi-Fi มือถือเข้าเราเตอร์เดียวกับคอมพิวเตอร์ PC (รองรับคอม PC ต่อสาย LAN ไม่มี Wi-Fi)",
+          "2. เปิดแอพ 'กล้อง (Camera)' → แตะไอคอนสแกน QR / Google Lens หรือปัดลงที่หน้าจอค้นหา 'Smart Scan' ส่อง QR กล้องปกติ",
+          "3. กดเปิดลิงก์ http:// ของคอม → ระบบจะจับคู่ไร้สายอัตโนมัติและแสดงชื่อรุ่น/OS/CPU/RAM hint ทันที",
+          "4. เลือกไฟล์ APK ในเครื่องเพื่อประเมินความเสี่ยง และติ๊กเช็กลิสต์ล้างโฆษณาให้ซิงค์ขึ้นหน้าจอคอม"
+        ],
+        mtpSteps: [
+          "1. ปลดล็อกหน้าจอมือถือค้างไว้ แล้วเสียบสาย USB ที่รองรับข้อมูล",
+          "2. จะมีหน้าต่างเด้งขึ้นมาอัตโนมัติ → แตะ 'โอนย้ายไฟล์ / Android Auto (Transfer files)' (หากไม่เด้ง ให้ปัดแถบแจ้งเตือนลง)",
+          "3. รอ Windows อ่านพื้นที่ Internal shared storage 3–5 วินาที แล้วกด '⚡ สแกนไฟล์ APK ผ่าน USB MTP'"
+        ],
+        safeSteps: "กดปุ่มเปิดเครื่องค้าง → แตะค้างที่ 'ปิดเครื่อง' หรือ 'รีสตาร์ท' → กดตกลงเข้า 'โหมดปลอดภัย (Safe Mode)' → การตั้งค่า → แอพ → การจัดการแอพ → ลบแอพโฆษณา/Cleaner ปลอม",
+        note: "ไม่ต้องกดเปิด Developer Options และไม่กระทบ Phone Lock / Enterprise / รายเดือน"
+      },
+      vivo: {
+        title: "vivo / iQOO (FuntouchOS / OriginOS — ไม่ต้องเปิด USB / Wi-Fi Debug)",
+        qrSteps: [
+          "1. เชื่อมมือถือเข้า Wi-Fi เราเตอร์เดียวกันกับคอมพิวเตอร์ PC",
+          "2. เปิดแอพ 'กล้อง' → แตะปุ่มสแกน QR / Jovi Lens มุมจอ (หรือใช้ LINE → เพิ่มเพื่อน → สแกน QR)",
+          "3. เปิดลิงก์ Fixit Shield Pro ใน Chrome/เบราว์เซอร์ → หน้าจะยืนยันจับคู่และแสดงข้อมูลเครื่องบนคอมอัตโนมัติ"
+        ],
+        mtpSteps: [
+          "1. ปลดล็อกหน้าจอก่อนเสียบสาย USB (vivo จะซ่อนไฟล์ทั้งหมดหากจอล็อกอยู่)",
+          "2. ปัดแถบแจ้งเตือนลง → แตะ 'ชาร์จอย่างเดียว' → เปลี่ยนเป็น 'ถ่ายโอนไฟล์ (Transfer files)'",
+          "3. บนโปรแกรมกด '⚡ สแกนไฟล์ APK ผ่าน USB MTP' เพื่อลบไฟล์ติดตั้งไวรัสใน Download/LINE/WhatsApp"
+        ],
+        safeSteps: "กดปุ่มเปิดเครื่องค้าง → แตะค้างไอคอน 'ปิดเครื่อง (Power off)' บนจอ → กดตกลงรีบูตเข้า Safe Mode → การตั้งค่า → แอพ → ลบแอพเด้งโฆษณา",
+        note: "แม้เครื่องติด vivo Finance / V-Trust ปิดเมนู Debug ก็ยังสแกนผ่าน QR กล้อง, USB MTP และ Safe Mode ได้ครบ"
+      },
+      xiaomi: {
+        title: "Xiaomi / Redmi / POCO (MIUI / HyperOS — ไม่ต้องเปิด USB / Wi-Fi Debug)",
+        qrSteps: [
+          "1. ต่อ Wi-Fi มือถือเข้าวงเดียวกับคอม PC (หากใช้สาย LAN เข้าเราเตอร์เดียวกันก็สแกนได้เลย)",
+          "2. เปิดแอพ 'เครื่องสแกน (Scanner)' ของเครื่อง หรือเปิดแอพ 'กล้อง' แล้วส่อง QR ฝั่งซ้าย ('สแกนผ่านกล้องปกติ')",
+          "3. แตะ 'ไปที่เว็บไซต์' → มือถือจะจับคู่กับ FixitShieldPro-WiFi อัตโนมัติและส่งข้อมูลเครื่องขึ้นหน้าแรกทันที"
+        ],
+        mtpSteps: [
+          "1. ปลดล็อกหน้าจอ แล้วเสียบสาย USB (เลือกสายแท้ที่ส่งข้อมูลได้)",
+          "2. แตะแจ้งเตือน 'กำลังชาร์จอุปกรณ์นี้ผ่าน USB' → เลือก 'ถ่ายโอนไฟล์ / Android Auto'",
+          "3. กดปุ่ม '⚡ สแกนไฟล์ APK ผ่าน USB MTP' เพื่อตรวจและลบไฟล์ APK ต้องสงสัยโดยไม่แตะรูป/เอกสาร"
+        ],
+        safeSteps: "กดรีสตาร์ทเครื่อง → ทันทีที่ขึ้นโลโก้ Xiaomi / Redmi / HyperOS ให้กดปุ่ม 'ลดเสียง (Volume Down)' ค้างจนเข้าหน้าหลัก (จะขึ้นมุมล่างซ้ายว่า Safe mode) → ลบแอพโฆษณาแปลกปลอม",
+        note: "ไม่ต้องใส่ซิมและไม่ต้องล็อกอิน Mi Account เลยเมื่อใช้วิธี QR กล้อง, USB MTP หรือ Safe Mode"
+      },
+      honor: {
+        title: "HONOR / Huawei (MagicOS / EMUI — ไม่ต้องเปิด USB / Wi-Fi Debug)",
+        qrSteps: [
+          "1. เชื่อม Wi-Fi มือถือเข้าเราเตอร์เดียวกันกับคอม PC",
+          "2. เปิดแอพ 'กล้อง' → แตะไอคอนเลนส์/สแกน QR มุมซ้ายบน (หรือปัดลงจากกลางหน้าจอเพื่อกดปุ่ม Scan QR)",
+          "3. เปิดลิงก์ที่ตรวจพบ → ยืนยันเชื่อมต่อบนเบราว์เซอร์เพื่อดูข้อมูลเครื่อง ตรวจ APK และซิงค์เช็กลิสต์"
+        ],
+        mtpSteps: [
+          "1. ปลดล็อกหน้าจอก่อนเสียบสาย USB",
+          "2. เมื่อมีหน้าต่างถามโหมด USB ให้เลือก 'ถ่ายโอนไฟล์ (Transfer files)' (ห้ามเลือก 'ชาร์จเท่านั้น')",
+          "3. กด '⚡ สแกนไฟล์ APK ผ่าน USB MTP' เพื่อหาไฟล์ติดตั้งมัลแวร์ที่ซ่อนอยู่ในเครื่อง"
+        ],
+        safeSteps: "กดปิดเครื่องให้สนิท → กดปุ่มเปิดเครื่อง + ปุ่ม 'ลดเสียง' ค้างไว้จนขึ้นโลโก้ → ปล่อยปุ่มเปิดแต่กดลดเสียงค้างจนเข้า Safe Mode (หรือกดเปิดเครื่องค้างแล้วแตะค้าง 'ปิดเครื่อง')",
+        note: "ปลอดภัยต่อเครื่องรายเดือน/MDM องค์กร ไม่ไปยุ่งกับนโยบายค่ายมือถือ"
+      },
+      infinix: {
+        title: "Infinix / Tecno / itel (XOS / HiOS — ไม่ต้องเปิด USB / Wi-Fi Debug)",
+        qrSteps: [
+          "1. เชื่อม Wi-Fi มือถือเข้าวงเราเตอร์เดียวกับคอมพิวเตอร์ PC",
+          "2. เปิดแอพ 'กล้อง' → ส่อง QR ฝั่งซ้าย ('สแกนผ่านกล้องปกติ') หรือเปิดแอพ LINE / Google Lens สแกน",
+          "3. แตะเปิดลิงก์ http:// ของ PC → เชื่อมต่อกับ FixitShieldPro-WiFi อัตโนมัติทันที"
+        ],
+        mtpSteps: [
+          "1. ปลดล็อกหน้าจอ แล้วเสียบสาย USB ที่ส่งข้อมูลได้",
+          "2. ปัดแถบแจ้งเตือนลง → แตะ 'ชาร์จอุปกรณ์นี้ผ่าน USB' → เลือก 'ถ่ายโอนไฟล์ (File Transfer)'",
+          "3. กด '⚡ สแกนไฟล์ APK ผ่าน USB MTP' เพื่อค้นหาและลบไฟล์โฆษณา/พนัน/เงินกู้เด้ง"
+        ],
+        safeSteps: "กดปุ่มเปิดเครื่องค้าง → แตะค้างที่ 'ปิดเครื่อง (Power off)' → แตะ 'OK' เพื่อรีบูตเข้า Safe Mode → ถอนการติดตั้งแอพไฟฉาย/Cleaner/ไอคอนใส",
+        note: "แม้เครื่องติด PayJoy หรือ Trustonic จนเข้า Developer Options ไม่ได้ ก็ลบไวรัสโฆษณาด้วยวิธีนี้ได้ครบครับ"
+      }
+    };
+
     let activeMonthlyDebugBrand = "samsung";
+    let activeGuideMode = "nodebug"; // "nodebug" (default) | "debug"
 
     function copyTextSafe(text, okMsg) {
       const fallback = () => {
@@ -4136,19 +4233,49 @@ export function initFixitShieledEngine(): () => void {
 
     function renderMonthlyDebugGuide(brandKey) {
       activeMonthlyDebugBrand = MONTHLY_DEBUG_GUIDES[brandKey] ? brandKey : "samsung";
+      const noDbgTab = document.getElementById("mdbgGuideModeNoDebugBtn");
+      const dbgTab = document.getElementById("mdbgGuideModeDebugBtn");
+      if (noDbgTab) {
+        noDbgTab.className = activeGuideMode === "nodebug"
+          ? "btn-primary-blue px-2.5 py-1 rounded-lg font-bold"
+          : "px-2.5 py-1 rounded-lg bg-[#080E1C] border border-[#24375C] text-slate-300 font-semibold";
+      }
+      if (dbgTab) {
+        dbgTab.className = activeGuideMode === "debug"
+          ? "btn-primary-blue px-2.5 py-1 rounded-lg font-bold"
+          : "px-2.5 py-1 rounded-lg bg-[#080E1C] border border-[#24375C] text-slate-300 font-semibold";
+      }
       document.querySelectorAll(".mdbg-brand-btn").forEach((b) => {
         const isActive = b.dataset.mdbgbrand === activeMonthlyDebugBrand;
         b.className = isActive
           ? "mdbg-brand-btn btn-primary-blue px-3 py-1.5 rounded-xl font-bold"
           : "mdbg-brand-btn px-3 py-1.5 rounded-xl bg-[#080E1C] border border-[#24375C] text-slate-300 font-semibold";
       });
-      const g = MONTHLY_DEBUG_GUIDES[activeMonthlyDebugBrand];
       const box = document.getElementById("mdbgGuideContent");
       if (!box) return;
-      box.innerHTML =
-        `<div class="font-bold text-sky-300 text-xs">${escapeAttr(g.title)}</div>` +
-        `<div class="space-y-1.5 pt-1">${g.steps.map((s) => `<div class="text-slate-200">${escapeAttr(s)}</div>`).join("")}</div>` +
-        `<div class="mt-2 rounded-lg bg-amber-500/10 border border-amber-500/35 px-2.5 py-2 text-[11px] text-amber-200">⚠ ${escapeAttr(g.note)}</div>`;
+      if (activeGuideMode === "nodebug") {
+        const ng = NO_DEBUG_BRAND_GUIDES[activeMonthlyDebugBrand] || NO_DEBUG_BRAND_GUIDES.samsung;
+        box.innerHTML =
+          `<div class="font-bold text-emerald-300 text-xs">${escapeAttr(ng.title)}</div>` +
+          `<div class="mt-2 rounded-lg bg-sky-500/10 border border-sky-500/35 p-2.5 space-y-1">` +
+          `<div class="font-bold text-sky-300 text-[11px]">วิธี A: สแกน QR ผ่านกล้องปกติ (ไร้สาย • ไม่ต้องเปิด Debug)</div>` +
+          ng.qrSteps.map((s) => `<div class="text-slate-200 text-[11px]">${escapeAttr(s)}</div>`).join("") +
+          `</div>` +
+          `<div class="mt-2 rounded-lg bg-indigo-500/10 border border-indigo-500/35 p-2.5 space-y-1">` +
+          `<div class="font-bold text-indigo-300 text-[11px]">วิธี B: เสียบสาย USB แบบถ่ายโอนไฟล์ (MTP • ไม่ต้องเปิด Debug)</div>` +
+          ng.mtpSteps.map((s) => `<div class="text-slate-200 text-[11px]">${escapeAttr(s)}</div>`).join("") +
+          `</div>` +
+          `<div class="mt-2 rounded-lg bg-emerald-500/10 border border-emerald-500/35 p-2.5 text-[11px] text-emerald-200">` +
+          `<strong>วิธี C: เข้า Safe Mode ลบไวรัสโฆษณา:</strong> ${escapeAttr(ng.safeSteps)}` +
+          `</div>` +
+          `<div class="mt-2 rounded-lg bg-amber-500/10 border border-amber-500/35 px-2.5 py-2 text-[11px] text-amber-200">ℹ ${escapeAttr(ng.note)}</div>`;
+      } else {
+        const g = MONTHLY_DEBUG_GUIDES[activeMonthlyDebugBrand];
+        box.innerHTML =
+          `<div class="font-bold text-sky-300 text-xs">${escapeAttr(g.title)}</div>` +
+          `<div class="space-y-1.5 pt-1">${g.steps.map((s) => `<div class="text-slate-200">${escapeAttr(s)}</div>`).join("")}</div>` +
+          `<div class="mt-2 rounded-lg bg-amber-500/10 border border-amber-500/35 px-2.5 py-2 text-[11px] text-amber-200">⚠ ${escapeAttr(g.note)}</div>`;
+      }
     }
 
     function syncMonthlyDebugBrandFromDevice() {
@@ -4323,6 +4450,14 @@ export function initFixitShieledEngine(): () => void {
       if (out) out.textContent = `adb pair ${ip} ${code}`;
     }
 
+    document.getElementById("mdbgGuideModeNoDebugBtn")?.addEventListener("click", () => {
+      activeGuideMode = "nodebug";
+      renderMonthlyDebugGuide(activeMonthlyDebugBrand);
+    });
+    document.getElementById("mdbgGuideModeDebugBtn")?.addEventListener("click", () => {
+      activeGuideMode = "debug";
+      renderMonthlyDebugGuide(activeMonthlyDebugBrand);
+    });
     document.getElementById("mdbgBrandTabs")?.addEventListener("click", (e) => {
       const btn = e.target.closest(".mdbg-brand-btn");
       if (btn && btn.dataset.mdbgbrand) renderMonthlyDebugGuide(btn.dataset.mdbgbrand);
@@ -4334,9 +4469,15 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("mdbgOpenSecurityBtn")?.addEventListener("click", () => openMonthlyDebugSetting("android.settings.SECURITY_SETTINGS", "ความปลอดภัย / Device Admin"));
     document.getElementById("mdbgOpenWirelessBtn")?.addEventListener("click", () => openMonthlyDebugSetting("android.settings.WIFI_SETTINGS", "Wi-Fi / Wireless Debugging"));
     document.getElementById("mdbgCopyGuideBtn")?.addEventListener("click", () => {
-      const g = MONTHLY_DEBUG_GUIDES[activeMonthlyDebugBrand];
-      const txt = `🔓 วิธีเปิด USB Debugging (${g.title})\n${g.steps.join("\n")}\n\nหมายเหตุ: ${g.note}`;
-      copyTextSafe(txt, "คัดลอกคู่มือเปิด Debug ส่งให้ลูกค้าทาง LINE แล้ว ✓");
+      if (activeGuideMode === "nodebug") {
+        const ng = NO_DEBUG_BRAND_GUIDES[activeMonthlyDebugBrand] || NO_DEBUG_BRAND_GUIDES.samsung;
+        const txt = `📱 วิธีเชื่อมต่อ & ลบไวรัสโดยไม่ต้องเปิด Debug (${ng.title})\n\n[วิธี A: สแกน QR กล้องปกติ]\n${ng.qrSteps.join("\n")}\n\n[วิธี B: USB MTP ถ่ายโอนไฟล์]\n${ng.mtpSteps.join("\n")}\n\n[วิธี C: Safe Mode]\n${ng.safeSteps}\n\nหมายเหตุ: ${ng.note}`;
+        copyTextSafe(txt, "คัดลอกคู่มือเชื่อมต่อแบบไม่ต้องเปิด Debug ส่งลูกค้าทาง LINE แล้ว ✓");
+      } else {
+        const g = MONTHLY_DEBUG_GUIDES[activeMonthlyDebugBrand];
+        const txt = `🔓 วิธีเปิด USB Debugging (${g.title})\n${g.steps.join("\n")}\n\nหมายเหตุ: ${g.note}`;
+        copyTextSafe(txt, "คัดลอกคู่มือเปิด Debug ส่งให้ลูกค้าทาง LINE แล้ว ✓");
+      }
     });
     document.getElementById("mdbgCopyCmdBtn")?.addEventListener("click", () => {
       copyTextSafe(
@@ -4661,7 +4802,7 @@ export function initFixitShieledEngine(): () => void {
         if (hint) hint.textContent = "วง Wi-Fi คอมพิวเตอร์: ใช้งานค้นหา IP:Port อัตโนมัติได้บนโปรแกรม Windows PC (ดาวน์โหลดด้านบน)";
         if (autoConnect) {
           setWifiAutoBadge("โหมดเว็บ", "warn");
-          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi/LAN ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.7) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
+          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi/LAN ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.8) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
           showToast("กรุณาใช้โปรแกรม Windows Desktop เพื่อค้นหา IP:Port และเชื่อม Wi-Fi อัตโนมัติครับ", "info");
         }
         return;
@@ -4818,10 +4959,11 @@ export function initFixitShieledEngine(): () => void {
         launchVirusScanAfterWifiConnect(ipPort);
       } else {
         setWifiAutoBadge("เชื่อมต่อไม่สำเร็จ", "err");
+        if (typeof runAutoRepairAndConnectUI === "function") runAutoRepairAndConnectUI("connect_fail");
       }
     });
 
-    // ---- V2.7: FixitShieldPro-WiFi + Home QR Connect Hub + Live mDNS Status & QR Auto-Pair + LAN Profiles ----
+    // ---- V2.8: 7-Step Auto-Repair Connect + FixitShieldPro-WiFi + Home QR Hub + Live Tools Matrix ----
     const WIFI_PROFILES_KEY = "fixit_wifi_adb_profiles_v1";
     const STARTUP_AUTOCONN_KEY = "fixit_wifi_startup_autoconnect_v1";
 
@@ -5273,6 +5415,7 @@ export function initFixitShieledEngine(): () => void {
               );
               addLog(`[QR AUTO-PAIR] ${p.message}`);
               showToast(p.message, "success");
+              if (typeof renderMonthlyToolsMatrix === "function") renderMonthlyToolsMatrix();
               launchVirusScanAfterWifiConnect(p.serial || p.connectIpPort);
             } else if (p.status === "paired_waiting_connect") {
               setQrAdbBadge("จับคู่แล้ว! กำลังต่อ", "ok");
@@ -5289,11 +5432,15 @@ export function initFixitShieledEngine(): () => void {
               setQrGlobalStatus(`● ${p.message}`, "err");
               addLog(`[QR AUTO-PAIR FAIL] ${p.message}`);
               showToast(p.message, "error");
+              if (typeof runAutoRepairAndConnectUI === "function") runAutoRepairAndConnectUI("qr_fail");
             } else if (p.status === "mdns_warning") {
               setQrMdnsBadge(false, p.message);
               setQrAdbBadge("รอ mDNS/เครือข่าย", "warn");
               setQrAdbStatusText(p.message);
               setQrGlobalStatus(`● ${p.message}`, "warn");
+              if (!p.mdnsOk && Number(p.elapsedSec || 0) >= 10 && typeof runAutoRepairAndConnectUI === "function") {
+                runAutoRepairAndConnectUI("qr_fail");
+              }
             } else if (p.status === "waiting") {
               setQrAdbBadge("กำลังรอสแกน...", "sky");
               if (p.message) {
@@ -5482,6 +5629,7 @@ export function initFixitShieledEngine(): () => void {
           );
           switchMainTab("connect");
           refreshLanAndBridgeStatus();
+          if (typeof renderMonthlyToolsMatrix === "function") renderMonthlyToolsMatrix();
         });
       }
       if (window.electronAPI.onNoDebugBridgeFiles) {
@@ -5598,13 +5746,13 @@ export function initFixitShieledEngine(): () => void {
       }).join("");
     }
 
-    // Append Safe Mode tip cleanly whenever the brand guide renders
+    // Append Safe Mode tip cleanly only in Debug mode (No-Debug mode already includes full Safe Mode steps)
     const _origRenderMonthlyGuide = renderMonthlyDebugGuide;
     renderMonthlyDebugGuide = function (brandKey) {
       _origRenderMonthlyGuide(brandKey);
       const box = document.getElementById("mdbgGuideContent");
       const tip = SAFE_MODE_BRAND_HINTS[activeMonthlyDebugBrand];
-      if (box && tip) {
+      if (activeGuideMode === "debug" && box && tip) {
         const el = document.createElement("div");
         el.className = "mt-2 rounded-lg bg-emerald-500/10 border border-emerald-500/35 px-2.5 py-2 text-[11px] text-emerald-200 font-semibold";
         el.textContent = `🛡 ${tip}`;
@@ -5634,6 +5782,189 @@ export function initFixitShieledEngine(): () => void {
     });
 
     renderNoDbgChecklist();
+
+    // ==================== V2.8: LIVE 7-STEP AUTO-REPAIR & AVAILABLE TOOLS MATRIX ====================
+    let autoHealSteps = [];
+    let autoHealBusy = false;
+    let lastAutoHealAt = 0;
+
+    function renderAutoHealSteps() {
+      const badgeCls = (st) => {
+        if (st === "ok") return { icon: "✅", cls: "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" };
+        if (st === "fixed") return { icon: "🛠", cls: "border-sky-400/50 bg-sky-500/15 text-sky-200" };
+        if (st === "running") return { icon: "⏳", cls: "border-indigo-400/50 bg-indigo-500/15 text-indigo-200" };
+        return { icon: "⚠", cls: "border-amber-500/45 bg-amber-500/10 text-amber-200" };
+      };
+      const html = autoHealSteps.map((s) => {
+        const b = badgeCls(s.status);
+        return `<div class="rounded-lg border px-2.5 py-1.5 ${b.cls}"><div class="font-bold flex items-center justify-between gap-1"><span>${b.icon} ${escapeAttr(s.label)}</span><span class="text-[9px] opacity-75 font-mono-code">${escapeAttr(s.at || "")}</span></div><div class="text-[10px] opacity-90 mt-0.5">${escapeAttr(s.detail || "-")}</div></div>`;
+      }).join("");
+      const homeEl = document.getElementById("homeAutoHealSteps");
+      if (homeEl) homeEl.innerHTML = html;
+      const mdbgEl = document.getElementById("mdbgAutoHealTimeline");
+      if (mdbgEl) mdbgEl.innerHTML = html || `<div class="text-slate-400 text-[11px] col-span-full">กดปุ่ม “🔧 เชื่อมต่อ &amp; แก้ปัญหาอัตโนมัติ” เพื่อตรวจเครือข่าย, ADB.exe, mDNS, QR Bridge, โปรไฟล์ที่บันทึก และ Firewall</div>`;
+    }
+
+    function upsertAutoHealStep(step) {
+      if (!step || !step.id) return;
+      const idx = autoHealSteps.findIndex((s) => s.id === step.id);
+      if (idx >= 0) autoHealSteps[idx] = step;
+      else autoHealSteps.push(step);
+      renderAutoHealSteps();
+    }
+
+    if (hasElectron && window.electronAPI.onConnDiagStep) {
+      window.electronAPI.onConnDiagStep((step) => {
+        upsertAutoHealStep(step);
+      });
+    }
+
+    async function runAutoRepairAndConnectUI(reason = "manual") {
+      if (autoHealBusy) return;
+      // Guard automatic triggers against spamming (min 45s cooldown)
+      if (reason !== "manual" && Date.now() - lastAutoHealAt < 45000) return;
+      autoHealBusy = true;
+      lastAutoHealAt = Date.now();
+      autoHealSteps = [];
+      const homeBox = document.getElementById("homeAutoHealBox");
+      if (homeBox) homeBox.classList.remove("hidden");
+      const badge = document.getElementById("mdbgAutoHealBadge");
+      const sumEl = document.getElementById("mdbgAutoHealSummary");
+      const fwBox = document.getElementById("mdbgFirewallBox");
+      const fwCmd = document.getElementById("mdbgFirewallCmd");
+      const setBadge = (t, c) => { if (badge) { badge.textContent = t; badge.className = c; } };
+      setBadge("กำลังแก้ไข...", "px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/50 text-indigo-200 text-[10px] font-bold");
+      setQrGlobalStatus("● กำลังตรวจสอบและแก้ไขปัญหาการเชื่อมต่ออัตโนมัติ (7 ขั้นตอน)...", "info");
+      renderAutoHealSteps();
+
+      if (!hasElectron || !window.electronAPI.autoRepairAndConnect) {
+        const fakeLocalSteps = [
+          { id: "network", label: "1. โหมดเว็บพรีวิว", status: "ok", detail: "UI และคู่มือพร้อมใช้งาน (การแก้ ADB/mDNS จริงทำงานบน Windows Desktop PC)", at: new Date().toLocaleTimeString("th-TH") },
+          { id: "bridge", label: "2. แนวทางใช้งานจริง", status: "warn", detail: "เปิดโปรแกรม Fixit Shield Pro V2.8 บน Windows PC เพื่อซ่อม ADB/mDNS, ปล่อย FixitShieldPro-WiFi และเชื่อมต่ออัตโนมัติ", at: new Date().toLocaleTimeString("th-TH") }
+        ];
+        autoHealSteps = fakeLocalSteps;
+        renderAutoHealSteps();
+        setBadge("โหมดเว็บ", "px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold");
+        if (sumEl) sumEl.textContent = "โหมดเว็บพรีวิว — เปิดบนโปรแกรม Windows PC เพื่อซ่อมการเชื่อมต่ออัตโนมัติ";
+        showToast("ระบบแก้ปัญหาการเชื่อมต่ออัตโนมัติทำงานจริงบน Windows Desktop PC ครับ", "info");
+        autoHealBusy = false;
+        return;
+      }
+
+      try {
+        const profiles = loadWifiProfiles();
+        const savedIp = getSavedWifiAdbIp();
+        if (savedIp && !profiles.some((p) => p.connectIpPort === savedIp)) {
+          profiles.push({ id: "last", name: "เครื่องล่าสุด", connectIpPort: savedIp, autoConnect: true });
+        }
+        const res = await window.electronAPI.autoRepairAndConnect({ profiles });
+        if (res && Array.isArray(res.steps)) {
+          autoHealSteps = res.steps;
+          renderAutoHealSteps();
+        }
+        setQrMdnsBadge(Boolean(res && res.mdnsOk), res && res.mdnsOk ? `mDNS พร้อม (${res.mdnsMode === "1" ? "OpenScreen" : "Bonjour"})` : "mDNS ยังไม่พร้อม");
+        if (res && res.firewallCommand && fwBox && fwCmd) {
+          fwCmd.textContent = res.firewallCommand;
+          fwBox.classList.remove("hidden");
+        }
+        if (sumEl) sumEl.textContent = (res && res.message) || "ตรวจสอบเสร็จสิ้น";
+        if (res && res.connected) {
+          setBadge("เชื่อมต่อแล้ว ✓", "px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold");
+          if (res.connectIpPort) {
+            saveLastWifiAdbIp(res.connectIpPort);
+            const cIn = document.getElementById("mdbgConnectIpInput");
+            if (cIn) cIn.value = res.connectIpPort;
+          }
+          showHomeQrConnectedBanner(
+            `ซ่อม & เชื่อมต่อมือถือสำเร็จ (${res.serial || res.connectIpPort}) ✓`,
+            `โหมดไร้สาย/USB พร้อมใช้งาน — กำลังเริ่มสแกนไวรัส 5 ชนิดอัตโนมัติ`,
+            true
+          );
+          addLog(`[AUTO-REPAIR] ${res.message}`);
+          showToast(res.message, "success");
+          launchVirusScanAfterWifiConnect(res.serial || res.connectIpPort);
+        } else {
+          setBadge("ซ่อมแล้ว • รอมือถือ", "px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-bold");
+          setQrGlobalStatus(`● ${(res && res.message) || "ตรวจสอบเสร็จสิ้น — พร้อมสแกน QR หรือเสียบสาย USB"}`, res && res.mdnsOk ? "info" : "warn");
+          addLog(`[AUTO-REPAIR] ${(res && res.message) || "-"}`);
+          if (reason === "manual") showToast((res && res.message) || "ซ่อมระบบเชื่อมต่อเสร็จแล้ว", "info");
+          await startNewQrAdbSession();
+          await refreshLanAndBridgeStatus();
+        }
+        renderMonthlyToolsMatrix();
+      } catch (err) {
+        setBadge("เกิดข้อผิดพลาด", "px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-200 text-[10px] font-bold");
+        if (sumEl) sumEl.textContent = "แก้ปัญหาไม่สำเร็จ: " + (err && err.message ? err.message : "unknown");
+      } finally {
+        autoHealBusy = false;
+      }
+    }
+
+    function renderMonthlyToolsMatrix() {
+      const box = document.getElementById("mdbgToolsMatrix");
+      const modeLine = document.getElementById("mdbgToolsModeLine");
+      const readyCnt = document.getElementById("mdbgToolsReadyCount");
+      if (!box) return;
+      const adbOk = Boolean(state.usbConnected && state.usbDebugAuthorized);
+      const isWifi = Boolean(adbOk && String(state.liveDeviceMeta?.mode || "").toUpperCase().includes("WI-FI"));
+      const bridgePaired = Boolean(document.getElementById("homeQrConnectedCard") && !document.getElementById("homeQrConnectedCard").classList.contains("hidden") && !adbOk);
+      const modeLabel = adbOk
+        ? (isWifi ? "Wi-Fi Debug (ADB ไร้สายเต็มระบบ)" : "USB Debug (ADB เต็มระบบ)")
+        : (bridgePaired ? "QR กล้องปกติ (No-Debug Bridge)" : (lastUsbChooserInfo ? "เสียบสาย USB (ยังไม่เปิด Debug / MTP)" : "ยังไม่เชื่อมต่อมือถือ"));
+      if (modeLine) modeLine.textContent = `โหมดปัจจุบัน: ${modeLabel}`;
+
+      const tools = [
+        { id: "scan5", title: "🛡 สแกน & ลบไวรัส 5 ชนิดเต็มระบบ", desc: "Pop-up / Malvertising / Hijacker / Spyware / Push", ready: adbOk, req: "ต้องเปิด USB หรือ Wi-Fi Debug", run: () => { switchMainTab("connect"); if (typeof runFullAutomatedPipeline === "function") runFullAutomatedPipeline(); } },
+        { id: "push", title: "🔕 ล้างแจ้งเตือนโฆษณาเว็บ (Push)", desc: "ล้าง Chrome / Browser Push Adware 1 คลิก", ready: adbOk, req: "ต้องเปิด USB หรือ Wi-Fi Debug", run: () => { document.getElementById("cleanPushAdwareBtn")?.click(); } },
+        { id: "policy", title: "🔍 ตรวจล็อกรายเดือน / MDM / Knox", desc: "เช็ก KG State, Device Owner, no_debugging_features", ready: adbOk, req: "ต้องเปิด USB หรือ Wi-Fi Debug", run: () => { runMonthlyDebugStatusCheck(false); } },
+        { id: "wifiset", title: "📶 เปิดหน้า Wireless Debugging บนมือถือ", desc: "เปิดหน้าตั้งค่าจับคู่ QR / IP:Port ด่วน", ready: adbOk, req: "ต้องเปิด USB หรือ Wi-Fi Debug", run: () => { openMonthlyDebugSetting("android.settings.WIFI_SETTINGS", "Wi-Fi / Wireless Debugging"); } },
+        { id: "hwdiag", title: "🧪 วินิจฉัยฮาร์ดแวร์ & จอสด (QC)", desc: "เช็กแบต แรม พื้นที่ และเครื่องมือช่าง", ready: adbOk, req: "ต้องเปิด USB หรือ Wi-Fi Debug", run: () => { switchMainTab("diag"); } },
+        { id: "disabledev", title: "🔒 ปิด Developer Mode อย่างปลอดภัย", desc: "ปิด Debug หลังซ่อมเสร็จก่อนส่งมอบลูกค้า", ready: adbOk, req: "ต้องเปิด USB หรือ Wi-Fi Debug", run: () => { document.getElementById("openDisableDevModalBtn")?.click(); } },
+        { id: "mtp", title: "📁 สแกนไฟล์ APK ไวรัสผ่าน USB MTP", desc: "ลบตัวติดตั้งอันตรายใน Download/LINE ไม่แตะรูป", ready: true, req: "ไม่ต้องเปิด Debug (ใช้สาย USB MTP)", run: () => { document.getElementById("mtpScanBtn")?.click(); } },
+        { id: "qrb", title: "📷 กล้อง QR ดูข้อมูล & ตรวจความเสี่ยง APK", desc: "สแกนผ่านกล้องปกติได้แม้เครื่องติดล็อกรายเดือน", ready: true, req: "ไม่ต้องเปิด Debug (Wi-Fi/LAN วงเดียวกัน)", run: () => { switchMainTab("connect"); showToast("ให้ลูกค้าเปิดกล้องสแกน QR ฝั่งซ้าย ('สแกนผ่านกล้องปกติ') ได้เลยครับ", "info"); } },
+        { id: "safe", title: "🧩 เช็กลิสต์ลบไวรัส Safe Mode (6 ขั้นตอน)", desc: "ซิงค์ระหว่างมือถือกับคอมพิวเตอร์แบบเรียลไทม์", ready: true, req: "ใช้ได้ 100% แม้ล็อกทุกเมนู Debug", run: () => { document.getElementById("noDbgChecklistBox")?.scrollIntoView({ behavior: "smooth", block: "center" }); } }
+      ];
+
+      const readyNum = tools.filter((t) => t.ready).length;
+      if (readyCnt) readyCnt.textContent = `พร้อมใช้ ${readyNum}/${tools.length} รายการ`;
+
+      box.innerHTML = tools.map((t) => `
+        <button type="button" data-tool-id="${t.id}" class="mdbg-tool-btn text-left rounded-xl p-2.5 border transition ${t.ready ? "bg-[#080E1C] border-emerald-500/45 hover:border-emerald-400" : "bg-[#080E1C]/60 border-[#1E2E4D] opacity-75 hover:border-amber-400/50"}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-white text-[11px] truncate">${escapeAttr(t.title)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold shrink-0 ${t.ready ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" : "bg-amber-500/15 text-amber-200 border border-amber-400/35"}">${t.ready ? "พร้อมใช้" : "รอต่อ Debug"}</span>
+          </div>
+          <div class="text-[10px] text-slate-300 mt-1">${escapeAttr(t.desc)}</div>
+          <div class="text-[9px] ${t.ready ? "text-emerald-300" : "text-amber-300"} mt-0.5">${escapeAttr(t.ready ? "คลิกเพื่อทำรายการทันที" : t.req)}</div>
+        </button>`).join("");
+
+      box.querySelectorAll(".mdbg-tool-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-tool-id");
+          const tool = tools.find((x) => x.id === id);
+          if (!tool) return;
+          if (!tool.ready) {
+            showToast(`${tool.title}: ${tool.req} — กดปุ่ม 'แก้ไขปัญหาอัตโนมัติ' หรือดูคู่มือด้านล่างครับ`, "info");
+            return;
+          }
+          tool.run();
+        });
+      });
+    }
+
+    document.getElementById("homeAutoHealBtn")?.addEventListener("click", () => runAutoRepairAndConnectUI("manual"));
+    document.getElementById("mdbgAutoHealBtn")?.addEventListener("click", () => runAutoRepairAndConnectUI("manual"));
+    document.getElementById("homeAutoHealCloseBtn")?.addEventListener("click", () => {
+      document.getElementById("homeAutoHealBox")?.classList.add("hidden");
+    });
+    document.getElementById("mdbgCopyFirewallBtn")?.addEventListener("click", () => {
+      const cmd = (document.getElementById("mdbgFirewallCmd")?.textContent || "").trim();
+      if (cmd) copyTextSafe(cmd, "คัดลอกคำสั่งอนุญาต Windows Firewall (Private Network) แล้ว — เปิด PowerShell/CMD (Run as Admin) เพื่อวางครับ ✓");
+    });
+
+    // Expose hook for auto-repair on QR/connect failure safely inside init scope
+    renderAutoHealSteps();
+    renderMonthlyToolsMatrix();
 
   })();
 

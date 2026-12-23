@@ -1,4 +1,4 @@
-name: Build Windows install.exe (Fixit Shield Pro V2.7)
+name: Build Windows install.exe (Fixit Shield Pro V2.8)
 
 on:
   workflow_dispatch:
@@ -55,6 +55,6 @@ jobs:
       - name: Upload install.exe Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Fixit-Shield-Pro-V2.7-install-exe
+          name: Fixit-Shield-Pro-V2.8-install-exe
           path: electron-build/release/install.exe
           if-no-files-found: error

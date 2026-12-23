@@ -71,7 +71,13 @@ contextBridge.exposeInMainWorld("electronAPI", {
   pollQrWirelessPairing: () => ipcRenderer.invoke("adb:qr-poll"),
   stopQrWirelessPairing: () => ipcRenderer.invoke("adb:qr-stop"),
   checkAdbMdns: () => ipcRenderer.invoke("adb:mdns-check"),
-  restartAdbMdns: () => ipcRenderer.invoke("adb:mdns-restart"),
+  restartAdbMdns: (opts) => ipcRenderer.invoke("adb:mdns-restart", opts),
+  autoRepairAndConnect: (payload) => ipcRenderer.invoke("adb:auto-repair-connect", payload),
+  onConnDiagStep: (cb) => {
+    const h = (_e, step) => cb(step);
+    ipcRenderer.on("conn-diag-step", h);
+    return () => ipcRenderer.removeListener("conn-diag-step", h);
+  },
   getProgramWifiInfo: () => ipcRenderer.invoke("net:program-wifi-info"),
   startProgramHotspot: () => ipcRenderer.invoke("net:start-program-hotspot"),
   scanMtpStorageNoDebug: () => ipcRenderer.invoke("mtp:scan-malware"),

@@ -38,6 +38,7 @@ const {
   stopQrWirelessPairing,
   checkAdbMdns,
   restartAdbMdns,
+  autoRepairAndConnect,
   getProgramWifiInfo,
   createProgramWifiHotspot,
   getLocalLanInfo,
@@ -393,8 +394,24 @@ ipcMain.handle("adb:qr-stop", async () => {
 ipcMain.handle("adb:mdns-check", async () => {
   return await checkAdbMdns();
 });
-ipcMain.handle("adb:mdns-restart", async () => {
-  return await restartAdbMdns();
+ipcMain.handle("adb:mdns-restart", async (_e, opts) => {
+  return await restartAdbMdns(opts || {});
+});
+ipcMain.handle("adb:auto-repair-connect", async (_e, payload) => {
+  const res = await autoRepairAndConnect({
+    profiles: (payload && payload.profiles) || [],
+    bridgeStatus: getNoDebugBridgeStatus(),
+    ensureBridge: async () => await initBridge(),
+    onStep: (step) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("conn-diag-step", step);
+      }
+    }
+  });
+  if (res && res.connected) {
+    setTimeout(() => runFastAdbPoll(), 200);
+  }
+  return res;
 });
 ipcMain.handle("net:program-wifi-info", async () => {
   return await getProgramWifiInfo();

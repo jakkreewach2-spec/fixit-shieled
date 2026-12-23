@@ -1,9 +1,14 @@
-# Fixit Shield Pro (V2.7)
+# Fixit Shield Pro (V2.8)
 
 All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Windows Desktop Electron + ADB + scrcpy + WebUSB).
 
 ## Key Features
-- **Reliable Wi-Fi QR Pairing & Live Status Tracking (New in V2.7)**:
+- **7-Step Automatic Connection Repair & Self-Healing (New in V2.8)**:
+  - **Auto-Repair & Auto-Connect (`autoRepairAndConnect()`)**: Runs automatically if QR pairing or Wi-Fi connection fails (and available via 1-click button on Home & Monthly-Plan tabs). Checks PC LAN/Wi-Fi, ADB binary, restarts ADB server cleanly, automatically switches mDNS backend (**OpenScreen ↔ Bonjour/Legacy**), probes saved profiles, restarts No-Debug QR Bridge, and checks Windows Firewall with a safe copyable `profile=private` rule.
+  - **Stuck-Busy Watchdog & Live Step-by-Step Timeline**: Streams every diagnostic step (`network`, `adb_bin`, `adb_server`, `mdns`, `discover`, `profiles`, `bridge`) live to the UI so technicians can see exactly what happened and what was repaired.
+  - **Monthly-Plan Debug Workbench & Available Tools Matrix**: Dedicated tab showing live device info, connection status, and a real-time 9-tool matrix (`พร้อมใช้` vs `รอต่อ Debug`) with 1-click launch buttons.
+  - **Detailed Per-Brand No-Debug Connection Guides**: Step-by-step instructions to connect and clean monthly-plan phones **without enabling USB Debug or Wi-Fi Debug** (Camera QR Bridge, USB MTP file transfer, and Safe Mode) for Samsung, OPPO/realme, vivo/iQOO, Xiaomi/Redmi/POCO, HONOR/Huawei, and Infinix/Tecno/itel — plus a quick toggle to USB/Wi-Fi Debug guides.
+- **Reliable Wi-Fi QR Pairing & Live Status Tracking**:
   - **ADB mDNS Check & 1-Click Reset (`🛠 รีเซ็ต mDNS`)**: Automatically checks `adb mdns check` before generating Wireless Debugging QR codes, restarts the ADB server with `ADB_MDNS_OPENSCREEN=1` when needed, and shows a live `mDNS` status badge on the Home Screen.
   - **Full Live Connection Status**: Shows real-time stage updates (`กำลังรอสแกน` → `พบมือถือ / กำลังจับคู่ 1/4` → `จับคู่แล้ว กำลังเชื่อมต่อ` → `เชื่อมต่อแล้ว เริ่มสแกนไวรัสอัตโนมัติ`) plus clear warnings if PC network/mDNS/Firewall needs attention.
   - **Smarter QR Auto-Pair & Bridge Startup**: Flexible mDNS parser, OEM-friendly pairing target matching with retry limit, same-IP connect prioritization, awaited Bridge startup before window load, `/api/ping` health check, Retry button on mobile companion page, and Windows 10/11 WinRT Mobile Hotspot fallback for `FixitShieldPro-WiFi`.
@@ -32,7 +37,7 @@ All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Window
 ## How to Push Updates to GitHub
 1. Create a new repository on [GitHub](https://github.com/new) (e.g. `fixit-shield-pro`).
 2. Double-click `PUSH_TO_GITHUB.bat` inside this folder.
-3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.7`).
+3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.8`).
 
 ## Versioning Rule
-Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6` → `V2.7`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).
+Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6` → `V2.7` → `V2.8`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).

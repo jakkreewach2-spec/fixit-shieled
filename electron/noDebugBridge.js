@@ -106,7 +106,7 @@ function buildCompanionHtml(token, pcIp) {
 <body>
   <div class="card">
     <span class="badge">FixitShieldPro-WiFi • สแกน QR เชื่อมต่ออัตโนมัติ</span>
-    <h1>Fixit Shield Pro V2.7</h1>
+    <h1>Fixit Shield Pro V2.8</h1>
     <p>คอมพิวเตอร์ PC: <strong>${safeIp}</strong> • ใช้งานผ่าน Wi-Fi/LAN วงเดียวกันได้แม้คอมไม่มีการ์ด Wi-Fi และแม้เครื่องติดล็อกรายเดือน</p>
     <div id="pairStatus" class="ok">กำลังยืนยันการเชื่อมต่อและส่งข้อมูลเครื่องเข้าคอมพิวเตอร์...</div>
     <button id="retryPairBtn" type="button" class="sec" style="display:none">↻ ลองเชื่อมต่อใหม่อีกครั้ง</button>
@@ -297,7 +297,7 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, {
         ok: true,
         wifiName: "FixitShieldPro-WiFi",
-        version: "V2.7",
+        version: "V2.8",
         pcIp: lan.pcIp || bridgeState.pcIp || ""
       });
     }
