@@ -1260,9 +1260,11 @@ const ANDROID_USB_VIDS = {
   "2717": { brand: "Xiaomi / Redmi / POCO", guide: "ตั้งค่า → เกี่ยวกับโทรศัพท์ → แตะ 'MIUI / HyperOS Version' 7 ครั้ง → การตั้งค่าเพิ่มเติม → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
   "22D9": { brand: "OPPO / realme", guide: "ตั้งค่า → เกี่ยวกับอุปกรณ์ → เวอร์ชัน → แตะ 'หมายเลขบิลด์' 7 ครั้ง → การตั้งค่าระบบ → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
   "2A70": { brand: "OnePlus / OPPO", guide: "ตั้งค่า → เกี่ยวกับอุปกรณ์ → เวอร์ชัน → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
+  "2B0E": { brand: "OnePlus", guide: "ตั้งค่า → เกี่ยวกับอุปกรณ์ → เวอร์ชัน → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
   "2D95": { brand: "vivo / iQOO", guide: "ตั้งค่า → เกี่ยวกับโทรศัพท์ → ข้อมูลซอฟต์แวร์ → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ระบบ → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
   "12D1": { brand: "Huawei / Honor", guide: "ตั้งค่า → เกี่ยวกับโทรศัพท์ → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ระบบและการอัปเดต → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
   "29A9": { brand: "Honor", guide: "ตั้งค่า → เกี่ยวกับโทรศัพท์ → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ระบบและการอัปเดต → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
+  "339B": { brand: "HONOR", guide: "ตั้งค่า → เกี่ยวกับโทรศัพท์ → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ระบบและการอัปเดต → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
   "2E04": { brand: "Infinix / Tecno / itel / Nokia", guide: "ตั้งค่า → โทรศัพท์ของฉัน → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ระบบ → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
   "3294": { brand: "Infinix / Tecno / itel (Transsion)", guide: "ตั้งค่า → โทรศัพท์ของฉัน → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ระบบ → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
   "0E8D": { brand: "MediaTek (OPPO/vivo/Redmi/Infinix/Tecno)", guide: "ตั้งค่า → เกี่ยวกับโทรศัพท์ → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ตัวเลือกนักพัฒนา → เปิด USB Debugging" },
@@ -1415,6 +1417,8 @@ function inferBrandFromModelText(text, fallbackBrand, vid) {
     if (v === "2717") return "Xiaomi";
     if (v === "2D95") return "vivo";
     if (v === "12D1") return "HUAWEI";
+    if (v === "339B" || v === "29A9") return "HONOR";
+    if (v === "2B0E") return "OnePlus";
     return ANDROID_USB_VIDS[v].brand;
   }
   return formatBrand(fallbackBrand) || "Android Phone";
@@ -1428,22 +1432,34 @@ function isGenericUsbLabel(str) {
 }
 
 function detectPoweredOffBootMode(vid, pid, rawName) {
-  const vp = `${vid}:${pid}`.toUpperCase();
+  const v = String(vid || "").toUpperCase();
+  const p = String(pid || "").toUpperCase();
+  const vp = `${v}:${p}`;
   const n = String(rawName || "").toUpperCase();
-  if (vp === "04E8:685D" || n.includes("ODIN") || n.includes("DOWNLOAD")) {
-    return { brand: "Samsung", mode: "Samsung Download / Odin Mode (ปิดเครื่อง/เข้าโหมดแฟลช)", label: "Samsung Download Mode (Odin)" };
+  if (vp === "04E8:685D" || vp === "04E8:68C3" || n.includes("ODIN") || n.includes("DOWNLOAD MODE") || n.includes("LOKE")) {
+    return { brand: "Samsung", powerState: "POWERED_OFF_MODE", mode: "Samsung Download / Odin Mode (ปิดเครื่อง/เข้าโหมดแฟลช)", label: "Samsung Download Mode (Odin)" };
   }
-  if ((vid === "0E8D" && (pid === "0003" || pid === "2000" || pid === "2001")) || n.includes("PRELOADER") || n.includes("BROM") || n.includes("MTK USB PORT")) {
-    return { brand: "MediaTek (MTK)", mode: "MediaTek PreLoader / BROM Mode (ปิดเครื่อง)", label: "MediaTek PreLoader / BROM" };
+  if (vp === "04E8:6866") {
+    return { brand: "Samsung", powerState: "RECOVERY", mode: "Samsung Recovery / Sideload Mode (ยังไม่เข้าหน้าหลัก)", label: "Samsung Recovery Mode" };
   }
-  if ((vid === "05C6" && pid === "9008") || n.includes("QDLOADER 9008") || n.includes("9008")) {
-    return { brand: "Qualcomm Android", mode: "Qualcomm EDL 9008 Mode (ปิดเครื่อง)", label: "Qualcomm HS-USB QDLoader 9008" };
+  if ((v === "0E8D" && ["0003", "2000", "2001", "20FF", "6000"].includes(p)) || n.includes("PRELOADER") || n.includes("BROM") || n.includes("MTK USB PORT") || n.includes("META MODE")) {
+    return { brand: "MediaTek (MTK)", powerState: "POWERED_OFF_MODE", mode: "MediaTek PreLoader / BROM Mode (ปิดเครื่อง)", label: "MediaTek PreLoader / BROM" };
   }
-  if ((vid === "1782" && pid === "4D00") || n.includes("SPRD U2S")) {
-    return { brand: "Unisoc / Spreadtrum", mode: "Unisoc SPRD Diag Mode (ปิดเครื่อง)", label: "Unisoc / Spreadtrum Diag" };
+  if (vp === "05C6:9008" || vp === "2717:9008" || vp === "22D9:0006" || n.includes("QDLOADER 9008") || n.includes("9008")) {
+    return { brand: "Qualcomm Android", powerState: "POWERED_OFF_MODE", mode: "Qualcomm EDL 9008 Mode (ปิดเครื่อง)", label: "Qualcomm HS-USB QDLoader 9008" };
   }
-  if (n.includes("FASTBOOT") || n.includes("BOOTLOADER")) {
-    return { brand: "Android", mode: "Fastboot / Bootloader Mode", label: "Android Fastboot Mode" };
+  if (vp === "05C6:900E" || vp === "05C6:9006" || n.includes("DIAGNOSTICS 900E") || n.includes("QHSUSB")) {
+    return { brand: "Qualcomm Android", powerState: "POWERED_OFF_MODE", mode: "Qualcomm CrashDump / Diag Mode (ปิดเครื่อง)", label: "Qualcomm Diag / QHSUSB" };
+  }
+  if ((v === "1782" && ["4D00", "4D01", "4D02", "4001", "5D01"].includes(p)) || n.includes("SPRD U2S") || n.includes("UNISOC")) {
+    return { brand: "Unisoc / Spreadtrum", powerState: "POWERED_OFF_MODE", mode: "Unisoc SPRD Boot/Diag Mode (ปิดเครื่อง)", label: "Unisoc / Spreadtrum Diag" };
+  }
+  if (vp === "12D1:3609" || n.includes("HUAWEI USB COM 1.0")) {
+    return { brand: "HUAWEI / HONOR", powerState: "POWERED_OFF_MODE", mode: "HUAWEI USB COM 1.0 (ปิดเครื่อง/โหมดซ่อม)", label: "HUAWEI USB COM 1.0" };
+  }
+  if (["18D1:D00D", "18D1:4EE0", "18D1:4EE8", "18D1:4EE9", "18D1:4EE7", "2717:FF68", "22D9:2769", "22D9:2771", "12D1:107E", "12D1:1038"].includes(vp) || n.includes("FASTBOOT") || n.includes("BOOTLOADER")) {
+    const fbBrand = v === "2717" ? "Xiaomi / Redmi / POCO" : v === "22D9" ? "OPPO / realme / OnePlus" : v === "12D1" ? "HUAWEI / HONOR" : "Android";
+    return { brand: fbBrand, powerState: "BOOTLOADER_FASTBOOT", mode: "Fastboot / Bootloader Mode (เช็ครุ่นได้แม้ยังไม่เปิดหน้าหลัก)", label: `${fbBrand} Fastboot Mode` };
   }
   return null;
 }
@@ -1466,19 +1482,34 @@ async function detectAdbRawUnauthorized() {
       const rawModel = (modelM && modelM[1]) || (prodM && prodM[1]) || (devM && devM[1]) || "";
       const cleanModel = rawModel.replace(/_/g, " ").trim();
       const brand = inferBrandFromModelText(cleanModel, "Android Phone");
+      const stLow = state.toLowerCase();
+      const powerState = stLow === "recovery" ? "RECOVERY" : stLow === "sideload" ? "RECOVERY" : stLow === "bootloader" ? "BOOTLOADER_FASTBOOT" : "LOCKED_UNAUTH";
+      const modeText = stLow === "unauthorized"
+        ? "เสียบสาย USB แล้ว (หน้าจอล็อก / รอกด 'อนุญาต' บนมือถือ)"
+        : stLow === "recovery"
+          ? "Recovery Mode (ยังไม่เปิดเข้าหน้าหลัก)"
+          : stLow === "sideload"
+            ? "Recovery Sideload Mode (ยังไม่เปิดเข้าหน้าหลัก)"
+            : stLow === "offline"
+              ? "ADB Offline (หน้าจอล็อกหรือสายข้อมูลหลวม)"
+              : `ADB ${state.toUpperCase()}`;
       list.push({
         isWpd: false,
         isAdbUnauth: true,
-        score: cleanModel ? 98 : 55,
+        powerState,
+        sourceMethod: `ADB (${state.toUpperCase()})`,
+        score: cleanModel ? 102 : 58,
         brand,
-        model: cleanModel ? enrichModelName(cleanModel, brand) : `${brand} (รอกดอนุญาต USB Debug)`,
+        model: cleanModel ? applyBrandPrefix(brand, enrichModelName(cleanModel, brand)) : `${brand} (รอกดอนุญาต / ปลดล็อกหน้าจอ)`,
         rawName: cleanModel || serial,
         manufacturer: brand,
         vid: "ADB",
         pid: state.toUpperCase(),
         serial,
-        mode: state === "unauthorized" ? "เสียบสาย USB แล้ว (หน้าจอล็อก/รอกด 'อนุญาต' บนมือถือ)" : `ADB ${state.toUpperCase()}`,
-        guide: "ปลดล็อกหน้าจอมือถือแล้วกด 'อนุญาต (Allow)' ที่หน้าต่าง USB Debugging บนหน้าจอมือถือ"
+        mode: modeText,
+        guide: stLow === "unauthorized"
+          ? "ปลดล็อกหน้าจอมือถือแล้วกด 'อนุญาต (Allow)' ที่หน้าต่าง USB Debugging บนหน้าจอมือถือ"
+          : "ตรวจสอบสาย Data USB หรือรีสตาร์ทมือถือเข้าหน้าหลักปกติ"
       });
     }
     return list;
@@ -1509,24 +1540,41 @@ async function detectFastbootDevices() {
     for (const ln of lines) {
       const [serial, mode] = ln.split(/\s+/);
       if (!serial || !/fastboot/i.test(mode || "")) continue;
-      const prodOut = await new Promise((res) => {
-        execFile(fbBin, ["-s", serial, "getvar", "product"], { timeout: 2000, windowsHide: true }, (_e, stdout, stderr) => res(String(stderr || stdout || "")));
+      const getVar = (k) => new Promise((res) => {
+        execFile(fbBin, ["-s", serial, "getvar", k], { timeout: 1500, windowsHide: true }, (_e, stdout, stderr) => {
+          const txt = String(stderr || stdout || "");
+          const m = txt.match(new RegExp(`${k}:\\s*([^\\r\\n]+)`, "i"));
+          res(m ? m[1].trim() : "");
+        });
       });
-      const pm = prodOut.match(/product:\s*([^\r\n]+)/i);
-      const prod = pm ? pm[1].trim() : "";
-      const brand = inferBrandFromModelText(prod, "Android");
+      const [prod, fbModel, sku, blVer] = await Promise.all([
+        getVar("product"),
+        getVar("model"),
+        getVar("sku"),
+        getVar("version-bootloader"),
+      ]);
+      const bestFb = fbModel || sku || prod || "";
+      const brand = inferBrandFromModelText(`${fbModel} ${sku} ${prod}`, "Android");
+      const fullName = bestFb
+        ? (prod && bestFb.toLowerCase() !== prod.toLowerCase()
+            ? `${applyBrandPrefix(brand, enrichModelName(bestFb, brand))} [${prod}]`
+            : applyBrandPrefix(brand, enrichModelName(bestFb, brand)))
+        : "Android Fastboot Device";
       list.push({
         isWpd: false,
-        score: prod ? 110 : 70,
+        powerState: "BOOTLOADER_FASTBOOT",
+        sourceMethod: "Fastboot / Bootloader",
+        score: bestFb ? 115 : 75,
         brand,
-        model: prod ? enrichModelName(prod, brand) : "Android Fastboot Device",
-        rawName: prod || serial,
+        model: fullName,
+        rawName: bestFb || prod || serial,
         manufacturer: brand,
+        os: blVer ? `Bootloader ${blVer}` : "Fastboot / Bootloader",
         vid: "FASTBOOT",
         pid: "BOOTLOADER",
         serial,
         mode: "Fastboot / Bootloader Mode (เช็ครุ่นได้แม้ยังไม่เปิดเข้าหน้าหลัก)",
-        guide: "มือถืออยู่ในโหมด Fastboot — กดปุ่ม Power ค้างเพื่อรีบูตเข้าสู่ระบบปกติ"
+        guide: "มือถืออยู่ในโหมด Fastboot — กดปุ่ม Power ค้าง ~10 วินาทีเพื่อรีบูตเข้าสู่ระบบปกติ"
       });
     }
     return list;
@@ -1557,11 +1605,11 @@ async function _detectConnectedUsbNoDebugImpl() {
     try {
       $comCandidates = @()
       $seenCom = @{}
-      Get-CimInstance Win32_POTSModem | Where-Object { $_.AttachedTo -like 'COM*' -and ($_.PNPDeviceID -match 'VID_04E8|VID_22D9|VID_2717|VID_2D95|VID_12D1|VID_0E8D|VID_05C6|VID_1782|SAMSUNG|ANDROID') } | ForEach-Object {
+      Get-CimInstance Win32_POTSModem | Where-Object { $_.AttachedTo -like 'COM*' -and ($_.PNPDeviceID -match 'VID_04E8|VID_22D9|VID_2717|VID_2D95|VID_12D1|VID_339B|VID_29A9|VID_0E8D|VID_05C6|VID_1782|SAMSUNG|ANDROID') } | ForEach-Object {
         $c = [string]$_.AttachedTo
         if ($c -and -not $seenCom[$c]) { $seenCom[$c] = $true; $comCandidates += [PSCustomObject]@{ AttachedTo = $c; PNPDeviceID = [string]$_.PNPDeviceID } }
       }
-      Get-PnpDevice -PresentOnly | Where-Object { $_.Class -in @('Modem','Ports') -and ($_.InstanceId -match 'VID_04E8|VID_22D9|VID_2717|VID_2D95|VID_12D1|VID_0E8D|VID_05C6|VID_1782' -or $_.FriendlyName -match 'SAMSUNG|Android|Modem|PreLoader|QDLoader|SPRD') } | ForEach-Object {
+      Get-PnpDevice -PresentOnly | Where-Object { $_.Class -in @('Modem','Ports') -and ($_.InstanceId -match 'VID_04E8|VID_22D9|VID_2717|VID_2D95|VID_12D1|VID_339B|VID_29A9|VID_0E8D|VID_05C6|VID_1782' -or $_.FriendlyName -match 'SAMSUNG|Android|Modem|PreLoader|QDLoader|SPRD|HONOR|HUAWEI') } | ForEach-Object {
         $inst = [string]$_.InstanceId
         $c = ''
         if ($_.FriendlyName -match '\\((COM\\d+)\\)') { $c = $Matches[1] }
@@ -1579,21 +1627,26 @@ async function _detectConnectedUsbNoDebugImpl() {
         $sp = $null
         try {
           $sp = New-Object System.IO.Ports.SerialPort $com, 115200, 'None', 8, 'One'
-          $sp.ReadTimeout = 350
-          $sp.WriteTimeout = 350
+          $sp.ReadTimeout = 250
+          $sp.WriteTimeout = 250
           $sp.DtrEnable = $true
           $sp.RtsEnable = $true
           $sp.Open()
           $sp.DiscardInBuffer()
           $sp.Write("AT+DEVCONINFO\`r\`n")
-          Start-Sleep -Milliseconds 120
+          Start-Sleep -Milliseconds 90
           $resp = $sp.ReadExisting()
           if (-not ($resp -match 'MN\\(')) {
             $sp.Write("AT+CGMM\`r\`n")
-            Start-Sleep -Milliseconds 110
+            Start-Sleep -Milliseconds 85
             $resp += "\`n" + $sp.ReadExisting()
+            if (-not ($resp -match '(SM-|CPH|RMX|V2\\d|2[1-5]\\d{2}|X6\\d)')) {
+              $sp.Write("AT+GMM\`r\`n")
+              Start-Sleep -Milliseconds 80
+              $resp += "\`n" + $sp.ReadExisting()
+            }
             $sp.Write("AT+CGSN\`r\`n")
-            Start-Sleep -Milliseconds 100
+            Start-Sleep -Milliseconds 80
             $resp += "\`n" + $sp.ReadExisting()
           }
           $sp.Close()
@@ -1835,17 +1888,28 @@ async function _detectConnectedUsbNoDebugImpl() {
             const brand = inferBrandFromModelText(`${bestRawModel} ${rawName} ${busDesc}`, baseBrand, vid);
             let modelName = bestRawModel
               ? applyBrandPrefix(brand, enrichModelName(bestRawModel, brand))
-              : `${brand} (เสียบสาย USB • รอปลดล็อกหน้าจอเพื่ออ่านรุ่นย่อย)`;
+              : `${brand} (รอปลดล็อกจอเพื่ออ่านรุ่นย่อย)`;
             if (item.atCsc && !modelName.includes(item.atCsc)) {
               modelName += ` [${item.atCsc}]`;
             }
+
+            const powerState = bootInfo ? (bootInfo.powerState || "POWERED_OFF_MODE") : "LOCKED_OR_NO_DEBUG";
+            const sourceMethod = isAt
+              ? "USB Modem AT"
+              : bootInfo
+                ? "Boot / Flash USB"
+                : isWpd
+                  ? "WPD MTP"
+                  : busDesc && !isGenericUsbLabel(busDesc)
+                    ? "USB Hardware Desc"
+                    : "USB PnP";
 
             const modeText = isAt
               ? "USB Modem AT (อ่านรุ่นจริงสำเร็จแม้ล็อกหน้าจอ/ไม่เปิด Debug)"
               : bootInfo
                 ? bootInfo.mode
                 : isWpd
-                  ? "USB MTP (เช็ครุ่นอัตโนมัติ • ยังไม่เปิด Debug)"
+                  ? "USB MTP (อ่านรุ่นอัตโนมัติ • ยังไม่เปิด Debug)"
                   : bestRawModel
                     ? "เสียบสาย USB แล้ว (อ่านรุ่นจากฮาร์ดแวร์ได้แม้ล็อกหน้าจอ)"
                     : "เสียบสาย USB แล้ว (หน้าจอล็อก/ยังไม่เปิด USB Debugging)";
@@ -1856,10 +1920,13 @@ async function _detectConnectedUsbNoDebugImpl() {
               byKey.set(key, {
                 isWpd,
                 score,
+                powerState,
+                sourceMethod,
                 brand,
                 model: modelName,
                 rawName: bestRawModel || rawName,
                 manufacturer: item.manufacturer || brand,
+                os: item.atVer ? `Firmware ${item.atVer}` : "",
                 vid: vid ? `VID_${vid}` : (prev ? prev.vid : "-"),
                 pid: pid ? `PID_${pid}` : (prev ? prev.pid : "-"),
                 serial: serial !== "-" ? serial : (prev ? prev.serial : "-"),
@@ -3671,6 +3738,7 @@ module.exports = {
   probeLanEndpoint,
   connectSavedProfilesAuto,
   isValidIpPort,
+  detectPoweredOffBootMode,
   isProtectedPrefix,
   getProtectedCategory,
   getProtectedLabel,

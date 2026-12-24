@@ -1,9 +1,13 @@
-# Fixit Shield Pro (V2.9)
+# Fixit Shield Pro (V3.0)
 
 All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Windows Desktop Electron + ADB + scrcpy + WebUSB).
 
 ## Key Features
-- **Strict Zero-Deletion Customer App Protection (New in V2.9)**:
+- **Instant USB Device Info & Exact Model Name Display (New in V3.0)**:
+  - **Plug-in & Show Immediately**: As soon as a phone is plugged in via USB, Fixit Shield Pro detects and displays a prominent device info banner with the **exact model name**, brand, firmware/mode, `VID:PID`, serial, and detection source — **even while the screen is locked, screen is off, USB Debugging is unauthorized/disabled, or the phone is in powered-off/boot/flash mode**.
+  - **Multi-Mode Powered-Off & Boot Detection**: Identifies **Samsung Download/Odin & Recovery**, **MediaTek PreLoader / BROM / Meta**, **Qualcomm EDL 9008 / Diag 900E / QHSUSB 9006**, **Unisoc SPRD**, **HUAWEI USB COM 1.0**, **Fastboot / Bootloader** (queries `product`, `model`, `sku`, `version-bootloader` live), and **ADB Recovery / Sideload / Unauthorized / Offline** states.
+  - **Faster Auto-Polling & Live Metadata Upgrade**: Tightened USB polling (`900ms`) with faster initial detection (`200–300ms`) and automatic live upgrades when generic PnP names resolve into exact WPD / AT Modem / Fastboot / ADB model names. (Note: Completely dead phones emitting zero USB electrical signal cannot expose a model name over USB.)
+- **Strict Zero-Deletion Customer App Protection (V2.9)**:
   - **100% Protected Categories (Hard-Locked in Scan & Uninstall)**: Never deletes **any banking apps** (KBank/K-PLUS, SCB EASY, Krungthai NEXT, Paotang, Bangkok Bank, Krungsri/Kept, ttb, GSB/MyMo, BAAC, GHB, TISCO, KKP, LH Bank, UOB, CIMB, LINE BK, MAKE by KBank, Dime!, etc.), **TrueMoney / AscendMoney / e-Wallets**, **CCTV / Security Camera apps** (Hikvision, HiLook, EZVIZ, Dahua/DMSS/gDMSS, IMOU, TP-Link Tapo/Vigi, Tuya/Smart Life, Reolink, Yoosee, V380, iCSee, XMEye, Watashi, HiView, VStarcam, etc.), or core customer apps.
   - **Official App Store Hard Guard**: Blocks deletion of **any app downloaded from Google Play Store or official OEM stores** (Galaxy Store, OPPO/realme/OnePlus App Market, vivo V-Appstore, Xiaomi GetApps/Mi Picks, Huawei AppGallery, HONOR App Market, Transsion Palm Store, Amazon Appstore, Lenovo/ASUS/Sony stores) — verified live via Android package installer checks inside both Electron ADB and WebADB before every uninstall.
   - **Pop-up Adware Only**: Only non-store/sideloaded pop-up adware and rogue fake launchers can be removed; Live Pop-up Catcher, Deep Scan, All Apps, and Safe Mode guides all enforce the same protection policy.
@@ -41,7 +45,7 @@ All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Window
 ## How to Push Updates to GitHub
 1. Create a new repository on [GitHub](https://github.com/new) (e.g. `fixit-shield-pro`).
 2. Double-click `PUSH_TO_GITHUB.bat` inside this folder.
-3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.9`).
+3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V3.0`).
 
 ## Versioning Rule
-Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6` → `V2.7` → `V2.8` → `V2.9`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).
+Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6` → `V2.7` → `V2.8` → `V2.9` → `V3.0`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).

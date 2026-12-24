@@ -1,6 +1,6 @@
 // @ts-nocheck
 import QRCode from "qrcode";
-/* Fixit Shield Pro V2.9 — Full Interactive Engine (Strict Bank/TrueMoney/CCTV/Store Protection + Adware-Only Removal + Auto-Repair Connect) */
+/* Fixit Shield Pro V3.0 — Full Interactive Engine (Instant USB Model/Info Banner + Strict Bank/TrueMoney/CCTV/Store Protection + Auto-Repair Connect) */
 
 let initialized = false;
 
@@ -446,7 +446,7 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("sendApkBtn").addEventListener("click", () => showToast("สร้าง QR สำหรับดาวน์โหลด Fixit ADB Helper APK แล้ว"));
     document.getElementById("paidAppsBtn").addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn").addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.9 Desktop (Electron + ADB + scrcpy)"));
+    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V3.0 Desktop (Electron + ADB + scrcpy)"));
     document.getElementById("clearLogsBtn").addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
 
     // ==================== STRICT PROTECTION POLICY (BANK / TRUEMONEY / CCTV / PLAY STORE & OFFICIAL STORES) ====================
@@ -1080,6 +1080,21 @@ export function initFixitShieledEngine(): () => void {
         updateUsbConnectionUI();
       }
       renderDeviceManagerCard();
+      if (typeof showNoDebugDeviceCard === "function") {
+        showNoDebugDeviceCard({
+          brand: dev.brand || "",
+          model: displayModel,
+          rawName: dev.rawModel || "",
+          os: dev.os || "Android",
+          vid: "ADB",
+          pid: dev.mode || "USB",
+          serial: dev.serial || "-",
+          powerState: "ADB_READY",
+          sourceMethod: `ADB ${dev.mode || "USB"}`,
+          mode: "เชื่อมต่อพร้อมทำงาน (USB Debugging เปิดและอนุญาตแล้ว ✓)",
+          guide: "อุปกรณ์พร้อมสแกนไวรัส ดูข้อมูลเครื่อง และใช้งานเครื่องมือซ่อมได้ทันที"
+        });
+      }
       syncElectronScrcpyFrame(dev.serial);
     }
 
@@ -1118,6 +1133,23 @@ export function initFixitShieledEngine(): () => void {
           state.connectedDeviceLabel = `${displayModel} • ${dev.serial}`;
           updateUsbConnectionUI();
           renderDeviceManagerCard();
+          if (typeof showNoDebugDeviceCard === "function") {
+            showNoDebugDeviceCard({
+              brand: dev.brand || "",
+              model: displayModel,
+              rawName: dev.rawModel || "",
+              os: state.liveDeviceMeta.os,
+              vid: "ADB",
+              pid: dev.mode || "USB",
+              serial: dev.serial || "-",
+              powerState: "ADB_READY",
+              sourceMethod: `ADB ${dev.mode || "USB"}`,
+              mode: state.liveDeviceMeta.totalPkg > 0
+                ? `เชื่อมต่อพร้อมทำงาน ✓ • พบทั้งหมด ${state.liveDeviceMeta.totalPkg} แอพ`
+                : "เชื่อมต่อพร้อมทำงาน (USB Debugging เปิดและอนุญาตแล้ว ✓)",
+              guide: "อุปกรณ์พร้อมสแกนไวรัส ดูข้อมูลเครื่อง และใช้งานเครื่องมือซ่อมได้ทันที"
+            });
+          }
           const modal = document.getElementById("usbActionModal");
           if (modal && !modal.classList.contains("hidden")) {
             const titleEl = document.getElementById("usbModalDeviceTitle");
@@ -1134,6 +1166,7 @@ export function initFixitShieledEngine(): () => void {
         window.electronAPI.onUsbDisconnected(() => {
           state.liveDeviceMeta = null;
           window.electronAPI.stopScrcpy?.();
+          document.getElementById("noDebugModelCard")?.classList.add("hidden");
           onUsbStateChanged(false, false, "");
           renderDeviceManagerCard();
         });
@@ -2055,7 +2088,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shield Pro V2.9 เริ่มทำงานแล้ว (โหมดป้องกันขั้นสูงสุด: ห้ามลบแอปธนาคาร/TrueMoney/กล้องวงจรปิด/Play Store และร้านค้าทางการ 100%)");
+    addLog("Fixit Shield Pro V3.0 เริ่มทำงานแล้ว (แสดงชื่อรุ่นและข้อมูลเครื่องทันทีเมื่อเสียบสาย USB แม้ยังไม่ปลดล็อกจอหรืออยู่โหมดปิดเครื่อง/Boot)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -2254,7 +2287,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shield-Pro-V2.9-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V3.0-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2413,13 +2446,13 @@ export function initFixitShieledEngine(): () => void {
       let url = (db.downloadUrl || "").trim();
       const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shield-Pro-V2.9-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V3.0-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.9-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V3.0-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -3190,33 +3223,74 @@ export function initFixitShieledEngine(): () => void {
       0x05C6: { brand: "Qualcomm Android", guide: "ตั้งค่า → เกี่ยวกับโทรศัพท์ → แตะ 'หมายเลขบิลด์' 7 ครั้ง → ตัวเลือกนักพัฒนา → เปิด USB Debugging" }
     };
 
+    let lastInstantModelName = "";
     function showNoDebugDeviceCard(info) {
       if (!info) return;
       const card = document.getElementById("noDebugModelCard");
       if (!card) return;
       const cleanModelDisplay = formatRealModelName(info.model || info.rawName || "Unknown Model", info.brand || "");
+      lastInstantModelName = cleanModelDisplay;
+      const heroEl = document.getElementById("noDbgModelHero");
+      const tagEl = document.getElementById("noDbgStateTag");
+      const srcEl = document.getElementById("noDbgSourceBadge");
+      const osEl = document.getElementById("noDbgOs");
+      if (heroEl) heroEl.textContent = cleanModelDisplay;
       document.getElementById("noDbgBrand").textContent = info.brand || "Android";
-      document.getElementById("noDbgModel").textContent = cleanModelDisplay;
+      document.getElementById("noDbgModel").textContent = info.rawName || cleanModelDisplay;
       document.getElementById("noDbgVidPid").textContent = `${info.vid || "-"} • ${info.pid || "-"}`;
       document.getElementById("noDbgSerial").textContent = info.serial || "-";
       document.getElementById("noDbgModeBadge").textContent = info.mode || "USB MTP (ยังไม่เปิด USB Debugging)";
       document.getElementById("noDbgGuide").textContent = info.guide || "ตั้งค่า → เกี่ยวกับโทรศัพท์ → แตะหมายเลขบิลด์ 7 ครั้ง → เปิดการแก้ไขข้อบกพร่อง USB";
+      if (srcEl) srcEl.textContent = info.sourceMethod || (info.vid === "FASTBOOT" ? "Fastboot" : info.vid === "ADB" ? "ADB" : "USB PnP");
+      if (osEl) osEl.textContent = info.os || (info.powerState === "POWERED_OFF_MODE" ? "ปิดเครื่อง / Boot Mode" : "ยังไม่เปิด Debug");
+
+      const ps = info.powerState || "LOCKED_OR_NO_DEBUG";
+      if (ps === "ADB_READY") {
+        card.className = "rounded-2xl bg-[#081A18] border-2 border-emerald-400/65 p-3.5 space-y-2.5 shadow-lg";
+        if (tagEl) {
+          tagEl.textContent = "✅ เชื่อมต่อ USB พร้อมทำงานทันที";
+          tagEl.className = "px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[11px] font-bold";
+        }
+      } else if (ps === "POWERED_OFF_MODE" || ps === "BOOTLOADER_FASTBOOT" || ps === "RECOVERY") {
+        card.className = "rounded-2xl bg-[#150E26] border-2 border-purple-400/65 p-3.5 space-y-2.5 shadow-lg";
+        if (tagEl) {
+          tagEl.textContent = ps === "BOOTLOADER_FASTBOOT" ? "⚡ Fastboot / Bootloader" : ps === "RECOVERY" ? "🔧 Recovery Mode" : "⚡ ปิดเครื่อง / โหมด Flash";
+          tagEl.className = "px-2.5 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/50 text-purple-200 text-[11px] font-bold";
+        }
+      } else {
+        card.className = "rounded-2xl bg-[#091224] border-2 border-amber-400/60 p-3.5 space-y-2.5 shadow-lg";
+        if (tagEl) {
+          tagEl.textContent = ps === "LOCKED_UNAUTH" ? "⏳ รอกดอนุญาต USB Debug" : "🔒 ล็อกหน้าจอ / ไม่เปิด Debug";
+          tagEl.className = "px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-bold";
+        }
+      }
       card.classList.remove("hidden");
 
-      // อัปเดตแถบสถานะ USB ด้วยชื่อรุ่นที่ตรวจพบแม้ยังไม่เปิด Debug
-      if (!state.usbDebugAuthorized) {
+      // อัปเดตแถบสถานะ USB ด้วยชื่อรุ่นที่ตรวจพบทันทีแม้ยังไม่เปิด Debug หรือปิดเครื่องโหมด Boot
+      if (!state.usbDebugAuthorized && ps !== "ADB_READY") {
         const dd = document.getElementById("deviceDropdown");
         if (dd) {
-          dd.innerHTML = `<option value="" class="bg-[#0B1222]">📱 ตรวจพบ: ${escapeAttr(cleanModelDisplay)} (ยังไม่เปิด USB Debugging)</option>`;
+          const shortState = ps === "POWERED_OFF_MODE" ? "ปิดเครื่อง/Boot" : ps === "BOOTLOADER_FASTBOOT" ? "Fastboot" : ps === "RECOVERY" ? "Recovery" : "ล็อกจอ/ยังไม่เปิด Debug";
+          dd.innerHTML = `<option value="" class="bg-[#0B1222]">📱 ${escapeAttr(cleanModelDisplay)} (${shortState})</option>`;
         }
         const badge = document.getElementById("usbDebugBadge");
-        if (badge) badge.textContent = "NO DEBUG • MODEL OK";
+        if (badge) badge.textContent = ps === "POWERED_OFF_MODE" ? "OFF-MODE • ID OK" : ps === "BOOTLOADER_FASTBOOT" ? "FASTBOOT • OK" : "NO DEBUG • MODEL OK";
       }
-      addLog(`[NO-DEBUG] ตรวจพบรุ่นมือถือผ่าน USB/MTP: ${cleanModelDisplay} (${info.vid}/${info.pid}, S/N: ${info.serial})`);
+      addLog(`[USB INSTANT] ตรวจพบรุ่น: ${cleanModelDisplay} • ${info.sourceMethod || "USB"} (${info.vid}/${info.pid}, S/N: ${info.serial})`);
     }
 
     document.getElementById("closeNoDbgCardBtn")?.addEventListener("click", () => {
       document.getElementById("noDebugModelCard")?.classList.add("hidden");
+    });
+    document.getElementById("copyNoDbgModelBtn")?.addEventListener("click", () => {
+      if (!lastInstantModelName) return;
+      copyTextSafe(lastInstantModelName, `คัดลอกชื่อรุ่น "${lastInstantModelName}" แล้ว ✓`);
+    });
+    document.getElementById("recheckNoDbgModelBtn")?.addEventListener("click", () => {
+      document.getElementById("checkNoDebugModelBtn")?.click();
+    });
+    document.getElementById("noDbgGoPartsBtn")?.addEventListener("click", () => {
+      switchMainTab("parts");
     });
 
     let autoPopupUsbEnabled = true;
@@ -3236,15 +3310,16 @@ export function initFixitShieledEngine(): () => void {
       showToast(autoPopupUsbEnabled ? "เปิดเมนูเด้งอัตโนมัติเมื่อเสียบสาย USB แล้ว" : "ปิดเมนูเด้งอัตโนมัติเมื่อเสียบสาย USB แล้ว", "info");
     });
 
-    // รับสัญญาณอัตโนมัติจาก Electron ทันทีเมื่อเสียบสาย USB (เช็คชื่อรุ่นได้แม้ยังไม่ปลดล็อกและยังไม่เปิด Debug + เด้งเมนูอัตโนมัติ)
+    // รับสัญญาณอัตโนมัติจาก Electron ทันทีเมื่อเสียบสาย USB (เช็คชื่อรุ่นได้แม้ยังไม่ปลดล็อก/โหมดปิดเครื่อง Boot/ไม่เปิด Debug + เด้งเมนูอัตโนมัติ)
     if (hasElectron && window.electronAPI.onUsbNoDebugDetected) {
       window.electronAPI.onUsbNoDebugDetected((dev) => {
         showNoDebugDeviceCard(dev);
-        showToast(`ตรวจพบรุ่นมือถืออัตโนมัติ: ${dev.brand} ${dev.model}`, "success");
+        const cleanToastModel = formatRealModelName(dev.model || dev.rawName || "Android", dev.brand || "");
+        showToast(`ตรวจพบรุ่นมือถือทันที: ${cleanToastModel}`, "success");
         if (autoPopupUsbEnabled && typeof openUsbActionChooser === "function") {
           openUsbActionChooser({
             brand: dev.brand,
-            model: dev.model,
+            model: cleanToastModel,
             serial: dev.serial,
             mode: dev.mode,
             guide: dev.guide,
@@ -4195,7 +4270,7 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ==================== V2.9 AUTO-REPAIR CONNECT, MONTHLY-PLAN WORKBENCH & NO-DEBUG GUIDES ====================
+    // ==================== V3.0 AUTO-REPAIR CONNECT, MONTHLY-PLAN WORKBENCH & NO-DEBUG GUIDES ====================
     const MONTHLY_DEBUG_GUIDES = {
       samsung: {
         title: "Samsung (เครื่องรายเดือน / Samsung Finance+ / Knox Guard)",
@@ -4956,7 +5031,7 @@ export function initFixitShieledEngine(): () => void {
         if (hint) hint.textContent = "วง Wi-Fi คอมพิวเตอร์: ใช้งานค้นหา IP:Port อัตโนมัติได้บนโปรแกรม Windows PC (ดาวน์โหลดด้านบน)";
         if (autoConnect) {
           setWifiAutoBadge("โหมดเว็บ", "warn");
-          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi/LAN ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.9) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
+          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi/LAN ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V3.0) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
           showToast("กรุณาใช้โปรแกรม Windows Desktop เพื่อค้นหา IP:Port และเชื่อม Wi-Fi อัตโนมัติครับ", "info");
         }
         return;
@@ -5117,7 +5192,7 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ---- V2.9: Strict Bank/TrueMoney/CCTV/Store Protection + 7-Step Auto-Repair Connect ----
+    // ---- V3.0: Instant USB Model/Info Banner + Strict Bank/TrueMoney/CCTV/Store Protection + Auto-Repair Connect ----
     const WIFI_PROFILES_KEY = "fixit_wifi_adb_profiles_v1";
     const STARTUP_AUTOCONN_KEY = "fixit_wifi_startup_autoconnect_v1";
 
@@ -5937,7 +6012,7 @@ export function initFixitShieledEngine(): () => void {
 
     renderNoDbgChecklist();
 
-    // ==================== V2.9: LIVE 7-STEP AUTO-REPAIR & AVAILABLE TOOLS MATRIX ====================
+    // ==================== V3.0: LIVE 7-STEP AUTO-REPAIR & AVAILABLE TOOLS MATRIX ====================
     let autoHealSteps = [];
     let autoHealBusy = false;
     let lastAutoHealAt = 0;
@@ -5994,7 +6069,7 @@ export function initFixitShieledEngine(): () => void {
       if (!hasElectron || !window.electronAPI.autoRepairAndConnect) {
         const fakeLocalSteps = [
           { id: "network", label: "1. โหมดเว็บพรีวิว", status: "ok", detail: "UI และคู่มือพร้อมใช้งาน (การแก้ ADB/mDNS จริงทำงานบน Windows Desktop PC)", at: new Date().toLocaleTimeString("th-TH") },
-          { id: "bridge", label: "2. แนวทางใช้งานจริง", status: "warn", detail: "เปิดโปรแกรม Fixit Shield Pro V2.9 บน Windows PC เพื่อซ่อม ADB/mDNS, ปล่อย FixitShieldPro-WiFi และเชื่อมต่ออัตโนมัติ", at: new Date().toLocaleTimeString("th-TH") }
+          { id: "bridge", label: "2. แนวทางใช้งานจริง", status: "warn", detail: "เปิดโปรแกรม Fixit Shield Pro V3.0 บน Windows PC เพื่อซ่อม ADB/mDNS, ปล่อย FixitShieldPro-WiFi และเชื่อมต่ออัตโนมัติ", at: new Date().toLocaleTimeString("th-TH") }
         ];
         autoHealSteps = fakeLocalSteps;
         renderAutoHealSteps();

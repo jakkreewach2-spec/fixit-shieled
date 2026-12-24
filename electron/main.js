@@ -283,7 +283,7 @@ async function runNoDebugUsbPoll() {
     if (lastAuthorizedSerial || !mainWindow || mainWindow.isDestroyed()) return;
     if (noDbg && noDbg.length > 0) {
       const d0 = noDbg[0];
-      const key = `${d0.brand}|${d0.model}|${d0.vid}|${d0.pid}|${d0.serial}`;
+      const key = `${d0.brand}|${d0.model}|${d0.vid}|${d0.pid}|${d0.serial}|${d0.mode || ""}|${d0.sourceMethod || ""}`;
       if (key !== lastNoDebugKey) {
         lastNoDebugKey = key;
         mainWindow.webContents.send("usb-nodebug-detected", d0);
@@ -305,10 +305,10 @@ function startUsbDebugWatcher() {
   };
   const noDebugTick = async () => {
     await runNoDebugUsbPoll();
-    noDebugPollTimer = setTimeout(noDebugTick, 1600);
+    noDebugPollTimer = setTimeout(noDebugTick, 900);
   };
-  adbPollTimer = setTimeout(adbTick, 250);
-  noDebugPollTimer = setTimeout(noDebugTick, 700);
+  adbPollTimer = setTimeout(adbTick, 200);
+  noDebugPollTimer = setTimeout(noDebugTick, 300);
 }
 
 ipcMain.handle("adb:inspect-system-health", async (_e, serial) => {

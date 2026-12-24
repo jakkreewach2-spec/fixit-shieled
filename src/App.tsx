@@ -77,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELD PRO • V2.9 — ANTI-VIRUS ANDROID SUITE</span>
+        <span>FIXIT SHIELD PRO • V3.0 — ANTI-VIRUS ANDROID SUITE</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -222,7 +222,7 @@ export default function App() {
                 Fixit Shield Pro
               </div>
               <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
-                V2.9
+                V3.0
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
                 เสียบสาย USB แล้วพร้อมทำงานทันที<br/>ตรวจจับรุ่นไว &amp; แสดงจอมือถือแบบเรียลไทม์
@@ -264,7 +264,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • 5-Threat Shield</span>
-              <span>V2.9</span>
+              <span>V3.0</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -302,7 +302,7 @@ export default function App() {
                   Fixit Shield Pro
                 </h1>
                 <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
-                  V2.9
+                  V3.0
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
@@ -443,35 +443,51 @@ export default function App() {
               ⛔ ปิดโหมดนักพัฒนา
             </button>
           </div>
-          {/* NO-DEBUG PHONE MODEL DETECTOR CARD (เช็ครุ่นโทรศัพท์แม้ไม่ได้เปิด USB Debugging) */}
-          <div id="noDebugModelCard" className="hidden rounded-xl bg-[#091020] border border-indigo-400/45 p-3 space-y-2">
+          {/* INSTANT USB DEVICE INFO & EXACT MODEL NAME BANNER (แสดงทันทีแม้ล็อกหน้าจอ / ปิดเครื่องโหมด Boot/Flash / ไม่เปิด Debug) */}
+          <div id="noDebugModelCard" className="hidden rounded-2xl bg-[#091224] border-2 border-indigo-400/60 p-3.5 space-y-2.5 shadow-lg">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-[10px] font-bold">📱 ตรวจพบรุ่นมือถือ (ไม่ต้องเปิด USB Debugging)</span>
-                <span id="noDbgModeBadge" className="text-[10px] text-amber-300 font-semibold">USB MTP • ยังไม่เปิด Debug</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span id="noDbgStateTag" className="px-2.5 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/50 text-indigo-200 text-[11px] font-bold">📱 ตรวจพบสาย USB ทันที</span>
+                <span id="noDbgModeBadge" className="text-[11px] text-amber-300 font-semibold">กำลังตรวจสอบสถานะ...</span>
               </div>
-              <button id="closeNoDbgCardBtn" type="button" className="text-[10px] text-slate-400 hover:text-white px-2 py-0.5 rounded bg-[#0D1629] border border-[#1E2E4D]">ซ่อน</button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button id="recheckNoDbgModelBtn" type="button" className="text-[11px] text-sky-300 hover:text-white px-2.5 py-1 rounded-lg bg-[#0D1629] border border-sky-400/40 font-semibold">↻ อ่านรุ่นซ้ำ</button>
+                <button id="copyNoDbgModelBtn" type="button" className="text-[11px] text-emerald-300 hover:text-white px-2.5 py-1 rounded-lg bg-[#0D1629] border border-emerald-400/40 font-semibold">📋 คัดลอกชื่อรุ่น</button>
+                <button id="noDbgGoPartsBtn" type="button" className="text-[11px] text-amber-300 hover:text-white px-2.5 py-1 rounded-lg bg-[#0D1629] border border-amber-400/40 font-semibold">🔧 อะไหล่เทียบ</button>
+                <button id="closeNoDbgCardBtn" type="button" className="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-[#0D1629] border border-[#1E2E4D]">ซ่อน</button>
+              </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div className="rounded-xl bg-[#0D1830] border border-[#2A406B] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">ชื่อรุ่นมือถือที่ตรวจพบ (Exact Model Name)</div>
+                <div id="noDbgModelHero" className="text-lg sm:text-xl font-extrabold text-white tracking-tight break-words">-</div>
+              </div>
+              <span id="noDbgSourceBadge" className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[11px] font-bold shrink-0">USB PnP</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
               <div className="bg-[#0D1629] rounded-lg px-2.5 py-1.5 border border-[#1E2E4D]">
                 <span className="text-[10px] text-slate-400 block">ยี่ห้อ (Brand)</span>
                 <strong id="noDbgBrand" className="text-sky-300">-</strong>
               </div>
               <div className="bg-[#0D1629] rounded-lg px-2.5 py-1.5 border border-[#1E2E4D]">
-                <span className="text-[10px] text-slate-400 block">ชื่อรุ่น (Model Name)</span>
-                <strong id="noDbgModel" className="text-white">-</strong>
+                <span className="text-[10px] text-slate-400 block">รหัสรุ่น / รุ่นย่อย</span>
+                <strong id="noDbgModel" className="text-white truncate block">-</strong>
+              </div>
+              <div className="bg-[#0D1629] rounded-lg px-2.5 py-1.5 border border-[#1E2E4D]">
+                <span className="text-[10px] text-slate-400 block">OS / Firmware</span>
+                <strong id="noDbgOs" className="text-indigo-300 truncate block">-</strong>
               </div>
               <div className="bg-[#0D1629] rounded-lg px-2.5 py-1.5 border border-[#1E2E4D]">
                 <span className="text-[10px] text-slate-400 block">รหัส USB (VID / PID)</span>
                 <strong id="noDbgVidPid" className="text-emerald-400 font-mono-code">-</strong>
               </div>
-              <div className="bg-[#0D1629] rounded-lg px-2.5 py-1.5 border border-[#1E2E4D]">
+              <div className="bg-[#0D1629] rounded-lg px-2.5 py-1.5 border border-[#1E2E4D] col-span-2 sm:col-span-1">
                 <span className="text-[10px] text-slate-400 block">Serial / Device ID</span>
                 <strong id="noDbgSerial" className="text-amber-300 font-mono-code truncate block">-</strong>
               </div>
             </div>
             <div className="text-[11px] text-slate-300 bg-[#0D1629] rounded-lg px-3 py-2 border border-amber-500/30">
-              <strong className="text-amber-300">วิธีเปิด USB Debugging สำหรับรุ่นนี้:</strong> <span id="noDbgGuide">-</span>
+              <strong className="text-amber-300">คำแนะนำ / วิธีเปิด Debug สำหรับรุ่นนี้:</strong> <span id="noDbgGuide">-</span>
             </div>
           </div>
         
@@ -720,7 +736,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.9</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V3.0</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิดอัตโนมัติ</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -1494,9 +1510,9 @@ export default function App() {
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V2.9
+          SERVER : OK • V3.0
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.9</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V3.0</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 
