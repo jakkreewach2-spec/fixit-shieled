@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("path");
 const {
   getDbStats,
@@ -10,6 +10,8 @@ const {
   getPackageDetail,
   scanAndDestroyMalware,
   uninstallPackage,
+  restoreRemovedPackage,
+  backupApkBeforeDelete,
   clearCache,
   restartAdb,
   disableDevMode,
@@ -18,40 +20,26 @@ const {
   detectRogueLaunchers,
   restoreSystemLauncher,
   detectConnectedUsbNoDebug,
-  getHardwareDiagnostics,
   rebootDevice,
-  toggleTouchTest,
   openPhoneSetting,
   installApkFile,
   inspectSystemHealth,
   repairSystemFiles,
   factoryResetDevice,
-  cleanBrowserPushAdware,
-  inspectMonthlyDebugStatus,
-  pairWirelessAdb,
-  connectWirelessAdb,
-  discoverWirelessAdb,
-  autoConnectWirelessAdb,
-  pairAndConnectWirelessAdb,
-  startQrWirelessPairing,
-  pollQrWirelessPairing,
-  stopQrWirelessPairing,
-  checkAdbMdns,
-  restartAdbMdns,
-  autoRepairAndConnect,
-  getProgramWifiInfo,
-  createProgramWifiHotspot,
-  getLocalLanInfo,
-  probeLanEndpoint,
-  connectSavedProfilesAuto,
-  isValidIpPort,
-  classifyMtpFile,
-  scanMtpStorageNoDebug,
-  deleteMtpFilesNoDebug
+  cleanBrowserPushAdware
 } = require("./adbEngine");
-const { startNoDebugBridge, getNoDebugBridgeStatus, stopNoDebugBridge } = require("./noDebugBridge");
 const { startScrcpy, stopScrcpy } = require("./scrcpyEmbed");
-const { bindLicenseKey, licenseActivate, adminLogin, adminGetDashboard, adminGenerateKeys, adminCreateUser, adminUpdateUser, adminRevokeKey, adminSaveSettings } = require("./licenseService");
+const {
+  bindLicenseKey,
+  licenseActivate,
+  adminLogin,
+  adminGetDashboard,
+  adminGenerateKeys,
+  adminCreateUser,
+  adminUpdateUser,
+  adminRevokeKey,
+  adminSaveSettings
+} = require("./licenseService");
 
 app.commandLine.appendSwitch("high-dpi-support", "1");
 app.commandLine.appendSwitch("enable-font-antialiasing");
@@ -135,6 +123,8 @@ ipcMain.handle("admin:create-user", (_e, payload) => adminCreateUser(payload));
 ipcMain.handle("admin:update-user", (_e, payload) => adminUpdateUser(payload));
 ipcMain.handle("admin:revoke-key", (_e, payload) => adminRevokeKey(payload));
 ipcMain.handle("admin:save-settings", (_e, payload) => adminSaveSettings(payload));
+
+// ==================== USB DEBUG ONLY ADB HANDLERS ====================
 ipcMain.handle("adb:db-stats", () => getDbStats());
 ipcMain.handle("adb:list-devices-fast", () => listDevicesFast());
 ipcMain.handle("adb:list-devices", () => listDevices());
@@ -148,6 +138,10 @@ ipcMain.handle("adb:scan-all", (_e, serial) =>
 ipcMain.handle("adb:pkg-detail", (_e, { serial, pkg }) => getPackageDetail(serial, pkg));
 ipcMain.handle("adb:restart", () => restartAdb());
 ipcMain.handle("adb:uninstall", (_e, { serial, pkg }) => uninstallPackage(serial, pkg));
+ipcMain.handle("adb:restore-pkg", (_e, { serial, pkg, method, backupApkPath }) =>
+  restoreRemovedPackage(serial, pkg, method, backupApkPath)
+);
+ipcMain.handle("adb:backup-apk", (_e, { serial, pkg }) => backupApkBeforeDelete(serial, pkg));
 ipcMain.handle("adb:clear-cache", (_e, serial) => clearCache(serial));
 ipcMain.handle("adb:disable-dev-mode", (_e, serial) => disableDevMode(serial));
 ipcMain.handle("adb:open-dev-settings", (_e, serial) => openDevSettingsOnPhone(serial));
@@ -155,10 +149,12 @@ ipcMain.handle("adb:detect-popup", (_e, serial) => detectActivePopupAdware(seria
 ipcMain.handle("adb:detect-launchers", (_e, serial) => detectRogueLaunchers(serial));
 ipcMain.handle("adb:restore-launcher", (_e, { serial, component }) => restoreSystemLauncher(serial, component));
 ipcMain.handle("adb:detect-usb-nodebug", () => detectConnectedUsbNoDebug());
-ipcMain.handle("adb:hw-diag", (_e, serial) => getHardwareDiagnostics(serial));
 ipcMain.handle("adb:reboot", (_e, { serial, mode }) => rebootDevice(serial, mode));
-ipcMain.handle("adb:touch-test", (_e, { serial, enabled }) => toggleTouchTest(serial, enabled));
 ipcMain.handle("adb:open-setting", (_e, { serial, action }) => openPhoneSetting(serial, action));
+ipcMain.handle("adb:inspect-system-health", (_e, serial) => inspectSystemHealth(serial));
+ipcMain.handle("adb:repair-system-files", (_e, serial) => repairSystemFiles(serial));
+ipcMain.handle("adb:clean-browser-push", (_e, serial) => cleanBrowserPushAdware(serial));
+ipcMain.handle("adb:factory-reset", (_e, { serial, mode }) => factoryResetDevice(serial, mode || "recovery"));
 ipcMain.handle("adb:pick-install-apk", async (_e, serial) => {
   const res = await dialog.showOpenDialog(mainWindow, {
     title: "เลือกไฟล์ APK เพื่อติดตั้งลงมือถือ",
@@ -168,13 +164,12 @@ ipcMain.handle("adb:pick-install-apk", async (_e, serial) => {
   if (res.canceled || !res.filePaths || !res.filePaths[0]) return { canceled: true };
   return installApkFile(serial, res.filePaths[0]);
 });
-
-ipcMain.handle("adb:quick-scan", async (_e, { serial, includeSystem }) => {
+ipcMain.handle("adb:quick-scan", async (_e, { serial, includeSystem, allowedPkgs }) => {
   return scanAndDestroyMalware(serial, includeSystem, (progress) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send("destroy-progress", progress);
     }
-  });
+  }, allowedPkgs || null);
 });
 
 ipcMain.on("scrcpy:sync-bounds", (_e, payload) => {
@@ -186,44 +181,15 @@ ipcMain.on("scrcpy:sync-bounds", (_e, payload) => {
 });
 ipcMain.on("scrcpy:stop", () => stopScrcpy());
 
-function initBridge() {
-  return startNoDebugBridge({
-    getLocalLanInfo,
-    classifyMtpFile,
-    isValidIpPort,
-    onPaired: (dev) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("nodebug-bridge-paired", dev);
-      }
-    },
-    onFileChecked: (payload) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("nodebug-bridge-files", payload);
-      }
-    },
-    onAdbIpReported: (payload) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("nodebug-bridge-adb-ip", payload);
-      }
-    },
-    onChecklistUpdated: (payload) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("nodebug-bridge-checklist", payload);
-      }
-    }
-  }).catch(() => ({ running: false }));
-}
-
-app.whenReady().then(async () => {
+app.whenReady().then(() => {
   warmUpAdb();
-  await initBridge();
   createWindow();
   startUsbDebugWatcher();
 });
+
 app.on("window-all-closed", () => {
   if (adbPollTimer) clearTimeout(adbPollTimer);
   if (noDebugPollTimer) clearTimeout(noDebugPollTimer);
-  stopNoDebugBridge();
   stopScrcpy();
   if (process.platform !== "darwin") app.quit();
 });
@@ -235,30 +201,24 @@ let noDebugPollRunning = false;
 let adbPollTimer = null;
 let noDebugPollTimer = null;
 
-// FAST NON-BLOCKING ADB POLL (~40ms per check, runs every 400ms — NEVER blocked by PowerShell)
+// Ultra-fast wired USB ADB watcher (~40ms per check, zero Wi-Fi/mDNS/bridge overhead)
 async function runFastAdbPoll() {
   if (adbPollRunning || !mainWindow || mainWindow.isDestroyed()) return;
   adbPollRunning = true;
   try {
     const devices = await listDevicesFast();
-    const usbDev = devices.find((d) => d.mode === "USB") || devices[0];
+    const usbDev = devices[0];
     if (usbDev && usbDev.serial !== lastAuthorizedSerial) {
       lastAuthorizedSerial = usbDev.serial;
       lastNoDebugKey = null;
-      // 1) Emit immediately (< 0.4s) so the action popup & workspace open right away!
       mainWindow.webContents.send("usb-debug-ready", usbDev);
-      // 2) Enrich full marketing name, Android version & package count asynchronously in background
       const targetSerial = usbDev.serial;
       getDeviceMeta(targetSerial, usbDev.rawModel)
         .then((fullMeta) => {
-          if (
-            lastAuthorizedSerial === targetSerial &&
-            mainWindow &&
-            !mainWindow.isDestroyed()
-          ) {
+          if (lastAuthorizedSerial === targetSerial && mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send("usb-meta-updated", {
               serial: targetSerial,
-              mode: usbDev.mode,
+              mode: "USB",
               ...fullMeta,
             });
           }
@@ -274,7 +234,7 @@ async function runFastAdbPoll() {
   }
 }
 
-// INDEPENDENT BACKGROUND NO-DEBUG / MTP / AT-MODEM WATCHER (skipped while ADB is connected)
+// Instant USB model/info watcher when locked, screen off, or USB Debug is not yet authorized
 async function runNoDebugUsbPoll() {
   if (noDebugPollRunning || lastAuthorizedSerial || !mainWindow || mainWindow.isDestroyed()) return;
   noDebugPollRunning = true;
@@ -301,121 +261,12 @@ async function runNoDebugUsbPoll() {
 function startUsbDebugWatcher() {
   const adbTick = async () => {
     await runFastAdbPoll();
-    adbPollTimer = setTimeout(adbTick, 400);
+    adbPollTimer = setTimeout(adbTick, 450);
   };
   const noDebugTick = async () => {
     await runNoDebugUsbPoll();
-    noDebugPollTimer = setTimeout(noDebugTick, 900);
+    noDebugPollTimer = setTimeout(noDebugTick, 1000);
   };
   adbPollTimer = setTimeout(adbTick, 200);
-  noDebugPollTimer = setTimeout(noDebugTick, 300);
+  noDebugPollTimer = setTimeout(noDebugTick, 350);
 }
-
-ipcMain.handle("adb:inspect-system-health", async (_e, serial) => {
-  return await inspectSystemHealth(serial);
-});
-ipcMain.handle("adb:repair-system-files", async (_e, serial) => {
-  return await repairSystemFiles(serial);
-});
-ipcMain.handle("adb:clean-browser-push", async (_e, serial) => {
-  return await cleanBrowserPushAdware(serial);
-});
-ipcMain.handle("adb:factory-reset", async (_e, { serial, mode }) => {
-  return await factoryResetDevice(serial, mode || "recovery");
-});
-ipcMain.handle("adb:monthly-debug-status", async (_e, serial) => {
-  return await inspectMonthlyDebugStatus(serial);
-});
-ipcMain.handle("adb:pair-wireless", async (_e, { ipPort, pairingCode }) => {
-  return await pairWirelessAdb(ipPort, pairingCode);
-});
-ipcMain.handle("adb:connect-wireless", async (_e, ipPort) => {
-  const res = await connectWirelessAdb(ipPort);
-  if (res && res.ok) {
-    setTimeout(() => runFastAdbPoll(), 250);
-  }
-  return res;
-});
-ipcMain.handle("adb:discover-wireless", async () => {
-  return await discoverWirelessAdb();
-});
-ipcMain.handle("adb:auto-connect-wireless", async (_e, preferredConnectIp) => {
-  const res = await autoConnectWirelessAdb(preferredConnectIp);
-  if (res && res.ok && res.connected) {
-    setTimeout(() => runFastAdbPoll(), 200);
-  }
-  return res;
-});
-ipcMain.handle("adb:pair-and-connect-wireless", async (_e, { pairIpPort, pairingCode, connectIpPort }) => {
-  const res = await pairAndConnectWirelessAdb(pairIpPort, pairingCode, connectIpPort);
-  if (res && res.ok && res.connected) {
-    setTimeout(() => runFastAdbPoll(), 200);
-  }
-  return res;
-});
-ipcMain.handle("mtp:scan-malware", async () => {
-  return await scanMtpStorageNoDebug();
-});
-ipcMain.handle("mtp:delete-files", async (_e, targetIds) => {
-  return await deleteMtpFilesNoDebug(targetIds);
-});
-ipcMain.handle("net:get-lan-info", async () => {
-  return getLocalLanInfo();
-});
-ipcMain.handle("net:probe-endpoint", async (_e, ipPort) => {
-  return await probeLanEndpoint(ipPort, 1800);
-});
-ipcMain.handle("adb:auto-connect-profiles", async (_e, profiles) => {
-  const res = await connectSavedProfilesAuto(profiles);
-  if (res && res.ok && res.connected) {
-    setTimeout(() => runFastAdbPoll(), 200);
-  }
-  return res;
-});
-ipcMain.handle("bridge:status", async () => {
-  return getNoDebugBridgeStatus();
-});
-ipcMain.handle("bridge:restart", async () => {
-  return await initBridge();
-});
-ipcMain.handle("adb:qr-start", async () => {
-  return await startQrWirelessPairing();
-});
-ipcMain.handle("adb:qr-poll", async () => {
-  const res = await pollQrWirelessPairing();
-  if (res && res.ok && res.status === "connected") {
-    setTimeout(() => runFastAdbPoll(), 200);
-  }
-  return res;
-});
-ipcMain.handle("adb:qr-stop", async () => {
-  return stopQrWirelessPairing();
-});
-ipcMain.handle("adb:mdns-check", async () => {
-  return await checkAdbMdns();
-});
-ipcMain.handle("adb:mdns-restart", async (_e, opts) => {
-  return await restartAdbMdns(opts || {});
-});
-ipcMain.handle("adb:auto-repair-connect", async (_e, payload) => {
-  const res = await autoRepairAndConnect({
-    profiles: (payload && payload.profiles) || [],
-    bridgeStatus: getNoDebugBridgeStatus(),
-    ensureBridge: async () => await initBridge(),
-    onStep: (step) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("conn-diag-step", step);
-      }
-    }
-  });
-  if (res && res.connected) {
-    setTimeout(() => runFastAdbPoll(), 200);
-  }
-  return res;
-});
-ipcMain.handle("net:program-wifi-info", async () => {
-  return await getProgramWifiInfo();
-});
-ipcMain.handle("net:start-program-hotspot", async () => {
-  return await createProgramWifiHotspot();
-});

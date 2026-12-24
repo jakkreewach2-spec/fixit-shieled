@@ -1,51 +1,60 @@
-# Fixit Shield Pro (V3.0)
+# Fixit Shield Pro V3.1
 
-All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Windows Desktop Electron + ADB + scrcpy + WebUSB).
+โปรแกรมสแกนและกำจัดไวรัสโฆษณา Android แบบครบวงจรสำหรับร้านซ่อมมือถือ (**โหมด USB Debug เท่านั้น**) พร้อมระบบแสดงรุ่นมือถือทันทีที่เสียบสาย USB ระบบป้องกันแอพสำคัญของลูกค้าอย่างเข้มงวด การเลือกยืนยันรายการไฟล์ APK ก่อนลบ และระบบ **ย้อนกลับ / กู้คืนแอพ (Rollback / Undo)**
 
-## Key Features
-- **Instant USB Device Info & Exact Model Name Display (New in V3.0)**:
-  - **Plug-in & Show Immediately**: As soon as a phone is plugged in via USB, Fixit Shield Pro detects and displays a prominent device info banner with the **exact model name**, brand, firmware/mode, `VID:PID`, serial, and detection source — **even while the screen is locked, screen is off, USB Debugging is unauthorized/disabled, or the phone is in powered-off/boot/flash mode**.
-  - **Multi-Mode Powered-Off & Boot Detection**: Identifies **Samsung Download/Odin & Recovery**, **MediaTek PreLoader / BROM / Meta**, **Qualcomm EDL 9008 / Diag 900E / QHSUSB 9006**, **Unisoc SPRD**, **HUAWEI USB COM 1.0**, **Fastboot / Bootloader** (queries `product`, `model`, `sku`, `version-bootloader` live), and **ADB Recovery / Sideload / Unauthorized / Offline** states.
-  - **Faster Auto-Polling & Live Metadata Upgrade**: Tightened USB polling (`900ms`) with faster initial detection (`200–300ms`) and automatic live upgrades when generic PnP names resolve into exact WPD / AT Modem / Fastboot / ADB model names. (Note: Completely dead phones emitting zero USB electrical signal cannot expose a model name over USB.)
-- **Strict Zero-Deletion Customer App Protection (V2.9)**:
-  - **100% Protected Categories (Hard-Locked in Scan & Uninstall)**: Never deletes **any banking apps** (KBank/K-PLUS, SCB EASY, Krungthai NEXT, Paotang, Bangkok Bank, Krungsri/Kept, ttb, GSB/MyMo, BAAC, GHB, TISCO, KKP, LH Bank, UOB, CIMB, LINE BK, MAKE by KBank, Dime!, etc.), **TrueMoney / AscendMoney / e-Wallets**, **CCTV / Security Camera apps** (Hikvision, HiLook, EZVIZ, Dahua/DMSS/gDMSS, IMOU, TP-Link Tapo/Vigi, Tuya/Smart Life, Reolink, Yoosee, V380, iCSee, XMEye, Watashi, HiView, VStarcam, etc.), or core customer apps.
-  - **Official App Store Hard Guard**: Blocks deletion of **any app downloaded from Google Play Store or official OEM stores** (Galaxy Store, OPPO/realme/OnePlus App Market, vivo V-Appstore, Xiaomi GetApps/Mi Picks, Huawei AppGallery, HONOR App Market, Transsion Palm Store, Amazon Appstore, Lenovo/ASUS/Sony stores) — verified live via Android package installer checks inside both Electron ADB and WebADB before every uninstall.
-  - **Pop-up Adware Only**: Only non-store/sideloaded pop-up adware and rogue fake launchers can be removed; Live Pop-up Catcher, Deep Scan, All Apps, and Safe Mode guides all enforce the same protection policy.
-- **7-Step Automatic Connection Repair & Self-Healing**:
-  - **Auto-Repair & Auto-Connect (`autoRepairAndConnect()`)**: Runs automatically if QR pairing or Wi-Fi connection fails (and available via 1-click button on Home & Monthly-Plan tabs). Checks PC LAN/Wi-Fi, ADB binary, restarts ADB server cleanly, automatically switches mDNS backend (**OpenScreen ↔ Bonjour/Legacy**), probes saved profiles, restarts No-Debug QR Bridge, and checks Windows Firewall with a safe copyable `profile=private` rule.
-  - **Stuck-Busy Watchdog & Live Step-by-Step Timeline**: Streams every diagnostic step (`network`, `adb_bin`, `adb_server`, `mdns`, `discover`, `profiles`, `bridge`) live to the UI so technicians can see exactly what happened and what was repaired.
-  - **Monthly-Plan Debug Workbench & Available Tools Matrix**: Dedicated tab showing live device info, connection status, and a real-time 9-tool matrix (`พร้อมใช้` vs `รอต่อ Debug`) with 1-click launch buttons.
-  - **Detailed Per-Brand No-Debug Connection Guides**: Step-by-step instructions to connect and clean monthly-plan phones **without enabling USB Debug or Wi-Fi Debug** (Camera QR Bridge, USB MTP file transfer, and Safe Mode) for Samsung, OPPO/realme, vivo/iQOO, Xiaomi/Redmi/POCO, HONOR/Huawei, and Infinix/Tecno/itel — plus a quick toggle to USB/Wi-Fi Debug guides.
-- **Reliable Wi-Fi QR Pairing & Live Status Tracking**:
-  - **ADB mDNS Check & 1-Click Reset (`🛠 รีเซ็ต mDNS`)**: Automatically checks `adb mdns check` before generating Wireless Debugging QR codes, restarts the ADB server with `ADB_MDNS_OPENSCREEN=1` when needed, and shows a live `mDNS` status badge on the Home Screen.
-  - **Full Live Connection Status**: Shows real-time stage updates (`กำลังรอสแกน` → `พบมือถือ / กำลังจับคู่ 1/4` → `จับคู่แล้ว กำลังเชื่อมต่อ` → `เชื่อมต่อแล้ว เริ่มสแกนไวรัสอัตโนมัติ`) plus clear warnings if PC network/mDNS/Firewall needs attention.
-  - **Smarter QR Auto-Pair & Bridge Startup**: Flexible mDNS parser, OEM-friendly pairing target matching with retry limit, same-IP connect prioritization, awaited Bridge startup before window load, `/api/ping` health check, Retry button on mobile companion page, and Windows 10/11 WinRT Mobile Hotspot fallback for `FixitShieldPro-WiFi`.
-- **Home Screen QR Wireless Connect Hub & Auto-Start**:
-  - Placed directly on the **Home Screen** so regular phones can connect by scanning with their normal **Camera** (to inspect real device info, screen/CPU/RAM hint, suspicious APKs & Safe Mode guide) or via **Android 11+ Wireless Debugging QR** (to auto-pair, auto-connect, display live status, and **automatically launch the 5-Threat virus scan**).
-  - **Fixed Windows QR Pairing Bugs**: Enables `ADB_MDNS_OPENSCREEN=1` for reliable Windows mDNS QR discovery, detects both `IP:Port` and `_adb-tls-connect` wireless serials consistently, and supports alphanumeric QR pairing passwords safely.
-  - **Program Wi-Fi Name (`FixitShieldPro-WiFi`)**: Brands QR pairing services, Home Screen badge, and mobile companion page as `FixitShieldPro-WiFi`. Includes a real Windows Mobile Hotspot helper (`netsh wlan set hostednetwork`) for Wi-Fi-capable PCs, with an honest LAN-router fallback for Ethernet-only desktop PCs without a Wi-Fi card.
-- **Dual Auto QR Code Pairing Hub**: Generates two crisp offline QR codes automatically using `qrcode`:
-  1. **QR #1 — Android 11+ Wireless Debugging Auto-Pair (`WIFI:T:ADB;S:...;P:...;;`)**: Scan directly in Android Settings → Wireless Debugging → Pair device with QR code. Auto-pairs via mDNS, auto-connects, and immediately launches the 5-Threat virus scanner (no typing IP/port/6-digit code!).
-  2. **QR #2 — Monthly-Plan / No-Debug LAN Bridge QR**: Scan with the normal camera/LINE/Chrome (NO USB or Wireless Debug required, works even on Ethernet-only PCs without Wi-Fi). Opens the mobile companion page to inspect suspicious APK metadata, read brand-specific Safe Mode virus removal guides, and sync the 6-step cleanup checklist directly back to PC.
-- **Wi-Fi / LAN Saved Profiles, Ethernet-Only PC Support & Startup Auto-Connect**: Create named profiles (e.g. `Wi-Fi ร้าน`, `A54 โต๊ะ 1`) with `IP:Port`, supports desktop PCs with **no Wi-Fi adapter** (Ethernet LAN cable plugged into the same router as the phone's Wi-Fi), includes direct TCP LAN reachability testing (`ทดสอบ LAN`), and automatically connects saved profiles on program startup.
-- **5-Threat Anti-Adware/Malware Engine**: Pop-up Adware (`SYSTEM_ALERT_WINDOW`), Malvertising (`REQUEST_INSTALL_PACKAGES`), Browser Hijacker, Spyware-bundled Adware (Accessibility/Notification Listeners), and 1-Click Browser Push Adware Cleaner — while strictly protecting customer apps and user-installed APKs.
-- **No-Debug & Monthly-Plan Malware Scanner**: 3 real workflows for monthly-contract phones or devices that cannot enable USB Debugging (no lock/finance bypass):
-  1. **USB MTP Malware APK Scanner & Cleaner**: Scans `Download`, `Documents`, `LINE`, `Telegram`, `WhatsApp`, `Pictures`, and `DCIM` over File Transfer (MTP) to detect and safely remove suspicious installers without touching customer photos or documents.
-  2. **Dual Auto QR Pairing + No-Debug LAN Bridge + Saved Wi-Fi/LAN Profiles**.
-  3. **On-Device Safe Mode Removal Checklist**: Brand-specific Safe Mode + USB Debug guides (Samsung, OPPO/realme, vivo/iQOO, Xiaomi/Redmi/POCO, HONOR/Huawei, Infinix/Tecno/itel), interactive 6-step checklist synced between phone & PC, and LINE summary copy button.
-- **Exact USB Model Detection & Auto-Popup Menu**: Expanded 100+ Thai-market model database, reads 15 OEM market-name properties, prevents duplicate/slash brand prefixes, validates customer device names against model codes, and fixes corrupted regex word boundaries & PowerShell/WPD/AT-modem escapes.
-- **Classic Shield Logo & Modern Day/Night UI**: Redesigned classic curved royal security shield with checkmark emblem across all screens, Midnight Sapphire Night Mode & Zero-Black Daylight Mode.
-- **Ultra-Fast USB Ready & Reliable Windows Installer (`install.exe` / `.bat`)**: Pre-warmed ADB daemon, decoupled non-blocking USB watcher, Windows `cmd.exe` CRLF line endings, flattened `if/goto` flow, interactive NSIS setup wizard (`oneClick: false`), disabled code-sign discovery errors, and hardened Electron startup.
-- **Repair Shop Tools**: Live `scrcpy` screen mirror, Model-Aware System File Inspector & Repair, Verified Disable USB Debugging, 2-Step Confirmed Factory Reset, Repair Parts Compatibility, Hardware Diagnostics, and 10-Point QC Checklist.
+---
 
-## Quick Install on Windows
-1. Extract the folder and double-click `INSTALL_FixitShieledPro.bat`.
-2. The installer automatically closes any running instance, builds, and installs **Fixit Shield Pro**.
+## จุดเด่นและการเปลี่ยนแปลงสำคัญใน V3.1
 
-## How to Push Updates to GitHub
-1. Create a new repository on [GitHub](https://github.com/new) (e.g. `fixit-shield-pro`).
-2. Double-click `PUSH_TO_GITHUB.bat` inside this folder.
-3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V3.0`).
+1. **เชื่อมต่อผ่าน USB Debug เท่านั้น (ตัดระบบไร้สายออกทั้งหมด)**
+   - ถอดระบบสแกนไวรัสไร้สาย Wi-Fi, Wireless Debugging, QR Pairing, Hotspot, mDNS และ No-Debug Bridge ออกทั้งหมด เพื่อลดความซับซ้อน เพิ่มความเสถียร และเพิ่มความเร็วในการทำงาน
+   - ยังคงความสามารถ **ตรวจพบและแสดงชื่อรุ่นมือถือ / ข้อมูลเครื่องทันทีเมื่อเสียบสาย USB** (แม้ยังไม่ปลดล็อกหน้าจอหรืออยู่ในโหมดปิดเครื่อง/Boot)
+2. **ถอดเมนูทดสอบระบบทั้งหมดออก**
+   - นำหน้าต่างวินิจฉัยฮาร์ดแวร์, ปุ่มทดสอบทัชสกรีน/เสียง, เช็กลิสต์ QC 10 จุด/ใบงานซ่อม, ปุ่มจำลอง USB และปุ่มทดสอบ Demo ออกทั้งหมด เหลือเฉพาะเครื่องมือที่ช่างใช้งานจริง
+3. **ระบบป้องกันแอพสำคัญห้ามลบโดยเด็ดขาด 100%**
+   - **แอพธนาคารและการเงินทุกธนาคาร**: กสิกร (K PLUS / MAKE), ไทยพาณิชย์ (SCB EASY), กรุงไทย (Krungthai / เป๋าตัง / ThaID), กรุงเทพ (Bualuang), กรุงศรี (KMA / Kept / UCHOOSE), ทหารไทยธนชาต (ttb touch), **ออมสิน (MyMo / GSB)**, **ธ.ก.ส. (BAAC / A-Mobile)**, ธอส. (GHB), **TrueMoney Wallet**, ShopeePay, LINE BK และกระเป๋าเงินดิจิทัลอื่นๆ
+   - **แอพกล้องวงจรปิด (CCTV) ทุกแอพ**: Hik-Connect, HiLook, EZVIZ, DMSS, gDMSS, IMOU, Tapo, V380, Yoosee, iCSee, XMEye, Watashi, Reolink, CareCam, Tuya/SmartLife ฯลฯ
+   - **แอพโซเชียลและแชททุกแอพ**: Facebook, Messenger, LINE, TikTok, Instagram, Threads, YouTube, WhatsApp, Telegram, WeChat, Discord, X (Twitter), Snapchat, Viber, Zalo, CapCut, Lemon8 ฯลฯ
+   - **แอพที่โหลดจากร้านค้าทางการทุกแห่ง**: Google Play Store และร้านค้าทางการของทุกแบรนด์/OS (Galaxy Store, App Market, GetApps, V-Appstore, AppGallery, Palm Store ฯลฯ)
+4. **แสดงรายการไฟล์ APK และถามให้เลือกยืนยันก่อนลบทุกครั้ง**
+   - ระบบจะไม่ลบแอพ APK หรือแอพโฆษณาโดยอัตโนมัติแบบเงียบๆ
+   - จะแสดงหน้าต่างให้ช่างตรวจสอบชื่อแพ็กเกจ แหล่งติดตั้ง ระดับความเสี่ยง และเหตุผล พร้อมติ๊กเลือกเฉพาะรายการที่ต้องการลบ หรือกดข้ามได้ทันที
+5. **ระบบย้อนกลับ / กู้คืนแอพ (Rollback / Undo)**
+   - ก่อนลบทุกครั้ง ระบบจะสำรองไฟล์ APK และใช้คำสั่งลบแบบย้อนกลับได้ (`pm uninstall -k --user 0`) เป็นหลัก
+   - หากลบแอพของลูกค้าไปโดยไม่ตั้งใจ สามารถกดปุ่ม **“↩ กู้คืนแอพ”** ด้านบน หน้าหลัก หรือเมนูเครื่องมือ เพื่อนำแอพกลับคืนได้ทันที (รองรับทั้ง `install-existing`, `pm enable` และติดตั้งกลับจากไฟล์ APK สำรอง)
+6. **ปรับปรุงประสิทธิภาพการทำงานทั้งหมด**
+   - ตัดโค้ดและไลบรารีที่ไม่ใช้งาน (`qrcode` และโมดูลไร้สาย/ทดสอบระบบกว่า 3,400 บรรทัด) ออกทั้งหมด ทำให้โปรแกรมเปิดเร็วขึ้น กินทรัพยากรน้อยลง และทำงานเสถียรขึ้น
 
-## Versioning Rule
-Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6` → `V2.7` → `V2.8` → `V2.9` → `V3.0`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).
+---
+
+## วิธีติดตั้งและใช้งานบน Windows PC
+
+1. ดาวน์โหลดชุดติดตั้ง `Fixit-Shield-Pro-V3.1-PC-Installer-Pack.zip`
+2. แตกไฟล์ `.zip` ออกมาที่โฟลเดอร์ใดก็ได้บน Windows
+3. ดับเบิลคลิกไฟล์ **`INSTALL_FixitShieledPro.bat`** เพื่อดาวน์โหลดส่วนประกอบและสร้าง/ติดตั้งโปรแกรมอัตโนมัติ
+4. หรือเปิดใช้งานด่วนด้วยไฟล์ **`START_NOW.bat`**
+5. เชื่อมต่อมือถือ Android ที่เปิด **USB Debugging** ด้วยสาย USB Data และอนุญาตการเชื่อมต่อ (RSA) บนหน้าจอมือถือ
+
+### การส่งโค้ดขึ้น GitHub และสร้างไฟล์ `install.exe` อัตโนมัติ
+- ดับเบิลคลิกไฟล์ **`PUSH_TO_GITHUB.bat`** เพื่ออัปโหลดโค้ดขึ้น GitHub
+- GitHub Actions (`.github/workflows/build-windows-installer.yml`) จะสร้างไฟล์ **`install.exe`** และแนบไว้ใน Artifact ชื่อ **`Fixit-Shield-Pro-V3.1-install-exe`** อัตโนมัติ
+
+---
+
+## ประวัติและการจัดเก็บเวอร์ชั่นทั้งหมด
+
+ดูรายละเอียดทั้งหมดได้ที่ไฟล์ [`VERSION_HISTORY.md`](./VERSION_HISTORY.md) และไฟล์ชุดติดตั้งเวอร์ชั่นก่อนหน้าจะถูกจัดเก็บไว้ในโฟลเดอร์ `public/archives/`
+
+| เวอร์ชั่น | สรุปการเปลี่ยนแปลงสำคัญ |
+|---|---|
+| **V3.1** (ล่าสุด) | USB Debug เท่านั้น (ตัด Wi-Fi/QR ออกทั้งหมด), ตัดเมนูทดสอบระบบ, ป้องกันธนาคาร/MyMo/ธ.ก.ส./TrueMoney/CCTV/Social/Play & OS Store 100%, หน้าต่างเลือกยืนยันไฟล์ APK ก่อนลบ, ระบบย้อนกลับ/กู้คืนแอพ (Rollback), แปล README เป็นภาษาไทย, จัดเก็บทุกเวอร์ชั่น |
+| **V3.0** | แสดงข้อมูลและชื่อรุ่นมือถือทันทีเมื่อเสียบสาย USB แม้ยังไม่ปลดล็อกจอหรืออยู่โหมดปิดเครื่อง/Boot (ไฟล์เก็บถาวรใน `public/archives/Fixit-Shield-Pro-V3.0-PC-Installer-Pack.zip`) |
+| **V2.x** | ระบบป้องกันแอพธนาคาร TrueMoney กล้องวงจรปิด และแอพจาก Play Store พร้อมเครื่องมือช่วยเชื่อมต่อและคู่มือแก้ปัญหา |
+| **V1.x** | ระบบสแกนไวรัส/โฆษณาเด้ง 6 ขั้นตอน, ตรวจจับ Launcher ปลอม, ฐานข้อมูลซิกเนเจอร์ 10,360+, ฐานข้อมูลอะไหล่เทียบ และชุดสร้างตัวติดตั้ง Windows |
+
+---
+
+## ข้อกำหนดการใช้งานและความปลอดภัย
+
+- โปรแกรมทำงานเฉพาะบนเครื่องที่เจ้าของอนุญาตและเปิด **USB Debugging** เท่านั้น ไม่รองรับการข้ามระบบล็อกสัญญา/ไฟแนนซ์/MDM
+- ข้อมูลประวัติการลบแอพเพื่อใช้กู้คืน (`Rollback`) ถูกเก็บไว้ภายในเครื่องคอมพิวเตอร์ของคุณเท่านั้น

@@ -2,8 +2,6 @@ const { execFile } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
-const net = require("net");
-const crypto = require("crypto");
 
 const IS_PACKAGED = process.resourcesPath && fs.existsSync(path.join(process.resourcesPath, "bin", "adb.exe"));
 const ADB_PATH = IS_PACKAGED
@@ -14,72 +12,50 @@ const DB_PATH = IS_PACKAGED
   ? path.join(process.resourcesPath, "data", "malware-db.json")
   : path.join(__dirname, "../resources/data/malware-db.json");
 
-// แอพหลักที่ป้องกันห้ามลบ 100% (ระบบ + Google + ผู้ผลิต + โซเชียลหลัก + ธนาคารทุกแห่ง + TrueMoney + กล้องวงจรปิด CCTV + ช้อปปิ้ง/เกมหลัก)
+// แอพหลักที่ป้องกันห้ามลบ 100% (ระบบ + Google + ผู้ผลิต + โซเชียลทุกแอพ + ธนาคารทุกแห่งรวม MyMo/ธ.ก.ส./TrueMoney + กล้องวงจรปิด CCTV + ช้อปปิ้ง/เกมหลัก)
 const PROTECTED_PREFIXES = [
   "com.google.", "com.android.", "android", "com.samsung.", "com.sec.", "com.osp.", "com.wssyncmldm",
   "com.oppo.", "com.coloros.", "com.oplus.", "com.heytap.",
   "com.vivo.", "com.bbk.", "com.iqoo.",
   "com.miui.", "com.xiaomi.", "com.mi.", "com.huawei.", "com.hihonor.", "com.realme.", "com.oneplus.",
   "com.transsion.", "com.mediatek.", "com.qualcomm.", "com.motorola.", "com.asus.", "com.sonyericsson.", "com.lge.",
-  "jp.naver.line.", "com.facebook.", "com.instagram.", "com.whatsapp", "com.zhiliaoapp.musically", "com.ss.android.ugc.",
-  "org.telegram.", "com.twitter.", "com.x.", "com.discord", "com.snapchat.", "com.viber.", "com.tencent.",
-  // ธนาคารไทย/ต่างประเทศ, TrueMoney และ e-Wallet / การเงินทั้งหมด (ห้ามลบโดยเด็ดขาด)
-  "com.kasikorn.", "com.kasikornbank.", "th.co.kasikornbank.", "com.kplus.", "com.make.",
-  "com.scb.", "th.co.scb.", "com.scbeasy.",
-  "ktbcs.netbank", "com.ktb.", "th.co.ktb.", "com.krungthai.", "com.paotang.", "com.thaid.",
-  "com.bbl.", "com.bangkokbank.", "th.co.bangkokbank.",
-  "com.krungsri.", "th.co.krungsri.", "com.ayudhya.", "com.bay.", "com.kept.",
-  "com.ttbbank.", "com.ttb.", "com.tmb.", "com.tmbbank.", "com.thanachart.",
-  "com.gsb.", "com.mymo.", "com.baac", "com.ghbank.", "th.co.ghbank.", "com.ibank.",
-  "com.tisco.", "com.kkp.", "com.kiatnakin.", "com.lhbank.", "com.dime.", "com.linebk.",
-  "com.uob.", "com.cimb.", "com.icbc.", "com.hsbc.", "com.citibank.", "com.standardchartered.", "com.sc.mobile", "com.smbc.", "com.mizuhobank.",
-  "com.truemoney.", "th.co.truemoney.", "com.truemoney", "com.ascend.", "com.ascendmoney.", "com.tmn.",
-  "com.shopeepay.", "com.airpay.", "com.linepay.", "com.rabbit.", "com.alipay.", "com.paypal.", "com.wise.", "com.revolut.",
-  "com.promptpay.", "com.ndid.", "com.settrade.", "com.streaming.", "com.finansi.", "th.go.",
-  // กล้องวงจรปิด CCTV / IP Camera / Smart Home Security (ห้ามลบโดยเด็ดขาด)
-  "com.hikvision.", "com.mcu.hilook", "com.connect.enduser", "com.ezviz.",
-  "com.dahua.", "com.mm.android.direct.", "com.mm.android.dmss", "com.mm.android.gdmss", "com.imou.",
-  "com.tplink.iot", "com.tplink.tapo", "com.tplink.vigi", "com.tplink.kasa",
-  "com.xiaomi.smarthome", "com.tuya.smart", "com.tuya.smartlife", "com.smartlife.",
-  "com.mcu.reolink", "com.reolink.", "com.yoosee", "com.gwell.", "com.macrovideo.v380",
-  "com.xm.csee", "com.jftech.", "com.uniview.", "com.ezview.", "com.wansview",
-  "com.yiii.", "com.ants360.", "com.kamihome.", "com.watashi.", "th.co.watashi.",
-  "com.hiview.", "com.kenpro.", "com.oceanwing.battery.cam", "com.eufy.",
-  "com.ringapp", "com.arlo.", "com.immediasemi.android.blink", "com.hichip.",
-  "freesoft.eye4", "com.vstarcam.", "com.zwcloud.", "com.mobile.myeye", "com.tvt.",
-  "com.smart.carecam", "com.shix.", "com.hualai.", "com.aqara.",
-  "com.bosch.cctv", "com.hanwha.", "com.lorex.", "com.swann.", "com.zosi.", "com.annke.",
+  "com.nokia.", "com.meizu.", "com.lenovo.",
   // ช้อปปิ้ง / ขนส่ง / สื่อสาร / ความบันเทิง / เกมหลัก
   "com.shopee.", "com.lazada.", "com.grabtaxi.", "com.lineman.", "com.foodpanda.", "com.robinhood.",
   "com.seveneleven.", "th.co.allonline.", "com.lotuss.", "com.bigc.", "com.makro.",
-  "com.netflix.", "com.spotify.", "com.microsoft.", "us.zoom.", "com.adobe.", "com.canva.", "com.lemon.lvoverseas",
+  "com.netflix.", "com.spotify.", "com.microsoft.", "com.adobe.", "com.canva.",
   "com.ais.", "com.truecorp.", "th.co.dtac.", "com.truedigital.", "com.viu.", "com.iqiyi.", "com.disney.",
   "com.garena.", "com.rov.", "com.dts.freefire", "com.roblox.", "com.mojang.", "com.mobile.legends"
 ];
 
+// ธนาคารไทย/ต่างประเทศ, MyMo (ออมสิน), ธ.ก.ส. (BAAC), TrueMoney และ e-Wallet / การเงินทั้งหมด (ห้ามลบโดยเด็ดขาด)
 const PROTECTED_BANK_PREFIXES = [
-  "com.kasikorn.", "com.kasikornbank.", "th.co.kasikornbank.", "com.kplus.", "com.make.",
-  "com.scb.", "th.co.scb.", "com.scbeasy.",
-  "ktbcs.netbank", "com.ktb.", "th.co.ktb.", "com.krungthai.", "com.paotang.", "com.thaid.",
-  "com.bbl.", "com.bangkokbank.", "th.co.bangkokbank.",
-  "com.krungsri.", "th.co.krungsri.", "com.ayudhya.", "com.bay.", "com.kept.",
+  "com.kasikorn.", "com.kasikornbank.", "th.co.kasikornbank.", "com.kplus.", "com.make.", "com.kbtg.",
+  "com.scb.", "th.co.scb.", "com.scbeasy.", "com.scbx.", "com.robinhood.", "com.cardx.",
+  "ktbcs.netbank", "com.ktb.", "th.co.ktb.", "com.krungthai.", "com.paotang.", "com.thaid.", "com.dungtung.",
+  "com.bbl.", "com.bangkokbank.", "th.co.bangkokbank.", "com.bualuang.",
+  "com.krungsri.", "th.co.krungsri.", "com.ayudhya.", "com.bay.", "com.kept.", "com.uchoose.",
   "com.ttbbank.", "com.ttb.", "com.tmb.", "com.tmbbank.", "com.thanachart.",
-  "com.gsb.", "com.mymo.", "com.baac", "com.ghbank.", "th.co.ghbank.", "com.ibank.",
-  "com.tisco.", "com.kkp.", "com.kiatnakin.", "com.lhbank.", "com.dime.", "com.linebk.",
-  "com.uob.", "com.cimb.", "com.icbc.", "com.hsbc.", "com.citibank.", "com.standardchartered.", "com.sc.mobile", "com.smbc.", "com.mizuhobank.",
-  "com.truemoney.", "th.co.truemoney.", "com.truemoney", "com.ascend.", "com.ascendmoney.", "com.tmn.",
-  "com.shopeepay.", "com.airpay.", "com.linepay.", "com.rabbit.", "com.alipay.", "com.paypal.", "com.wise.", "com.revolut.",
-  "com.promptpay.", "com.ndid.", "com.settrade.", "com.streaming.", "com.finansi.", "th.go."
+  "com.gsb.", "th.or.gsb.", "com.mymo.", "gsb.mymo",
+  "com.baac", "th.or.baac", "com.baac.", "org.baac.", "com.amobile.",
+  "com.ghbank.", "th.co.ghbank.", "com.ghb.", "com.ibank.",
+  "com.tisco.", "com.kkp.", "com.kiatnakin.", "com.lhbank.", "com.lh.", "com.dime.", "com.linebk.", "com.tcrbank.", "com.thaicredit.",
+  "com.uob.", "com.cimb.", "com.icbc.", "com.hsbc.", "com.citibank.", "com.standardchartered.", "com.sc.mobile", "com.smbc.", "com.mizuhobank.", "com.bocthai.", "com.megabank.",
+  "com.truemoney.", "th.co.truemoney.", "com.truemoney", "com.ascend.", "com.ascendmoney.", "com.tmn.", "com.wewallet.",
+  "com.shopeepay.", "com.airpay.", "com.linepay.", "com.rabbit.", "com.alipay.", "com.paypal.", "com.wise.", "com.revolut.", "com.dolfin.",
+  "com.promptpay.", "com.ndid.", "com.settrade.", "com.streaming.", "com.finansi.", "com.finnomena.", "com.bitkub.", "com.satang.", "com.innovestx.", "com.sso.", "th.go."
 ];
 
 const PROTECTED_BANK_KEYWORDS = [
   "truemoney", "ascendmoney", "mbanking", "ebanking", "netbank", "kplus", "kasikorn", "scbeasy",
-  "krungthai", "paotang", "bangkokbank", "krungsri", "ayudhya", "ttbbank", "ttbtouch", "tmbbank",
-  "thanachart", "mymo", "ghbank", "ghballgen", "baac", "linebk", "keptbykrungsri", "makebykbank",
-  "cimbthai", "uobtmrw", "lhbank", "kkpbetter", "tisco", "ibank", "kiatnakin", "shopeepay",
-  "rabbitlinepay", "airpay"
+  "krungthai", "paotang", "bangkokbank", "bualuang", "krungsri", "ayudhya", "ttbbank", "ttbtouch", "tmbbank",
+  "thanachart", "mymo", "gsb", "ghbank", "ghballgen", "baac", "amobile", "a-mobile", "linebk",
+  "keptbykrungsri", "makebykbank", "cimbthai", "uobtmrw", "lhbank", "kkpbetter", "tisco", "ibank",
+  "kiatnakin", "thaicredit", "shopeepay", "rabbitlinepay", "airpay", "promptpay", "ewallet", "e-wallet",
+  "bitkub", "innovestx", "dime", "kbank", "uchoose", "ธนาคาร", "ออมสิน", "ธกส", "ธ.ก.ส"
 ];
 
+// กล้องวงจรปิด CCTV / IP Camera / Smart Home Security ทุกแอป (ห้ามลบโดยเด็ดขาด)
 const PROTECTED_CCTV_PREFIXES = [
   "com.hikvision.", "com.mcu.hilook", "com.connect.enduser", "com.ezviz.",
   "com.dahua.", "com.mm.android.direct.", "com.mm.android.dmss", "com.mm.android.gdmss", "com.imou.",
@@ -92,13 +68,35 @@ const PROTECTED_CCTV_PREFIXES = [
   "com.ringapp", "com.arlo.", "com.immediasemi.android.blink", "com.hichip.",
   "freesoft.eye4", "com.vstarcam.", "com.zwcloud.", "com.mobile.myeye", "com.tvt.",
   "com.smart.carecam", "com.shix.", "com.hualai.", "com.aqara.",
-  "com.bosch.cctv", "com.hanwha.", "com.lorex.", "com.swann.", "com.zosi.", "com.annke."
+  "com.bosch.cctv", "com.hanwha.", "com.lorex.", "com.swann.", "com.zosi.", "com.annke.",
+  "com.ajcloud.", "com.wyze.", "com.kguard.", "com.fuview.", "com.p6slite.", "com.nvsee.", "com.v720."
 ];
 
 const PROTECTED_CCTV_KEYWORDS = [
-  "cctv", "ezviz", "hikvision", "hilook", "dahua", "dmss", "gdmss", "imou", "yoosee", "v380",
-  "icsee", "xmeye", "reolink", "camhi", "vstarcam", "tapo", "watashi", "hiview",
-  "smartcamera", "ipcam", "ipcamera", "carecam", "p6slite", "eye4", "wansview", "smartlife", "eufy", "wyze"
+  "cctv", "ezviz", "hikvision", "hikconnect", "hilook", "dahua", "dmss", "gdmss", "imou", "yoosee", "v380",
+  "icsee", "xmeye", "reolink", "camhi", "vstarcam", "tapo", "watashi", "hiview", "vigi",
+  "smartcamera", "ipcam", "ipcamera", "carecam", "p6slite", "eye4", "wansview", "smartlife",
+  "eufy", "wyze", "uniview", "nvsee", "v720", "tuyasmart", "กล้องวงจรปิด"
+];
+
+// โซเชียลมีเดียและแอปแชททุกแอป (ห้ามลบโดยเด็ดขาด)
+const PROTECTED_SOCIAL_PREFIXES = [
+  "jp.naver.line.", "com.linecorp.", "com.facebook.", "com.instagram.", "com.whatsapp",
+  "com.zhiliaoapp.musically", "com.ss.android.ugc.", "com.tiktok.", "com.bytedance.",
+  "org.telegram.", "com.twitter.", "com.x.", "com.discord", "com.snapchat.", "com.viber.",
+  "com.tencent.mm", "com.tencent.mobileqq", "com.tencent.wework", "com.tencent.tim",
+  "com.pinterest", "com.reddit.", "com.linkedin.", "com.tumblr", "tv.twitch.",
+  "com.lemon.lvoverseas", "com.bd.nproject", "sg.bigo.", "com.bigo.",
+  "com.skype.", "us.zoom.", "com.kakao.talk", "com.zing.zalo", "org.thoughtcrime.securesms",
+  "com.google.android.youtube", "com.google.android.apps.youtube", "com.clubhouse.",
+  "com.pantip.", "com.blockdit.", "com.slack.", "com.meetup.", "com.weibo.", "com.sina.weibo",
+  "com.xiaohongshu", "com.xingin.xhs", "com.kwai.", "com.smile.gifmaker", "com.threads."
+];
+
+const PROTECTED_SOCIAL_KEYWORDS = [
+  "facebook", "messenger", "instagram", "threads", "tiktok", "musically", "whatsapp",
+  "telegram", "wechat", "discord", "snapchat", "twitter", "linkedin", "pinterest",
+  "reddit", "capcut", "lemon8", "bigolive", "kakaotalk", "youtube", "zalo", "pantip", "blockdit"
 ];
 
 // รายชื่อ System Launcher แท้ของแต่ละยี่ห้อ (ห้ามลบเด็ดขาด)
@@ -116,7 +114,7 @@ const SYSTEM_LAUNCHERS = new Set([
   "com.android.settings", "com.android.provision", "com.android.fallback"
 ]);
 
-// รายชื่อร้านค้าแอปทางการทั้งหมด (Google Play Store + OEM Stores) — ห้ามลบแอปที่โหลดจากสโตร์เหล่านี้โดยเด็ดขาด
+// รายชื่อร้านค้าแอปทางการทั้งหมด (Google Play Store + OEM / OS Stores) — ห้ามลบแอปที่โหลดจากสโตร์เหล่านี้โดยเด็ดขาด
 const OEM_STORES = new Set([
   "com.oppo.market", "com.heytap.market", "com.coloros.appmarket", "com.oplus.market",
   "com.oneplus.market", "com.realme.store",
@@ -125,7 +123,9 @@ const OEM_STORES = new Set([
   "com.sec.android.app.samsungapps",
   "com.huawei.appmarket", "com.hihonor.appmarket",
   "com.transsion.palmstore",
-  "com.amazon.venezia", "com.lenovo.leos.appstore", "com.asus.appstore", "com.sonyericsson.updatecenter"
+  "com.amazon.venezia", "com.lenovo.leos.appstore", "com.asus.appstore",
+  "com.sonyericsson.updatecenter", "com.nokia.store", "com.meizu.mstore",
+  "com.google.android.feedback", "com.motorola.ccc.ota"
 ]);
 
 const OFFICIAL_STORES = new Set(["com.android.vending", ...OEM_STORES]);
@@ -136,30 +136,36 @@ function isOfficialStoreInstaller(installer) {
   return OFFICIAL_STORES.has(inst);
 }
 
-function getProtectedCategory(pkg) {
+function getProtectedCategory(pkg, label = "") {
   if (!pkg) return "SYSTEM";
   const low = String(pkg).toLowerCase().trim();
+  const lbl = String(label || "").toLowerCase().trim();
+  const hay = lbl ? `${low} ${lbl}` : low;
   if (low === "android" || low === "com.android.systemui") return "SYSTEM";
   if (SYSTEM_LAUNCHERS.has(pkg) || SYSTEM_LAUNCHERS.has(low)) return "SYSTEM";
   if (PROTECTED_BANK_PREFIXES.some((pf) => low.startsWith(pf))) return "BANK_WALLET";
-  if (PROTECTED_BANK_KEYWORDS.some((kw) => low.includes(kw))) return "BANK_WALLET";
+  if (PROTECTED_BANK_KEYWORDS.some((kw) => hay.includes(kw))) return "BANK_WALLET";
   if (/(^|[._-])bank([._-]|$)/.test(low) || low.endsWith(".bank") || low.startsWith("bank.")) return "BANK_WALLET";
   if (PROTECTED_CCTV_PREFIXES.some((pf) => low.startsWith(pf))) return "CCTV";
-  if (PROTECTED_CCTV_KEYWORDS.some((kw) => low.includes(kw))) return "CCTV";
+  if (PROTECTED_CCTV_KEYWORDS.some((kw) => hay.includes(kw))) return "CCTV";
+  if (PROTECTED_SOCIAL_PREFIXES.some((pf) => low.startsWith(pf))) return "SOCIAL";
+  if (PROTECTED_SOCIAL_KEYWORDS.some((kw) => hay.includes(kw))) return "SOCIAL";
+  if (/(^|[._-])(line|x)([._-]|$)/.test(low) && !low.includes("online") && !low.includes("offline") && !low.includes("cleaner")) return "SOCIAL";
   if (PROTECTED_PREFIXES.some((pf) => pf !== "android" && low.startsWith(pf))) return "CUSTOMER_CORE";
   return null;
 }
 
 function getProtectedLabel(category) {
-  if (category === "BANK_WALLET") return "🛡 แอปธนาคาร / TrueMoney / การเงิน (ป้องกันห้ามลบเด็ดขาด 100%)";
+  if (category === "BANK_WALLET") return "🛡 แอปธนาคาร (MyMo/ธ.ก.ส./K PLUS/SCB/TrueMoney ฯลฯ — ห้ามลบเด็ดขาด 100%)";
   if (category === "CCTV") return "🛡 แอปกล้องวงจรปิด / CCTV (ป้องกันห้ามลบเด็ดขาด 100%)";
+  if (category === "SOCIAL") return "🛡 แอปโซเชียล / แชท (Facebook/LINE/TikTok/IG/YouTube ฯลฯ — ห้ามลบเด็ดขาด 100%)";
   if (category === "SYSTEM") return "⚙ แอพระบบของตัวเครื่อง (ป้องกันห้ามลบเด็ดขาด 100%)";
-  if (category === "OFFICIAL_STORE") return "🛡 แอปที่โหลดจาก Play Store / ร้านค้าทางการ (ป้องกันห้ามลบเด็ดขาด 100%)";
+  if (category === "OFFICIAL_STORE") return "🛡 แอปที่โหลดจาก Play Store / ร้านค้าทางการของ OS (ป้องกันห้ามลบเด็ดขาด 100%)";
   return "🛡 แอปหลักของลูกค้า (ป้องกันห้ามลบเด็ดขาด 100%)";
 }
 
-function isProtectedPrefix(pkg) {
-  return Boolean(getProtectedCategory(pkg));
+function isProtectedPrefix(pkg, label = "") {
+  return Boolean(getProtectedCategory(pkg, label));
 }
 
 function classifySource(installer, isSystem) {
@@ -450,12 +456,12 @@ async function listDevicesFast() {
   const rawLines = out
     .split(/\r?\n/)
     .slice(1)
-    .filter((line) => /\sdevice(\s|$)/.test(line));
+    .filter((line) => /\sdevice(\s|$)/.test(line))
+    .filter((line) => !isWifiSerial(line.trim().split(/\s+/)[0]));
 
   return rawLines.map((line) => {
     const parts = line.trim().split(/\s+/);
     const serial = parts[0];
-    const isWifi = isWifiSerial(serial);
     const modelMatch = line.match(/model:([^\s]+)/);
     const deviceMatch = line.match(/device:([^\s]+)/);
     const rawModel = cleanModelCode(modelMatch ? modelMatch[1] : (deviceMatch ? deviceMatch[1] : "Android"));
@@ -466,12 +472,12 @@ async function listDevicesFast() {
       brand,
       rawModel,
       model: displayModel,
-      os: isWifi ? "Android (เชื่อมต่อ Wi-Fi พร้อมทำงาน)" : "Android (เชื่อมต่อ USB พร้อมทำงาน)",
+      os: "Android (เชื่อมต่อ USB Debug พร้อมทำงาน)",
       userPkg: 0,
       sysPkg: 0,
       totalPkg: 0,
       fastDetected: true,
-      mode: isWifi ? "WI-FI" : "USB",
+      mode: "USB",
     };
   });
 }
@@ -481,7 +487,8 @@ async function listDevices() {
   const rawLines = out
     .split(/\r?\n/)
     .slice(1)
-    .filter((line) => /\sdevice(\s|$)/.test(line));
+    .filter((line) => /\sdevice(\s|$)/.test(line))
+    .filter((line) => !isWifiSerial(line.trim().split(/\s+/)[0]));
 
   const devices = await Promise.all(
     rawLines.map(async (line) => {
@@ -501,7 +508,7 @@ async function listDevices() {
       return {
         serial,
         ...meta,
-        mode: isWifiSerial(serial) ? "WI-FI" : "USB",
+        mode: "USB",
       };
     })
   );
@@ -765,6 +772,30 @@ async function verifyInstallerBeforeDelete(serial, pkg) {
   return { blocked: false, category: null, installer: installer || "null" };
 }
 
+function getBackupDir(serial) {
+  const safeSerial = String(serial || "unknown").replace(/[^a-zA-Z0-9._-]/g, "_");
+  const dir = path.join(os.tmpdir(), "fixit-shield-backups", safeSerial);
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (_) {}
+  return dir;
+}
+
+async function backupApkBeforeDelete(serial, pkg) {
+  try {
+    const out = await runAdb(["-s", serial, "shell", "pm", "path", pkg], 4000).catch(() => "");
+    const firstPath = out.split(/\r?\n/).map((l) => l.trim()).find((l) => l.startsWith("package:"));
+    if (!firstPath) return null;
+    const remoteApk = firstPath.slice("package:".length).trim();
+    if (!remoteApk.endsWith(".apk")) return null;
+    const safePkg = String(pkg).replace(/[^a-zA-Z0-9._-]/g, "_");
+    const dest = path.join(getBackupDir(serial), `${safePkg}.apk`);
+    await runAdb(["-s", serial, "pull", remoteApk, dest], 12000);
+    if (fs.existsSync(dest) && fs.statSync(dest).size > 1024) {
+      return dest;
+    }
+  } catch (_) {}
+  return null;
+}
+
 async function uninstallPackage(serial, pkg) {
   const protCat = getProtectedCategory(pkg);
   if (protCat) {
@@ -774,6 +805,9 @@ async function uninstallPackage(serial, pkg) {
   if (verifySrc.blocked) {
     throw new Error(verifySrc.reason);
   }
+
+  // Backup APK quietly before uninstall so rollback/restore works even on older ROMs
+  const backupApkPath = await backupApkBeforeDelete(serial, pkg).catch(() => null);
 
   // 1) Revoke overlay/write_settings & kill processes immediately so pop-ups stop at once
   await Promise.all([
@@ -794,12 +828,12 @@ async function uninstallPackage(serial, pkg) {
 
   await runAdb(["-s", serial, "shell", "am", "force-stop", pkg], 4000).catch(() => {});
 
-  // 2) Try full uninstall first (cleanly removes 3rd-party APK for all users), then user-0 variants
+  // 2) Prefer reversible --user 0 uninstall FIRST so `cmd package install-existing <pkg>` can roll back cleanly!
   const attempts = [
-    { method: "pm uninstall", args: ["-s", serial, "shell", "pm", "uninstall", pkg] },
+    { method: "pm uninstall --user 0", args: ["-s", serial, "shell", "pm", "uninstall", "-k", "--user", "0", pkg] },
     { method: "pm uninstall --user 0", args: ["-s", serial, "shell", "pm", "uninstall", "--user", "0", pkg] },
-    { method: "cmd package uninstall", args: ["-s", serial, "shell", "cmd", "package", "uninstall", "--user", "0", pkg] },
-    { method: "cmd package uninstall -k", args: ["-s", serial, "shell", "cmd", "package", "uninstall", "-k", "--user", "0", pkg] },
+    { method: "cmd package uninstall --user 0", args: ["-s", serial, "shell", "cmd", "package", "uninstall", "-k", "--user", "0", pkg] },
+    { method: "pm uninstall", args: ["-s", serial, "shell", "pm", "uninstall", pkg] },
   ];
 
   let lastErr = "";
@@ -809,7 +843,15 @@ async function uninstallPackage(serial, pkg) {
     if (out.includes("Success")) {
       const stillThere = await isPackageStillInstalled(serial, pkg);
       if (!stillThere) {
-        return { ok: true, verified: true, method: att.method, output: out };
+        return {
+          ok: true,
+          verified: true,
+          method: att.method,
+          reversible: att.method.includes("--user 0") || Boolean(backupApkPath),
+          backupApkPath: backupApkPath || null,
+          installer: verifySrc.installer || "null",
+          output: out
+        };
       }
     }
   }
@@ -817,33 +859,104 @@ async function uninstallPackage(serial, pkg) {
   // 3) Fallback for pre-installed / stubborn adware: disable for user 0 and verify disabled
   const disOut = await runAdb(["-s", serial, "shell", "pm", "disable-user", "--user", "0", pkg], 6000).catch((e) => e.message || "");
   if (disOut.toLowerCase().includes("disabled") || disOut.includes("new state")) {
-    return { ok: true, verified: true, method: "pm disable-user (หยุดทำงานถาวร)", output: disOut };
+    return {
+      ok: true,
+      verified: true,
+      method: "pm disable-user",
+      reversible: true,
+      backupApkPath: backupApkPath || null,
+      installer: verifySrc.installer || "null",
+      output: disOut
+    };
   }
 
   // 4) Final verification check
   const stillThere = await isPackageStillInstalled(serial, pkg);
   if (!stillThere) {
-    return { ok: true, verified: true, method: "verified-gone", output: "Package verified removed" };
+    return {
+      ok: true,
+      verified: true,
+      method: "verified-gone",
+      reversible: Boolean(backupApkPath),
+      backupApkPath: backupApkPath || null,
+      installer: verifySrc.installer || "null",
+      output: "Package verified removed"
+    };
   }
 
   throw new Error(lastErr || disOut || "ถอนการติดตั้งไม่สำเร็จ (แพ็กเกจยังอยู่ในเครื่อง)");
 }
 
-async function scanAndDestroyMalware(serial, includeSystem, onProgress) {
+// Rollback / Restore accidentally removed customer apps via USB Debug
+async function restoreRemovedPackage(serial, pkg, method = "", backupApkPath = null) {
+  if (!serial || !pkg) throw new Error("ไม่พบ Serial หรือชื่อแพ็กเกจที่ต้องการกู้คืน");
+
+  // 1) If app was disabled with pm disable-user, re-enable it immediately
+  if (String(method || "").includes("disable-user")) {
+    const enOut = await runAdb(["-s", serial, "shell", "pm", "enable", "--user", "0", pkg], 6000).catch((e) => e.message || "");
+    if (enOut.toLowerCase().includes("enabled") || enOut.includes("new state")) {
+      return { ok: true, method: "pm enable --user 0", output: enOut };
+    }
+  }
+
+  // 2) Try Android built-in install-existing rollback (works when removed with --user 0)
+  const restoreCmds = [
+    { method: "cmd package install-existing", args: ["-s", serial, "shell", "cmd", "package", "install-existing", "--user", "0", pkg] },
+    { method: "cmd package install-existing", args: ["-s", serial, "shell", "cmd", "package", "install-existing", pkg] },
+    { method: "pm install-existing", args: ["-s", serial, "shell", "pm", "install-existing", pkg] },
+    { method: "pm enable", args: ["-s", serial, "shell", "pm", "enable", pkg] },
+  ];
+  let lastErr = "";
+  for (const rc of restoreCmds) {
+    const out = await runAdb(rc.args, 9000).catch((e) => e.message || "");
+    lastErr = out || lastErr;
+    if (/installed|enabled|success/i.test(out)) {
+      const present = await isPackageStillInstalled(serial, pkg);
+      if (present) {
+        return { ok: true, method: rc.method, output: out };
+      }
+    }
+  }
+
+  // 3) Fallback: reinstall from local backed-up APK file on PC
+  const safePkg = String(pkg).replace(/[^a-zA-Z0-9._-]/g, "_");
+  const candidatePath = backupApkPath && fs.existsSync(backupApkPath)
+    ? backupApkPath
+    : path.join(getBackupDir(serial), `${safePkg}.apk`);
+  if (candidatePath && fs.existsSync(candidatePath)) {
+    const instOut = await runAdb(["-s", serial, "install", "-r", candidatePath], 30000).catch((e) => e.message || "");
+    if (instOut.includes("Success")) {
+      return { ok: true, method: "adb install -r (APK Backup)", output: instOut };
+    }
+    lastErr = instOut || lastErr;
+  }
+
+  throw new Error(lastErr || "ไม่พบไฟล์สำรองในเครื่องเพื่อกู้คืน (อาจถูกถอนออกถาวรแล้ว)");
+}
+
+// Guarded scan-only or explicit allow-list removal (never blind-deletes unapproved apps)
+async function scanAndDestroyMalware(serial, includeSystem, onProgress, allowedPkgs = null) {
   const all = await scanAllPackages(serial);
+  const allowSet = Array.isArray(allowedPkgs) ? new Set(allowedPkgs) : null;
   const detected = all
-    .filter((a) => (a.autoRemove === true || a.confirmedAdware === true) && !a.protected && !a.isOfficialStore && !isProtectedPrefix(a.pkg))
+    .filter((a) => {
+      if (a.protected || a.isOfficialStore || isProtectedPrefix(a.pkg)) return false;
+      if (allowSet) return allowSet.has(a.pkg);
+      return false; // Require explicit user selection before deleting
+    })
     .map((a) => a.pkg);
 
+  const removed = [];
   for (let i = 0; i < detected.length; i++) {
     const pkg = detected[i];
     onProgress({ pkg, done: i, total: detected.length, finished: false });
-    await uninstallPackage(serial, pkg).catch(() => {});
+    const res = await uninstallPackage(serial, pkg).catch(() => null);
+    if (res && res.ok) removed.push({ pkg, ...res });
     onProgress({ pkg, done: i + 1, total: detected.length, finished: false });
   }
 
   onProgress({ pkg: "", done: detected.length, total: detected.length, finished: true });
-  return { scanned: all.length, destroyed: detected.length, packages: detected };
+  return { scanned: all.length, destroyed: removed.length, packages: detected, removed };
 }
 
 async function clearCache(serial) {
@@ -989,7 +1102,7 @@ async function scanAllPackages(serial, onProgress = null) {
         isSystem: false,
         risk: "PROTECTED",
         riskPercent: 0,
-        riskLevelTh: protCat === "BANK_WALLET" ? "ธนาคาร/การเงิน 0%" : protCat === "CCTV" ? "กล้องวงจรปิด 0%" : "ปลอดภัย 0%",
+        riskLevelTh: protCat === "BANK_WALLET" ? "ธนาคาร/การเงิน 0%" : protCat === "CCTV" ? "กล้องวงจรปิด 0%" : protCat === "SOCIAL" ? "โซเชียล 0%" : "ปลอดภัย 0%",
         ...srcInfo,
         protected: true,
         protectedCategory: protCat,
@@ -2323,1370 +2436,7 @@ async function inspectMonthlyDebugStatus(serial) {
   };
 }
 
-// Strict validator for IP:Port used by Wireless ADB (prevents invalid input or injection)
-function isValidIpPort(raw) {
-  const s = String(raw || "").trim();
-  const m = s.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{1,5})$/);
-  if (!m) return false;
-  const octets = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
-  const port = Number(m[5]);
-  return octets.every((o) => o >= 0 && o <= 255) && port >= 1 && port <= 65535;
-}
-
-async function pairWirelessAdb(ipPort, pairingCode) {
-  const target = String(ipPort || "").trim();
-  const code = String(pairingCode || "").trim();
-  if (!isValidIpPort(target)) {
-    return { ok: false, message: "รูปแบบ IP:Port ไม่ถูกต้อง (ตัวอย่าง: 192.168.1.50:37421)" };
-  }
-  if (!/^[A-Za-z0-9._!@#$%^*+-]{4,32}$/.test(code)) {
-    return { ok: false, message: "รหัสจับคู่ไม่ถูกต้อง (ต้องเป็นตัวเลข 6 หลัก หรือรหัสจาก QR)" };
-  }
-  try {
-    const out = await runAdb(["pair", target, code], 15000);
-    const ok = /successfully paired/i.test(out);
-    return {
-      ok,
-      output: out,
-      message: ok ? `จับคู่ Wireless Debugging (${target}) สำเร็จแล้ว ✓` : (out || "จับคู่ไม่สำเร็จ กรุณาตรวจ IP:Port และรหัสจับคู่")
-    };
-  } catch (err) {
-    return { ok: false, message: `จับคู่ไม่สำเร็จ: ${err.message || "หมดเวลา"}` };
-  }
-}
-
-async function connectWirelessAdb(ipPort) {
-  const target = String(ipPort || "").trim();
-  if (!isValidIpPort(target)) {
-    return { ok: false, message: "รูปแบบ IP:Port ไม่ถูกต้อง (ตัวอย่าง: 192.168.1.50:41234)" };
-  }
-  try {
-    const out = await runAdb(["connect", target], 12000);
-    const ok = /connected to|already connected/i.test(out) && !/failed|cannot|unable/i.test(out);
-    return {
-      ok,
-      output: out,
-      serial: ok ? target : "",
-      message: ok ? `เชื่อมต่อ Wireless ADB (${target}) สำเร็จแล้ว — พร้อมสแกนและลบไวรัสทันที ✓` : (out || "เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบว่ามือถือและคอมอยู่วง Wi-Fi เดียวกัน")
-    };
-  } catch (err) {
-    return { ok: false, message: `เชื่อมต่อไม่สำเร็จ: ${err.message || "หมดเวลา"}` };
-  }
-}
-
-function getLocalLanInfo() {
-  const adapters = [];
-  let hasWifi = false;
-  let hasEthernet = false;
-  try {
-    const nets = os.networkInterfaces() || {};
-    for (const name of Object.keys(nets)) {
-      const lower = String(name || "").toLowerCase();
-      const isVirtual = /(vethernet|virtualbox|vmware|docker|wsl|hyper-v|vbox|loopback|tunnel|teredo|bluetooth)/.test(lower);
-      const isWifi = /(wi-fi|wifi|wlan|wireless|airport)/.test(lower);
-      const isEth = /(ethernet|eth\d|lan|local area connection|en\d)/.test(lower) && !isWifi;
-      for (const info of nets[name] || []) {
-        const isV4 = info && (info.family === "IPv4" || info.family === 4);
-        if (!isV4 || info.internal || !info.address) continue;
-        if (!/^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(info.address)) continue;
-        const parts = info.address.split(".");
-        const type = isWifi ? "WIFI" : isEth ? "LAN" : "OTHER";
-        if (!isVirtual && isWifi) hasWifi = true;
-        if (!isVirtual && isEth) hasEthernet = true;
-        adapters.push({
-          name,
-          ip: info.address,
-          subnet: `${parts[0]}.${parts[1]}.${parts[2]}.`,
-          type,
-          isVirtual
-        });
-      }
-    }
-  } catch (_) {}
-
-  // Prefer real physical adapters (LAN or Wi-Fi) over virtual interfaces
-  adapters.sort((a, b) => {
-    if (a.isVirtual !== b.isVirtual) return a.isVirtual ? 1 : -1;
-    const score = (x) => (x.type === "WIFI" ? 0 : x.type === "LAN" ? 1 : 2);
-    return score(a) - score(b);
-  });
-
-  const best = adapters[0];
-  return {
-    pcIp: best ? best.ip : "",
-    pcSubnet: best ? best.subnet : "192.168.1.",
-    hasWifi,
-    hasEthernet,
-    adapters
-  };
-}
-
-function probeLanEndpoint(ipPort, timeoutMs = 1500) {
-  return new Promise((resolve) => {
-    const clean = String(ipPort || "").trim();
-    if (!isValidIpPort(clean)) {
-      return resolve({ ok: false, reachable: false, latencyMs: 0, host: "", port: 0, message: "รูปแบบ IP:Port ไม่ถูกต้อง (เช่น 192.168.1.50:41234)" });
-    }
-    const idx = clean.lastIndexOf(":");
-    const host = clean.slice(0, idx);
-    const port = Number(clean.slice(idx + 1));
-    const started = Date.now();
-    const sock = new net.Socket();
-    let settled = false;
-    const finish = (reachable, reason) => {
-      if (settled) return;
-      settled = true;
-      try { sock.destroy(); } catch (_) {}
-      const latencyMs = Date.now() - started;
-      resolve({
-        ok: reachable,
-        reachable,
-        latencyMs,
-        host,
-        port,
-        message: reachable
-          ? `ติดต่อมือถือ ${clean} ผ่านวง LAN/Wi-Fi ได้แล้ว (${latencyMs} ms) ✓`
-          : `ยังติดต่อ ${clean} ไม่ได้ (${reason}) — ตรวจว่าคอม (สาย LAN/Wi-Fi) และมือถืออยู่เราเตอร์เดียวกันและเปิดพอร์ตนี้ไว้`
-      });
-    };
-    sock.setTimeout(timeoutMs);
-    sock.once("connect", () => finish(true, "connected"));
-    sock.once("timeout", () => finish(false, "หมดเวลา"));
-    sock.once("error", (err) => finish(false, err && err.code ? err.code : "ปฏิเสธการเชื่อมต่อ"));
-    try { sock.connect(port, host); } catch (e) { finish(false, e.message); }
-  });
-}
-
-async function connectSavedProfilesAuto(profiles) {
-  const list = Array.isArray(profiles) ? profiles : [];
-  const lan = getLocalLanInfo();
-  const disc = await discoverWirelessAdb();
-
-  if (disc.connectedSerial) {
-    return {
-      ok: true,
-      connected: true,
-      serial: disc.connectedSerial,
-      connectIpPort: isValidIpPort(disc.connectedSerial) ? disc.connectedSerial : (disc.connectTargets[0]?.ipPort || ""),
-      matchedProfileName: "",
-      pcIp: lan.pcIp,
-      pcSubnet: lan.pcSubnet,
-      hasWifi: lan.hasWifi,
-      hasEthernet: lan.hasEthernet,
-      message: `เชื่อมต่อมือถือผ่านเครือข่ายอยู่แล้ว (${disc.connectedSerial}) พร้อมทำงานทันที ✓`
-    };
-  }
-
-  // Build ordered unique target candidates: saved autoConnect profiles first, then live mDNS
-  const candidates = [];
-  const seen = new Set();
-  for (const p of list) {
-    if (!p || p.autoConnect === false) continue;
-    const target = String(p.connectIpPort || "").trim();
-    if (isValidIpPort(target) && !seen.has(target)) {
-      seen.add(target);
-      candidates.push({ ipPort: target, name: String(p.name || target) });
-    }
-  }
-  for (const t of disc.connectTargets || []) {
-    if (isValidIpPort(t.ipPort) && !seen.has(t.ipPort)) {
-      seen.add(t.ipPort);
-      candidates.push({ ipPort: t.ipPort, name: "mDNS Auto" });
-    }
-  }
-
-  for (const item of candidates) {
-    // Quick TCP reachability check prevents offline profiles from stalling startup
-    const probe = await probeLanEndpoint(item.ipPort, 900);
-    if (!probe.reachable) continue;
-    const conn = await connectWirelessAdb(item.ipPort);
-    if (conn.ok) {
-      return {
-        ok: true,
-        connected: true,
-        serial: item.ipPort,
-        connectIpPort: item.ipPort,
-        matchedProfileName: item.name,
-        pcIp: lan.pcIp,
-        pcSubnet: lan.pcSubnet,
-        hasWifi: lan.hasWifi,
-        hasEthernet: lan.hasEthernet,
-        message: `เชื่อมต่ออัตโนมัติสำเร็จ: ${item.name} (${item.ipPort}) พร้อมสแกนทันที ✓`
-      };
-    }
-  }
-
-  return {
-    ok: false,
-    connected: false,
-    serial: "",
-    connectIpPort: disc.connectTargets[0]?.ipPort || "",
-    pairIpPort: disc.pairingTargets[0]?.ipPort || "",
-    pcIp: lan.pcIp,
-    pcSubnet: lan.pcSubnet,
-    hasWifi: lan.hasWifi,
-    hasEthernet: lan.hasEthernet,
-    connectTargets: disc.connectTargets,
-    pairingTargets: disc.pairingTargets,
-    message: candidates.length > 0
-      ? `ตรวจสอบ ${candidates.length} โปรไฟล์ที่บันทึกไว้แล้ว ยังไม่พบมือถือเปิด Wireless Debugging ในวง ${lan.pcSubnet}x`
-      : `พร้อมเชื่อมต่ออัตโนมัติ (วง ${lan.pcSubnet}x) — บันทึกชื่อ & IP:Port หรือเปิดลิงก์ No-Debug Bridge ได้ทันที`
-  };
-}
-
-function parseMdnsServices(raw) {
-  const connectTargets = [];
-  const pairingTargets = [];
-  const seenConnect = new Set();
-  const seenPair = new Set();
-  for (const line of String(raw || "").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || /^list of discovered/i.test(trimmed)) continue;
-    // Match IPv4:Port anywhere after service type (handles tabs, spaces, trailing text on Windows adb)
-    const ipMatch = trimmed.match(/(\d{1,3}(?:\.\d{1,3}){3}:\d{1,5})(?:\s|$)/);
-    if (!ipMatch || !isValidIpPort(ipMatch[1])) continue;
-    const ipPort = ipMatch[1];
-    const nameMatch = trimmed.match(/^(\S+)/);
-    const serviceName = nameMatch ? nameMatch[1] : ipPort;
-    if (/_adb-tls-pairing\._tcp/i.test(trimmed)) {
-      if (!seenPair.has(ipPort)) {
-        seenPair.add(ipPort);
-        pairingTargets.push({ name: serviceName, ipPort });
-      }
-    } else if (/_adb-tls-connect\._tcp/i.test(trimmed) || /_adb\._tcp/i.test(trimmed)) {
-      if (!seenConnect.has(ipPort)) {
-        seenConnect.add(ipPort);
-        connectTargets.push({ name: serviceName, ipPort });
-      }
-    }
-  }
-  return { connectTargets, pairingTargets };
-}
-
-async function checkAdbMdns() {
-  try {
-    const out = await runAdb(["mdns", "check"], 4500);
-    const text = String(out || "").trim();
-    const ok = /mdns daemon version/i.test(text) && !/unavailable|error|failed/i.test(text);
-    return {
-      ok,
-      detail: text || (ok ? "mDNS ready" : "mDNS unavailable")
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      detail: String((err && err.message) || "mDNS unavailable").trim()
-    };
-  }
-}
-
-function getAdbMdnsMode() {
-  return adbMdnsMode;
-}
-
-async function restartAdbMdns(opts = {}) {
-  const tryFallback = opts.tryFallback !== false;
-  try {
-    const attemptRestart = async (mode) => {
-      adbMdnsMode = mode;
-      await runAdb(["kill-server"], 5000).catch(() => "");
-      await new Promise((r) => setTimeout(r, 350));
-      await runAdb(["start-server"], 7500).catch(() => "");
-      await new Promise((r) => setTimeout(r, 300));
-      return await checkAdbMdns();
-    };
-
-    let mdns = await attemptRestart(adbMdnsMode);
-    let switched = false;
-    if (!mdns.ok && tryFallback) {
-      const altMode = adbMdnsMode === "1" ? "0" : "1";
-      const altMdns = await attemptRestart(altMode);
-      if (altMdns.ok) {
-        mdns = altMdns;
-        switched = true;
-      } else {
-        // Restore OpenScreen default for modern Platform-Tools if neither worked
-        adbMdnsMode = "1";
-      }
-    }
-
-    const modeName = adbMdnsMode === "1" ? "OpenScreen" : "Bonjour/Legacy";
-    return {
-      ok: mdns.ok,
-      mdnsOk: mdns.ok,
-      mdnsMode: adbMdnsMode,
-      modeName,
-      switched,
-      mdnsDetail: mdns.detail,
-      message: mdns.ok
-        ? `รีสตาร์ท ADB mDNS (${modeName}${switched ? " • สลับโหมดอัตโนมัติ" : ""}) สำเร็จแล้ว — พร้อมจับคู่ QR Code ✓`
-        : `รีสตาร์ท ADB แล้ว แต่ mDNS ยังไม่พร้อม (${mdns.detail}) — ตรวจสอบ Windows Firewall (UDP 5353) หรือใช้ปุ่มจับคู่ IP:Port / กล้อง QR ปกติ`
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      mdnsOk: false,
-      mdnsMode: adbMdnsMode,
-      mdnsDetail: String((err && err.message) || "unknown"),
-      message: `รีสตาร์ท ADB mDNS ไม่สำเร็จ: ${err && err.message ? err.message : "unknown"}`
-    };
-  }
-}
-
-async function discoverWirelessAdb() {
-  const { pcIp, pcSubnet } = getLocalLanInfo();
-  const [mdnsRaw, devRaw] = await Promise.all([
-    runAdb(["mdns", "services"], 6000).catch(() => ""),
-    runAdb(["devices", "-l"], 4000).catch(() => "")
-  ]);
-
-  const { connectTargets, pairingTargets } = parseMdnsServices(mdnsRaw);
-  let connectedSerial = "";
-  for (const line of String(devRaw || "").split(/\r?\n/)) {
-    const m = line.trim().match(/^(\S+)\s+device\b/);
-    if (m && (isValidIpPort(m[1]) || /_adb-tls-connect/i.test(m[1]))) {
-      connectedSerial = m[1];
-      break;
-    }
-  }
-
-  let message = "ไม่พบมือถือที่เปิด Wireless Debugging ในวง Wi-Fi เดียวกัน";
-  if (connectedSerial) {
-    message = `เชื่อมต่อไร้สายอยู่แล้ว (${connectedSerial}) ✓`;
-  } else if (connectTargets.length > 0) {
-    message = `พบมือถือพร้อมเชื่อมต่ออัตโนมัติ: ${connectTargets[0].ipPort}`;
-  } else if (pairingTargets.length > 0) {
-    message = `พบมือถือรอจับคู่ (Pairing): ${pairingTargets[0].ipPort} — กรอกรหัส 6 หลักแล้วกดเชื่อมต่อ`;
-  }
-
-  return {
-    ok: true,
-    pcIp,
-    pcSubnet,
-    connectedSerial,
-    connectTargets,
-    pairingTargets,
-    message
-  };
-}
-
-async function autoConnectWirelessAdb(preferredConnectIp) {
-  const disc = await discoverWirelessAdb();
-  if (disc.connectedSerial) {
-    return {
-      ok: true,
-      connected: true,
-      needsPairing: false,
-      serial: disc.connectedSerial,
-      connectIpPort: isValidIpPort(disc.connectedSerial) ? disc.connectedSerial : (disc.connectTargets[0]?.ipPort || ""),
-      pairIpPort: disc.pairingTargets[0]?.ipPort || "",
-      pcIp: disc.pcIp,
-      pcSubnet: disc.pcSubnet,
-      connectTargets: disc.connectTargets,
-      pairingTargets: disc.pairingTargets,
-      message: `เชื่อมต่อมือถือผ่าน Wi-Fi สำเร็จแล้ว (${disc.connectedSerial}) — พร้อมสแกนและลบไวรัสทันที ✓`
-    };
-  }
-
-  // Try live mDNS connect targets first, then optional saved IP:Port
-  const candidates = disc.connectTargets.map((t) => t.ipPort);
-  const saved = String(preferredConnectIp || "").trim();
-  if (saved && isValidIpPort(saved) && !candidates.includes(saved)) {
-    candidates.push(saved);
-  }
-
-  for (const target of candidates) {
-    const conn = await connectWirelessAdb(target);
-    if (conn.ok) {
-      return {
-        ok: true,
-        connected: true,
-        needsPairing: false,
-        serial: target,
-        connectIpPort: target,
-        pairIpPort: disc.pairingTargets[0]?.ipPort || "",
-        pcIp: disc.pcIp,
-        pcSubnet: disc.pcSubnet,
-        connectTargets: disc.connectTargets,
-        pairingTargets: disc.pairingTargets,
-        message: `ค้นหา IP:Port อัตโนมัติและเชื่อมต่อ ${target} สำเร็จแล้ว — พร้อมสแกนไวรัสทันที ✓`
-      };
-    }
-  }
-
-  if (disc.pairingTargets.length > 0) {
-    const pIp = disc.pairingTargets[0].ipPort;
-    return {
-      ok: false,
-      connected: false,
-      needsPairing: true,
-      pairIpPort: pIp,
-      connectIpPort: disc.connectTargets[0]?.ipPort || "",
-      pcIp: disc.pcIp,
-      pcSubnet: disc.pcSubnet,
-      connectTargets: disc.connectTargets,
-      pairingTargets: disc.pairingTargets,
-      message: `กรอก IP:Port จับคู่อัตโนมัติแล้ว (${pIp}) — ใส่รหัสจับคู่ 6 หลักบนมือถือแล้วกด 'จับคู่ & เชื่อมต่อทันที'`
-    };
-  }
-
-  return {
-    ok: false,
-    connected: false,
-    needsPairing: false,
-    pairIpPort: "",
-    connectIpPort: "",
-    pcIp: disc.pcIp,
-    pcSubnet: disc.pcSubnet,
-    connectTargets: [],
-    pairingTargets: [],
-    message: `ยังไม่พบมือถือในวง Wi-Fi (${disc.pcSubnet}x) — กรุณาเปิด 'การแก้ไขข้อบกพร่องแบบไร้สาย' บนมือถือแล้วลองอีกครั้ง`
-  };
-}
-
-async function pairAndConnectWirelessAdb(pairIpPort, pairingCode, connectIpPort) {
-  let pTarget = String(pairIpPort || "").trim();
-  if (!pTarget) {
-    const discPre = await discoverWirelessAdb();
-    if (discPre.pairingTargets.length > 0) pTarget = discPre.pairingTargets[0].ipPort;
-  }
-  const pairRes = await pairWirelessAdb(pTarget, pairingCode);
-  if (!pairRes.ok) {
-    return { ok: false, connected: false, step: "pair", pairIpPort: pTarget, message: pairRes.message };
-  }
-
-  // Wait briefly for Android to advertise its _adb-tls-connect._tcp port via mDNS
-  await new Promise((r) => setTimeout(r, 800));
-  const discAfter = await discoverWirelessAdb();
-  const candidates = discAfter.connectTargets.map((t) => t.ipPort);
-  const manual = String(connectIpPort || "").trim();
-  if (manual && isValidIpPort(manual) && !candidates.includes(manual)) candidates.push(manual);
-
-  // Check if adb already connected automatically after pairing
-  if (discAfter.connectedSerial) {
-    return {
-      ok: true,
-      connected: true,
-      serial: discAfter.connectedSerial,
-      pairIpPort: pTarget,
-      connectIpPort: isValidIpPort(discAfter.connectedSerial) ? discAfter.connectedSerial : (candidates[0] || ""),
-      message: `จับคู่และเชื่อมต่อ Wi-Fi สำเร็จอัตโนมัติ (${discAfter.connectedSerial}) — กำลังเปิดหน้าสแกนไวรัส ✓`
-    };
-  }
-
-  for (const target of candidates) {
-    const conn = await connectWirelessAdb(target);
-    if (conn.ok) {
-      return {
-        ok: true,
-        connected: true,
-        serial: target,
-        pairIpPort: pTarget,
-        connectIpPort: target,
-        message: `จับคู่และเชื่อมต่อ Wi-Fi สำเร็จ (${target}) — พร้อมสแกนและลบไวรัสทันที ✓`
-      };
-    }
-  }
-
-  return {
-    ok: true,
-    connected: false,
-    step: "connect",
-    pairIpPort: pTarget,
-    connectIpPort: candidates[0] || "",
-    message: "จับคู่สำเร็จแล้ว ✓ แต่ยังหาพอร์ตเชื่อมต่ออัตโนมัติไม่เจอ — กรอก IP:Port หลักจากหน้า Wireless Debugging แล้วกดเชื่อมต่ออีกครั้ง"
-  };
-}
-
-// ==================== ANDROID 11+ WIRELESS DEBUGGING QR CODE AUTO-PAIR ====================
-// Official Android format: WIFI:T:ADB;S:<service_name>;P:<password>;;
-const PROGRAM_WIFI_NAME = "FixitShieldPro-WiFi";
-let activeQrSession = null;
-
-function buildQrWirelessPayload(serviceName, password) {
-  const s = String(serviceName || "").replace(/[;,:]/g, "");
-  const p = String(password || "").replace(/[;,:]/g, "");
-  return `WIFI:T:ADB;S:${s};P:${p};;`;
-}
-
-async function startQrWirelessPairing() {
-  const id = crypto.randomBytes(2).toString("hex").toUpperCase();
-  const serviceName = `${PROGRAM_WIFI_NAME}-${id}`;
-  const password = String(crypto.randomInt(100000, 999999));
-  const qrText = buildQrWirelessPayload(serviceName, password);
-  const lan = getLocalLanInfo();
-
-  // Check if adb mDNS is alive; if unavailable and no ADB device is currently connected, try one clean OpenScreen restart
-  let mdns = { ok: false, detail: "" };
-  try {
-    mdns = await checkAdbMdns();
-    if (!mdns.ok) {
-      const devs = await listDevicesFast().catch(() => []);
-      if (!devs || devs.length === 0) {
-        const restarted = await restartAdbMdns();
-        mdns = { ok: restarted.mdnsOk, detail: restarted.mdnsDetail };
-      }
-    }
-  } catch (_) {}
-
-  activeQrSession = {
-    serviceName,
-    password,
-    qrText,
-    startedAt: Date.now(),
-    paired: false,
-    pairIpPort: "",
-    pairHost: "",
-    pairAttempts: {},
-    lastError: "",
-    mdnsOk: Boolean(mdns.ok),
-    mdnsDetail: mdns.detail || "",
-    busy: false
-  };
-
-  let statusMsg = `สร้าง QR (${PROGRAM_WIFI_NAME}) แล้ว — สแกนจาก Wireless Debugging → จับคู่ด้วย QR Code บนมือถือ`;
-  if (!lan.pcIp) {
-    statusMsg = "ยังไม่พบเครือข่าย Wi-Fi/LAN ของคอมพิวเตอร์ — กรุณาต่อ Wi-Fi หรือสาย LAN เข้าเราเตอร์เดียวกับมือถือ";
-  } else if (!mdns.ok) {
-    statusMsg = `สร้าง QR แล้ว แต่ระบบค้นหา mDNS บน PC ยังไม่พร้อม (${mdns.detail || "unavailable"}) — กด 'รีเซ็ต mDNS' หรือตรวจสอบ Firewall (UDP 5353)`;
-  }
-
-  return {
-    ok: true,
-    programWifiName: PROGRAM_WIFI_NAME,
-    serviceName,
-    password,
-    qrText,
-    pcIp: lan.pcIp || "",
-    hasWifi: Boolean(lan.hasWifi),
-    hasEthernet: Boolean(lan.hasEthernet),
-    mdnsOk: Boolean(mdns.ok),
-    mdnsDetail: mdns.detail || "",
-    message: statusMsg
-  };
-}
-
-function getActiveRouterSsidWin32() {
-  return new Promise((resolve) => {
-    if (process.platform !== "win32") return resolve("");
-    execFile("netsh", ["wlan", "show", "interfaces"], { timeout: 3000, windowsHide: true }, (err, stdout) => {
-      if (err || !stdout) return resolve("");
-      const m = String(stdout).match(/^\s*SSID\s*:\s*(.+)$/m);
-      resolve(m ? m[1].trim() : "");
-    });
-  });
-}
-
-async function getProgramWifiInfo() {
-  const lan = getLocalLanInfo();
-  const routerSsid = await getActiveRouterSsidWin32();
-  const modeLabel = lan.hasEthernet && !lan.hasWifi
-    ? "สาย LAN (ไม่มีการ์ด Wi-Fi)"
-    : lan.hasWifi
-      ? "Wi-Fi / LAN"
-      : (lan.pcIp ? "LAN" : "ไม่พบเครือข่าย");
-  return {
-    ok: true,
-    programWifiName: PROGRAM_WIFI_NAME,
-    routerSsid,
-    pcIp: lan.pcIp,
-    pcSubnet: lan.pcSubnet,
-    hasWifi: lan.hasWifi,
-    hasEthernet: lan.hasEthernet,
-    adapters: lan.adapters || [],
-    modeLabel,
-    message: routerSsid
-      ? `เครือข่ายโปรแกรม: ${PROGRAM_WIFI_NAME} (เราเตอร์ปัจจุบัน: ${routerSsid})`
-      : `เครือข่ายโปรแกรม: ${PROGRAM_WIFI_NAME} (${modeLabel} • ${lan.pcIp || "-"})`
-  };
-}
-
-function createProgramWifiHotspot() {
-  return new Promise((resolve) => {
-    const lan = getLocalLanInfo();
-    const password = `FS${crypto.randomInt(100000, 999999)}`;
-    const wifiQrText = `WIFI:T:WPA;S:${PROGRAM_WIFI_NAME};P:${password};;`;
-
-    if (process.platform !== "win32") {
-      return resolve({
-        ok: false,
-        supported: false,
-        ssid: PROGRAM_WIFI_NAME,
-        password: "",
-        wifiQrText: "",
-        message: `ชื่อเครือข่ายโปรแกรมคือ ${PROGRAM_WIFI_NAME} — การปล่อยสัญญาณ Wi-Fi Hotspot อัตโนมัติรองรับเฉพาะโปรแกรม Windows PC ที่มีชิป Wi-Fi`
-      });
-    }
-    if (!lan.hasWifi) {
-      return resolve({
-        ok: false,
-        supported: false,
-        ssid: PROGRAM_WIFI_NAME,
-        password: "",
-        wifiQrText: "",
-        message: `คอม PC เครื่องนี้ไม่มีการ์ด Wi-Fi (ใช้สาย LAN ${lan.pcIp || "-"}) — กรุณาต่อ Wi-Fi มือถือเข้าเราเตอร์เดียวกัน แล้วสแกน QR ของโปรแกรมได้เลยครับ`
-      });
-    }
-
-    const ps = `
-$ErrorActionPreference = 'Stop'
-$method = ''
-try {
-  netsh wlan set hostednetwork mode=allow ssid='${PROGRAM_WIFI_NAME}' key='${password}' | Out-Null
-  netsh wlan start hostednetwork | Out-Null
-  $method = 'hostednetwork'
-  [PSCustomObject]@{ ok = $true; method = $method } | ConvertTo-Json -Compress
-} catch {
-  try {
-    Add-Type -AssemblyName System.Runtime.WindowsRuntime | Out-Null
-    $null = [Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime]
-    $null = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager,Windows.Networking.NetworkOperators,ContentType=WindowsRuntime]
-    $profile = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile()
-    if (-not $profile) { throw 'No active internet profile for Mobile Hotspot' }
-    $mgr = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager]::CreateFromConnectionProfile($profile)
-    $cfg = $mgr.GetCurrentAccessPointConfiguration()
-    $cfg.Ssid = '${PROGRAM_WIFI_NAME}'
-    $cfg.Passphrase = '${password}'
-    $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation\`1' })[0]
-    $asTaskVoid = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction' })[0]
-    $t1 = $asTaskVoid.Invoke($null, @($mgr.ConfigureAccessPointAsync($cfg)))
-    $t1.Wait()
-    $op = $mgr.StartTetheringAsync()
-    $t2 = $asTaskGeneric.MakeGenericMethod([Windows.Networking.NetworkOperators.NetworkOperatorTetheringOperationResult]).Invoke($null, @($op))
-    $res = $t2.Result
-    if ($res.Status.ToString() -eq 'Success') {
-      [PSCustomObject]@{ ok = $true; method = 'winrt_hotspot' } | ConvertTo-Json -Compress
-    } else {
-      throw ('Tethering status: ' + $res.Status.ToString() + ' ' + $res.AdditionalErrorMessage)
-    }
-  } catch {
-    [PSCustomObject]@{ ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
-  }
-}
-`.trim();
-    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], { timeout: 14000, windowsHide: true }, (err, stdout) => {
-      let parsed = null;
-      try { parsed = JSON.parse((stdout || "{}").trim()); } catch (_) {}
-      if (!err && parsed && parsed.ok) {
-        return resolve({
-          ok: true,
-          supported: true,
-          method: parsed.method || "hotspot",
-          ssid: PROGRAM_WIFI_NAME,
-          password,
-          wifiQrText,
-          message: `เปิด Wi-Fi โปรแกรม "${PROGRAM_WIFI_NAME}" สำเร็จแล้ว ✓ ให้มือถือสแกน QR เพื่อต่อ Wi-Fi นี้ได้เลย`
-        });
-      }
-      return resolve({
-        ok: false,
-        supported: true,
-        ssid: PROGRAM_WIFI_NAME,
-        password: "",
-        wifiQrText: "",
-        message: `ไม่สามารถเปิด Hotspot อัตโนมัติได้${parsed && parsed.error ? ` (${parsed.error})` : ""} — กดเปิด Mobile Hotspot ใน Windows Settings แล้วตั้งชื่อเป็น "${PROGRAM_WIFI_NAME}" หรือต่อมือถือกับเราเตอร์เดียวกับคอมครับ`
-      });
-    });
-  });
-}
-
-function stopQrWirelessPairing() {
-  activeQrSession = null;
-  return { ok: true };
-}
-
-async function pollQrWirelessPairing() {
-  if (!activeQrSession) {
-    return { ok: false, status: "idle", message: "ยังไม่ได้เปิด QR จับคู่" };
-  }
-  // Watchdog: never stay stuck in busy state if a previous adb command hung
-  if (activeQrSession.busy) {
-    const busyAge = Date.now() - Number(activeQrSession.busySince || 0);
-    if (busyAge < 12000) {
-      return { ok: true, status: "waiting", message: "กำลังตรวจสอบการสแกน QR..." };
-    }
-    activeQrSession.busy = false;
-  }
-  const elapsedSec = Math.max(0, Math.floor((Date.now() - activeQrSession.startedAt) / 1000));
-  // Auto-expire QR session after 10 minutes
-  if (elapsedSec > 600) {
-    activeQrSession = null;
-    return { ok: false, status: "expired", message: "QR หมดอายุแล้ว กรุณากด 'QR ใหม่'" };
-  }
-
-  activeQrSession.busy = true;
-  activeQrSession.busySince = Date.now();
-  try {
-    // Auto-attempt one mDNS backend switch if still unavailable after 6 seconds
-    if (!activeQrSession.mdnsOk && !activeQrSession.autoSwitchedMdns && elapsedSec >= 6) {
-      activeQrSession.autoSwitchedMdns = true;
-      const fix = await restartAdbMdns({ tryFallback: true }).catch(() => null);
-      if (fix && fix.mdnsOk) {
-        activeQrSession.mdnsOk = true;
-        activeQrSession.mdnsDetail = fix.mdnsDetail || "";
-      }
-    }
-    const disc = await discoverWirelessAdb();
-
-    // If ADB is already connected wirelessly, finish immediately!
-    if (disc.connectedSerial) {
-      const doneSerial = disc.connectedSerial;
-      activeQrSession = null;
-      return {
-        ok: true,
-        status: "connected",
-        serial: doneSerial,
-        connectIpPort: isValidIpPort(doneSerial) ? doneSerial : (disc.connectTargets[0]?.ipPort || ""),
-        elapsedSec,
-        message: `สแกน QR และเชื่อมต่อมือถือสำเร็จ (${doneSerial}) — กำลังสแกนไวรัสทันที ✓`
-      };
-    }
-
-    // Step 1: Wait for phone to advertise matching _adb-tls-pairing._tcp after scanning QR
-    if (!activeQrSession.paired) {
-      const svcKey = activeQrSession.serviceName.toLowerCase();
-      const targets = disc.pairingTargets || [];
-      let matchPair = targets.find((t) => String(t.name || "").toLowerCase().includes(svcKey))
-        || targets.find((t) => /fixitshield|adb-|studio-/i.test(String(t.name || "")));
-      // Fallback: Android OEMs sometimes announce a custom mDNS service label when only 1 phone scans QR
-      if (!matchPair && targets.length === 1) {
-        matchPair = targets[0];
-      }
-
-      if (!matchPair) {
-        let waitMsg = `กำลังรอให้มือถือสแกน QR (${elapsedSec}วิ) — PC: ${disc.pcIp || "-"}`;
-        if (!disc.pcIp) {
-          waitMsg = "ไม่พบ IP วง Wi-Fi/LAN ของคอมพิวเตอร์ — กรุณาต่อเครือข่ายก่อนสแกน QR";
-        } else if (!activeQrSession.mdnsOk && elapsedSec >= 5) {
-          waitMsg = `mDNS บน PC ยังไม่พร้อม (${activeQrSession.mdnsDetail || "unavailable"}) — กด 'รีเซ็ต mDNS' หรือตรวจ Firewall UDP 5353`;
-        } else if (elapsedSec >= 20) {
-          waitMsg = `ยังรอการสแกน QR (${elapsedSec}วิ) — ตรวจว่าคอม & มือถืออยู่เราเตอร์เดียวกัน และสแกนผ่าน Wireless Debugging`;
-        }
-        return {
-          ok: true,
-          status: activeQrSession.mdnsOk ? "waiting" : "mdns_warning",
-          serviceName: activeQrSession.serviceName,
-          pcIp: disc.pcIp || "",
-          mdnsOk: Boolean(activeQrSession.mdnsOk),
-          elapsedSec,
-          message: waitMsg
-        };
-      }
-
-      // Limit retries per pairing IP:Port so we don't spam adb pair or hit Android lockout
-      const tries = Number(activeQrSession.pairAttempts[matchPair.ipPort] || 0);
-      if (tries >= 4) {
-        return {
-          ok: false,
-          status: "pair_failed",
-          pairIpPort: matchPair.ipPort,
-          elapsedSec,
-          message: `พบมือถือที่ ${matchPair.ipPort} แต่จับคู่ไม่สำเร็จหลังลอง ${tries} ครั้ง (${activeQrSession.lastError || "รหัสหมดอายุ"}) — กด 'QR ใหม่' แล้วสแกนอีกครั้ง`
-        };
-      }
-
-      activeQrSession.pairAttempts[matchPair.ipPort] = tries + 1;
-      const pairRes = await pairWirelessAdb(matchPair.ipPort, activeQrSession.password);
-      if (!pairRes.ok) {
-        activeQrSession.lastError = pairRes.message || "จับคู่ไม่สำเร็จ";
-        return {
-          ok: true,
-          status: "pairing",
-          pairIpPort: matchPair.ipPort,
-          attempt: tries + 1,
-          elapsedSec,
-          message: `พบมือถือที่ ${matchPair.ipPort} — กำลังลองจับคู่ (${tries + 1}/4): ${activeQrSession.lastError}`
-        };
-      }
-
-      activeQrSession.paired = true;
-      activeQrSession.pairIpPort = matchPair.ipPort;
-      activeQrSession.pairHost = matchPair.ipPort.slice(0, matchPair.ipPort.lastIndexOf(":"));
-      await new Promise((r) => setTimeout(r, 850));
-    }
-
-    // Step 2: Connect automatically to _adb-tls-connect._tcp (prioritizing the same phone IP)
-    const discAfter = await discoverWirelessAdb();
-    if (discAfter.connectedSerial) {
-      const s = discAfter.connectedSerial;
-      activeQrSession = null;
-      return {
-        ok: true,
-        status: "connected",
-        serial: s,
-        connectIpPort: isValidIpPort(s) ? s : (discAfter.connectTargets[0]?.ipPort || ""),
-        elapsedSec,
-        message: `จับคู่ QR และเชื่อมต่อสำเร็จอัตโนมัติ (${s}) — กำลังเปิดสแกนไวรัสทันที ✓`
-      };
-    }
-
-    const connectList = [...(discAfter.connectTargets || [])];
-    if (activeQrSession.pairHost) {
-      connectList.sort((a, b) => {
-        const aMatch = String(a.ipPort || "").startsWith(activeQrSession.pairHost + ":") ? 0 : 1;
-        const bMatch = String(b.ipPort || "").startsWith(activeQrSession.pairHost + ":") ? 0 : 1;
-        return aMatch - bMatch;
-      });
-    }
-
-    for (const target of connectList) {
-      const conn = await connectWirelessAdb(target.ipPort);
-      if (conn.ok) {
-        activeQrSession = null;
-        return {
-          ok: true,
-          status: "connected",
-          serial: target.ipPort,
-          connectIpPort: target.ipPort,
-          elapsedSec,
-          message: `จับคู่ QR และเชื่อมต่อ ${target.ipPort} สำเร็จแล้ว — กำลังสแกนและลบไวรัสทันที ✓`
-        };
-      }
-    }
-
-    return {
-      ok: true,
-      status: "paired_waiting_connect",
-      pairIpPort: activeQrSession.pairIpPort,
-      elapsedSec,
-      message: `จับคู่ QR สำเร็จแล้ว (${activeQrSession.pairIpPort}) ✓ กำลังรอพอร์ตเชื่อมต่อไร้สายจากมือถือ...`
-    };
-  } finally {
-    if (activeQrSession) {
-      activeQrSession.busy = false;
-      activeQrSession.busySince = 0;
-    }
-  }
-}
-
-function checkWindowsFirewallHint() {
-  const safeCmd = 'netsh advfirewall firewall add rule name="FixitShieldPro-Bridge" dir=in action=allow protocol=TCP localport=47832 profile=private';
-  if (process.platform !== "win32") {
-    return Promise.resolve({
-      ok: true,
-      status: "skipped",
-      command: safeCmd,
-      message: "การตรวจ Windows Firewall ทำงานบน Windows Desktop PC"
-    });
-  }
-  return new Promise((resolve) => {
-    execFile("netsh", ["advfirewall", "firewall", "show", "rule", "name=all"], { timeout: 5000, windowsHide: true, maxBuffer: 1024 * 1024 * 4 }, (err, stdout) => {
-      if (err || !stdout) {
-        return resolve({
-          ok: true,
-          status: "warn",
-          command: safeCmd,
-          message: "ตรวจสอบ Firewall ไม่สำเร็จ — หากมือถือสแกน QR แล้วเปิดหน้าไม่ได้ ให้อนุญาตพอร์ต TCP 47832 และ adb.exe (UDP 5353) บน Private Network"
-        });
-      }
-      const text = String(stdout);
-      const hasBridgeRule = /FixitShieldPro-Bridge|47832/i.test(text);
-      const hasAdbAllow = /adb\.exe/i.test(text);
-      if (hasBridgeRule || hasAdbAllow) {
-        return resolve({
-          ok: true,
-          status: "ok",
-          command: safeCmd,
-          message: `พบกฎอนุญาตเครือข่ายใน Firewall แล้ว (${hasAdbAllow ? "adb.exe " : ""}${hasBridgeRule ? "Bridge:47832" : ""}) ✓`
-        });
-      }
-      return resolve({
-        ok: true,
-        status: "warn",
-        command: safeCmd,
-        message: "ยังไม่พบกฎอนุญาต FixitShieldPro/ADB ใน Firewall — หากเชื่อมต่อไม่ตอบสนอง ให้รันคำสั่งอนุญาต Private Network ด้านล่าง (Run as Admin)"
-      });
-    });
-  });
-}
-
-// 7-Step Self-Healing Connection & Auto-Repair Engine
-async function autoRepairAndConnect(options = {}) {
-  const onStep = typeof options.onStep === "function" ? options.onStep : () => {};
-  const profiles = Array.isArray(options.profiles) ? options.profiles : [];
-  const steps = [];
-  const emit = (id, label, status, detail) => {
-    const item = { id, label, status, detail, at: new Date().toLocaleTimeString("th-TH") };
-    const idx = steps.findIndex((s) => s.id === id);
-    if (idx >= 0) steps[idx] = item; else steps.push(item);
-    try { onStep(item); } catch (_) {}
-  };
-
-  let connectedSerial = "";
-  let connectIpPort = "";
-  let pairIpPort = "";
-  let mdnsOk = false;
-  let firewallCommand = "";
-
-  // Step 1: Check PC Network (LAN / Wi-Fi)
-  emit("network", "1. ตรวจสอบเครือข่ายคอมพิวเตอร์ (Wi-Fi / LAN)", "running", "กำลังตรวจการ์ดเครือข่ายและ IP วงเดียวกับมือถือ...");
-  const lan = getLocalLanInfo();
-  if (lan.pcIp) {
-    const typeLabel = lan.hasEthernet && !lan.hasWifi ? "สาย LAN (ไม่มี Wi-Fi)" : (lan.hasWifi ? "Wi-Fi / LAN" : "LAN");
-    emit("network", "1. ตรวจสอบเครือข่ายคอมพิวเตอร์ (Wi-Fi / LAN)", "ok", `พบ ${typeLabel} • IP: ${lan.pcIp} (วง ${lan.pcSubnet}x) ✓`);
-  } else {
-    emit("network", "1. ตรวจสอบเครือข่ายคอมพิวเตอร์ (Wi-Fi / LAN)", "warn", "ยังไม่พบ IP วง Wi-Fi/LAN — กรุณาต่อคอมเข้าเราเตอร์เดียวกับมือถือ (หรือใช้สาย USB MTP)");
-  }
-
-  // Step 2: Check adb.exe binary
-  emit("adb_bin", "2. ตรวจสอบไฟล์ ADB (adb.exe)", "running", "กำลังตรวจสอบไฟล์และเวอร์ชัน ADB...");
-  const adbExists = fs.existsSync(ADB_PATH);
-  let adbVer = "";
-  if (adbExists) {
-    try {
-      const vOut = await runAdb(["version"], 4000);
-      adbVer = String(vOut || "").split(/\r?\n/)[0] || "ADB Ready";
-      emit("adb_bin", "2. ตรวจสอบไฟล์ ADB (adb.exe)", "ok", `${adbVer} ✓`);
-    } catch (err) {
-      emit("adb_bin", "2. ตรวจสอบไฟล์ ADB (adb.exe)", "warn", `พบ adb.exe แต่เรียกใช้ขัดข้อง: ${err.message}`);
-    }
-  } else {
-    emit("adb_bin", "2. ตรวจสอบไฟล์ ADB (adb.exe)", "warn", "ไม่พบ adb.exe ในเครื่อง — ใช้โหมดกล้อง QR (No-Debug) หรือติดตั้งแพ็กเกจ PC ใหม่");
-  }
-
-  // Step 3: Check ADB server health & auto-restart if hung
-  if (adbExists) {
-    emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "running", "กำลังทดสอบการตอบสนองของ ADB...");
-    try {
-      await runAdb(["devices", "-l"], 4000);
-      emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "ok", "เซิร์ฟเวอร์ ADB ตอบสนองปกติ ✓");
-    } catch (_) {
-      emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "running", "ADB ไม่ตอบสนอง — กำลังรีสตาร์ทอัตโนมัติ...");
-      await runAdb(["kill-server"], 5000).catch(() => "");
-      await new Promise((r) => setTimeout(r, 350));
-      await runAdb(["start-server"], 7500).catch(() => "");
-      emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "fixed", "รีสตาร์ทเซิร์ฟเวอร์ ADB ให้ใหม่อัตโนมัติแล้ว ✓");
-    }
-
-    // Step 4: Check mDNS & auto-switch OpenScreen <-> Bonjour fallback
-    emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", "running", "กำลังตรวจสอบ adb mdns check...");
-    const mc = await checkAdbMdns();
-    if (mc.ok) {
-      mdnsOk = true;
-      emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", "ok", `mDNS พร้อม (${adbMdnsMode === "1" ? "OpenScreen" : "Bonjour"}) ✓`);
-    } else {
-      emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", "running", "mDNS ไม่พร้อม — กำลังลองสลับโหมด OpenScreen/Bonjour และรีสตาร์ท...");
-      const fixed = await restartAdbMdns({ tryFallback: true });
-      mdnsOk = Boolean(fixed.mdnsOk);
-      emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", mdnsOk ? "fixed" : "warn", fixed.message);
-    }
-
-    // Step 5: Discover live USB / Wireless devices & auto-connect
-    emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "running", "กำลังสแกน USB & mDNS ในวงเดียวกัน...");
-    const disc = await discoverWirelessAdb().catch(() => ({ connectedSerial: "", connectTargets: [], pairingTargets: [] }));
-    if (disc.connectedSerial) {
-      connectedSerial = disc.connectedSerial;
-      connectIpPort = isValidIpPort(connectedSerial) ? connectedSerial : (disc.connectTargets[0]?.ipPort || "");
-      emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "ok", `เชื่อมต่อแล้ว: ${connectedSerial} ✓`);
-    } else if (disc.connectTargets && disc.connectTargets.length > 0) {
-      for (const t of disc.connectTargets) {
-        const c = await connectWirelessAdb(t.ipPort);
-        if (c.ok) {
-          connectedSerial = t.ipPort;
-          connectIpPort = t.ipPort;
-          break;
-        }
-      }
-      if (connectedSerial) {
-        emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "fixed", `พบและเชื่อมต่ออัตโนมัติสำเร็จ: ${connectedSerial} ✓`);
-      } else {
-        emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "warn", `พบพอร์ต ${disc.connectTargets[0].ipPort} แต่ยังเชื่อมต่อไม่ได้ — กดจับคู่ด้วย QR หรือรหัส 6 หลัก`);
-      }
-    } else if (disc.pairingTargets && disc.pairingTargets.length > 0) {
-      pairIpPort = disc.pairingTargets[0].ipPort;
-      emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "warn", `พบมือถือรอจับคู่ที่ ${pairIpPort} — กรอกรหัส 6 หลักหรือสแกน QR เพื่อจับคู่`);
-    } else {
-      emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "warn", "ยังไม่พบมือถือเปิด Wireless Debugging ในวงนี้ — สแกน QR หรือเสียบสาย USB");
-    }
-
-    // Step 6: Probe saved Wi-Fi/LAN profiles if not connected yet
-    if (!connectedSerial) {
-      const validProfs = profiles.filter((p) => p && isValidIpPort(String(p.connectIpPort || "").trim()));
-      emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "running", `กำลังตรวจสอบ ${validProfs.length} โปรไฟล์...`);
-      if (validProfs.length === 0) {
-        emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "ok", "ยังไม่มีโปรไฟล์ที่บันทึก (ใช้ QR หรือค้นหาอัตโนมัติได้)");
-      } else {
-        for (const p of validProfs) {
-          const target = String(p.connectIpPort).trim();
-          const pr = await probeLanEndpoint(target, 950);
-          if (!pr.reachable) continue;
-          const c = await connectWirelessAdb(target);
-          if (c.ok) {
-            connectedSerial = target;
-            connectIpPort = target;
-            emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "fixed", `เชื่อมต่อโปรไฟล์ "${p.name || target}" สำเร็จ ✓`);
-            break;
-          }
-        }
-        if (!connectedSerial) {
-          emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "warn", "ยังไม่พบเครื่องในโปรไฟล์ที่เปิดพอร์ตอยู่ในตอนนี้");
-        }
-      }
-    } else {
-      emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "ok", "ข้ามการทดสอบเพราะเชื่อมต่อมือถือสำเร็จแล้ว ✓");
-    }
-  } else {
-    emit("adb_server", "3. ตรวจสอบเซิร์ฟเวอร์ ADB (Port 5037)", "warn", "ข้าม (ไม่มี adb.exe)");
-    emit("mdns", "4. ตรวจสอบระบบค้นหา QR / Wi-Fi (mDNS)", "warn", "ข้าม (ไม่มี adb.exe)");
-    emit("discover", "5. ค้นหามือถือที่เปิด USB / Wi-Fi Debug", "warn", "ข้าม (ไม่มี adb.exe)");
-    emit("profiles", "6. ทดสอบโปรไฟล์ IP:Port ที่บันทึกไว้", "warn", "ข้าม (ไม่มี adb.exe)");
-  }
-
-  // Step 7: Check / auto-restart No-Debug LAN Bridge + Windows Firewall hint
-  emit("bridge", "7. ตรวจสอบ QR Bridge & Firewall", "running", "กำลังตรวจสอบเซิร์ฟเวอร์กล้อง QR (Port 47832)...");
-  let bridgeOk = Boolean(options.bridgeStatus && options.bridgeStatus.running);
-  if (!bridgeOk && typeof options.ensureBridge === "function") {
-    const restartedBridge = await options.ensureBridge().catch(() => null);
-    bridgeOk = Boolean(restartedBridge && restartedBridge.running);
-  }
-  const fw = await checkWindowsFirewallHint();
-  firewallCommand = fw.command || "";
-  const bridgeDetail = `${bridgeOk ? "QR Bridge พร้อม ✓" : "QR Bridge ยังไม่เริ่ม"} • ${fw.message}`;
-  emit("bridge", "7. ตรวจสอบ QR Bridge & Firewall", bridgeOk && fw.status !== "warn" ? "ok" : "warn", bridgeDetail);
-
-  const summary = connectedSerial
-    ? `แก้ปัญหาและเชื่อมต่อมือถือสำเร็จแล้ว (${connectedSerial}) — พร้อมใช้งานเต็มระบบทันที ✓`
-    : bridgeOk && lan.pcIp
-      ? `ซ่อมระบบเชื่อมต่อแล้ว — QR Bridge พร้อม (${lan.pcIp}) • ${mdnsOk ? "mDNS พร้อมสแกนจับคู่ ✓" : "แนะนำใช้ QR กล้องปกติ / คัดลอกคำสั่ง Firewall หาก Wireless QR ไม่ตอบสนอง"}`
-      : "ตรวจพบปัญหาเครือข่ายหรือไม่มี adb.exe — ดูรายละเอียดแต่ละขั้นตอนด้านบนเพื่อแก้ไขทันที";
-
-  return {
-    ok: true,
-    connected: Boolean(connectedSerial),
-    serial: connectedSerial,
-    connectIpPort,
-    pairIpPort,
-    pcIp: lan.pcIp || "",
-    hasWifi: Boolean(lan.hasWifi),
-    hasEthernet: Boolean(lan.hasEthernet),
-    mdnsOk,
-    mdnsMode: adbMdnsMode,
-    bridgeOk,
-    firewallCommand,
-    steps,
-    message: summary
-  };
-}
-
-// Classify suspicious installer/payload files found on MTP storage (no USB Debugging needed)
-function classifyMtpFile(name, folder) {
-  const lower = String(name || "").toLowerCase();
-  const folderLower = String(folder || "").toLowerCase();
-  const extMatch = lower.match(/(\.[a-z0-9]{2,5})$/);
-  const ext = extMatch ? extMatch[1] : "";
-  const isDoubleExt = /\.(pdf|jpg|jpeg|png|mp4|doc|docx|xls|xlsx|txt|zip)\.(apk|xapk|apkm|exe|bat|scr)$/i.test(lower);
-  const installerExts = new Set([".apk", ".xapk", ".apkm", ".apks", ".exe", ".bat", ".scr", ".jar"]);
-  if (!installerExts.has(ext) && !isDoubleExt) return null;
-
-  let riskPercent = 55;
-  const reasons = [];
-
-  if (isDoubleExt) {
-    riskPercent = 98;
-    reasons.push("ไฟล์ปลอมนามสกุลซ้อน (แอบอ้างเป็นรูป/เอกสาร แต่เป็นไฟล์ติดตั้งแอพ)");
-  }
-  if (/\.(exe|bat|scr)$/.test(ext)) {
-    riskPercent = Math.max(riskPercent, 88);
-    reasons.push("ไฟล์สคริปต์/โปรแกรม Windows แปลกปลอมในมือถือ");
-  }
-  if (/(loan|cash|money|credit|kash|duit|pinjam|กู้|เงินด่วน|เงินสด|สล็อต|slot|casino|bet|joker|pgsoft|บาคาร่า|หวย|แทงบอล|โบนัส|แจกฟรี)/.test(lower)) {
-    riskPercent = Math.max(riskPercent, 95);
-    reasons.push("ชื่อไฟล์เข้าข่ายแอพเงินกู้นอกระบบ/พนัน/ฟิชชิ่ง");
-  }
-  if (/(cleaner|booster|boost|ram|battery|cooler|antivirus|virus|flash|flashlight|launcher|iphone|ios|theme|wallpaper|coloring|asmr|cleanerpro|master|speed)/.test(lower)) {
-    riskPercent = Math.max(riskPercent, 90);
-    reasons.push("ชื่อไฟล์ตรงกลุ่มแอพโฆษณาเด้ง (Adware / Cleaner / Flashlight / Launcher ปลอม)");
-  }
-  if (/(update|chrome|system|android|bank|ktb|scb|kbank|kplus|gsb|gov|กรมที่ดิน|สรรพากร|การไฟฟ้า|thaiid|digital)/.test(lower) && ext === ".apk") {
-    riskPercent = Math.max(riskPercent, 94);
-    reasons.push("ไฟล์ APK แอบอ้างชื่อระบบ/ธนาคาร/หน่วยงานรัฐ (เสี่ยงมัลแวร์ดูดเงิน)");
-  }
-  if (/(download|line|telegram|whatsapp)/.test(folderLower) && ext === ".apk" && reasons.length === 0) {
-    riskPercent = Math.max(riskPercent, 68);
-    reasons.push("ไฟล์ APK นอก Play Store ที่ค้างอยู่ในโฟลเดอร์ดาวน์โหลด/แชต");
-  }
-  if (reasons.length === 0) {
-    reasons.push("ไฟล์ติดตั้งแอพนอก Play Store (ตรวจสอบก่อนลบหากลูกค้าใช้งานจริง)");
-  }
-
-  return {
-    ext,
-    riskPercent,
-    risk: riskPercent >= 85 ? "HIGH" : riskPercent >= 65 ? "MEDIUM" : "LOW",
-    reason: reasons.join(" • ")
-  };
-}
-
-// Read-only MTP storage scanner for phones WITHOUT USB Debugging (works in File Transfer / MTP mode)
-function scanMtpStorageNoDebug() {
-  return new Promise((resolve) => {
-    if (process.platform !== "win32") {
-      return resolve({
-        ok: false,
-        unsupported: true,
-        deviceName: "",
-        scannedCount: 0,
-        threats: [],
-        message: "การสแกนไฟล์ผ่าน USB MTP ใช้ได้บนโปรแกรม Windows Desktop (ต้องเสียบสายโหมดถ่ายโอนไฟล์)"
-      });
-    }
-
-    const psScript = `
-$ErrorActionPreference = 'SilentlyContinue'
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$shell = New-Object -ComObject Shell.Application
-$comp = $shell.Namespace(0x11)
-$targetFolders = @('Download','Downloads','Documents','LINE','Telegram','WhatsApp','Pictures','DCIM')
-$devices = @()
-$found = @()
-$scanned = 0
-$maxFiles = 400
-
-foreach ($dev in $comp.Items()) {
-  if ($dev.Type -like '*Portable*' -or $dev.Type -like '*Phone*' -or $dev.Type -like '*Device*' -or $dev.Path -like '\\\\?\\usb*' -or $dev.Path -like '::{*') {
-    $devName = [string]$dev.Name
-    $devFolder = $dev.GetFolder
-    if (-not $devFolder) { continue }
-    $storages = @($devFolder.Items())
-    if ($storages.Count -eq 0) { continue }
-    $devices += $devName
-    foreach ($st in $storages) {
-      $stFolder = $st.GetFolder
-      if (-not $stFolder) { continue }
-      $stName = [string]$st.Name
-      foreach ($top in $stFolder.Items()) {
-        $topName = [string]$top.Name
-        if ($top.IsFolder) {
-          if ($targetFolders -contains $topName) {
-            $sub = $top.GetFolder
-            if ($sub) {
-              foreach ($f in $sub.Items()) {
-                if ($scanned -ge $maxFiles) { break }
-                if (-not $f.IsFolder) {
-                  $scanned++
-                  $fn = [string]$f.Name
-                  if ($fn -match '\\.(apk|xapk|apkm|apks|exe|bat|scr|jar)$') {
-                    $sz = 0
-                    try { $sz = [int64]$sub.GetDetailsOf($f, 2) } catch {}
-                    $found += [PSCustomObject]@{ device=$devName; storage=$stName; folder=$topName; name=$fn; size=$sz }
-                  }
-                } else {
-                  $deep = $f.GetFolder
-                  if ($deep) {
-                    $subName = "$topName/$([string]$f.Name)"
-                    foreach ($df in $deep.Items()) {
-                      if ($scanned -ge $maxFiles) { break }
-                      if (-not $df.IsFolder) {
-                        $scanned++
-                        $dfn = [string]$df.Name
-                        if ($dfn -match '\\.(apk|xapk|apkm|apks|exe|bat|scr|jar)$') {
-                          $found += [PSCustomObject]@{ device=$devName; storage=$stName; folder=$subName; name=$dfn; size=0 }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        } else {
-          $scanned++
-          if ($topName -match '\\.(apk|xapk|apkm|apks|exe|bat|scr|jar)$') {
-            $found += [PSCustomObject]@{ device=$devName; storage=$stName; folder='Root'; name=$topName; size=0 }
-          }
-        }
-      }
-    }
-  }
-}
-
-[PSCustomObject]@{
-  devices = $devices
-  scanned = $scanned
-  files = $found
-} | ConvertTo-Json -Depth 4 -Compress
-`.trim();
-
-    execFile(
-      "powershell.exe",
-      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript],
-      { timeout: 14000, maxBuffer: 1024 * 1024 * 8, windowsHide: true },
-      (err, stdout) => {
-        if (err && !stdout) {
-          return resolve({
-            ok: false,
-            deviceName: "",
-            scannedCount: 0,
-            threats: [],
-            message: "ไม่สามารถอ่านพื้นที่ MTP ได้ — กรุณาปลดล็อกหน้าจอมือถือและเลือกโหมด 'ถ่ายโอนไฟล์ (MTP)'"
-          });
-        }
-        try {
-          const parsed = JSON.parse((stdout || "{}").trim());
-          const devices = Array.isArray(parsed.devices) ? parsed.devices : (parsed.devices ? [parsed.devices] : []);
-          const files = Array.isArray(parsed.files) ? parsed.files : (parsed.files ? [parsed.files] : []);
-          const scannedCount = Number(parsed.scanned) || 0;
-
-          if (devices.length === 0) {
-            return resolve({
-              ok: false,
-              noDevice: true,
-              deviceName: "",
-              scannedCount: 0,
-              threats: [],
-              message: "ไม่พบมือถือในโหมดถ่ายโอนไฟล์ (MTP) — กรุณาปลดล็อกหน้าจอและเปลี่ยนโหมด USB เป็น 'ถ่ายโอนไฟล์'"
-            });
-          }
-
-          const threats = [];
-          for (const f of files) {
-            const cls = classifyMtpFile(f.name, f.folder);
-            if (!cls) continue;
-            threats.push({
-              id: `${f.device}|${f.storage}|${f.folder}|${f.name}`,
-              device: f.device,
-              storage: f.storage,
-              folder: f.folder,
-              name: f.name,
-              path: `${f.storage}/${f.folder}/${f.name}`,
-              sizeBytes: Number(f.size) || 0,
-              ext: cls.ext,
-              risk: cls.risk,
-              riskPercent: cls.riskPercent,
-              reason: cls.reason
-            });
-          }
-          threats.sort((a, b) => b.riskPercent - a.riskPercent);
-
-          return resolve({
-            ok: true,
-            deviceName: devices[0],
-            scannedCount,
-            threats,
-            message: threats.length > 0
-              ? `พบไฟล์ APK / ตัวติดตั้งต้องสงสัย ${threats.length} ไฟล์ จากการสแกน ${scannedCount} ไฟล์บน ${devices[0]}`
-              : `สแกน ${scannedCount} ไฟล์บน ${devices[0]} เรียบร้อย — ไม่พบไฟล์ APK/มัลแวร์ตกค้างในโฟลเดอร์ดาวน์โหลด ✓`
-          });
-        } catch (_) {
-          return resolve({
-            ok: false,
-            deviceName: "",
-            scannedCount: 0,
-            threats: [],
-            message: "อ่านผลสแกน MTP ไม่สำเร็จ กรุณาปลดล็อกหน้าจอแล้วลองอีกครั้ง"
-          });
-        }
-      }
-    );
-  });
-}
-
-// Safely remove ONLY installer/malware extensions from MTP storage via env JSON (zero shell interpolation)
-function deleteMtpFilesNoDebug(targetIds) {
-  return new Promise((resolve) => {
-    if (process.platform !== "win32") {
-      return resolve({ ok: false, removedCount: 0, message: "รองรับการลบไฟล์ผ่าน MTP เฉพาะบน Windows Desktop" });
-    }
-    const safeTargets = (Array.isArray(targetIds) ? targetIds : [])
-      .map((s) => String(s || ""))
-      .filter((id) => {
-        const parts = id.split("|");
-        if (parts.length !== 4) return false;
-        return /\.(apk|xapk|apkm|apks|exe|bat|scr|jar)$/i.test(parts[3]);
-      });
-
-    if (safeTargets.length === 0) {
-      return resolve({ ok: false, removedCount: 0, message: "ไม่มีไฟล์ติดตั้งที่ปลอดภัยสำหรับลบ (ป้องกันการลบรูปภาพ/เอกสารลูกค้า)" });
-    }
-
-    const psScript = `
-$ErrorActionPreference = 'SilentlyContinue'
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$targets = ConvertFrom-Json $env:FIXIT_MTP_TARGETS
-$targetSet = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
-foreach ($t in $targets) { [void]$targetSet.Add([string]$t) }
-$shell = New-Object -ComObject Shell.Application
-$comp = $shell.Namespace(0x11)
-$removed = 0
-
-foreach ($dev in $comp.Items()) {
-  $devName = [string]$dev.Name
-  $devFolder = $dev.GetFolder
-  if (-not $devFolder) { continue }
-  foreach ($st in $devFolder.Items()) {
-    $stName = [string]$st.Name
-    $stFolder = $st.GetFolder
-    if (-not $stFolder) { continue }
-    foreach ($top in $stFolder.Items()) {
-      $topName = [string]$top.Name
-      if ($top.IsFolder) {
-        $sub = $top.GetFolder
-        if ($sub) {
-          foreach ($f in @($sub.Items())) {
-            if (-not $f.IsFolder) {
-              $id = "$devName|$stName|$topName|$([string]$f.Name)"
-              if ($targetSet.Contains($id)) {
-                $f.InvokeVerb('delete')
-                $removed++
-              }
-            } else {
-              $deep = $f.GetFolder
-              if ($deep) {
-                $subName = "$topName/$([string]$f.Name)"
-                foreach ($df in @($deep.Items())) {
-                  if (-not $df.IsFolder) {
-                    $id2 = "$devName|$stName|$subName|$([string]$df.Name)"
-                    if ($targetSet.Contains($id2)) {
-                      $df.InvokeVerb('delete')
-                      $removed++
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      } else {
-        $idR = "$devName|$stName|Root|$topName"
-        if ($targetSet.Contains($idR)) {
-          $top.InvokeVerb('delete')
-          $removed++
-        }
-      }
-    }
-  }
-}
-
-[PSCustomObject]@{ removed = $removed } | ConvertTo-Json -Compress
-`.trim();
-
-    execFile(
-      "powershell.exe",
-      ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psScript],
-      {
-        timeout: 25000,
-        maxBuffer: 1024 * 1024 * 4,
-        windowsHide: true,
-        env: { ...process.env, FIXIT_MTP_TARGETS: JSON.stringify(safeTargets) }
-      },
-      (err, stdout) => {
-        try {
-          const parsed = JSON.parse((stdout || "{}").trim());
-          const removedCount = Number(parsed.removed) || 0;
-          return resolve({
-            ok: removedCount > 0,
-            removedCount,
-            message: removedCount > 0
-              ? `ส่งคำสั่งลบไฟล์ต้องสงสัย ${removedCount} ไฟล์แล้ว (กดยืนยันบนหน้าต่าง Windows หากระบบถาม) ✓`
-              : "ไม่พบไฟล์ที่เลือกหรือสาย USB หลุดระหว่างดำเนินการ"
-          });
-        } catch (_) {
-          return resolve({ ok: false, removedCount: 0, message: `ลบไฟล์ไม่สำเร็จ: ${err ? err.message : "unknown"}` });
-        }
-      }
-    );
-  });
-}
+// Wireless / Wi-Fi / QR / Hotspot / mDNS / MTP bridge subsystem removed in V3.1 (USB Debug only)
 
 module.exports = {
   getDbStats,
@@ -3698,6 +2448,8 @@ module.exports = {
   getPackageDetail,
   scanAndDestroyMalware,
   uninstallPackage,
+  restoreRemovedPackage,
+  backupApkBeforeDelete,
   clearCache,
   restartAdb,
   disableDevMode,
@@ -3706,45 +2458,18 @@ module.exports = {
   detectRogueLaunchers,
   restoreSystemLauncher,
   detectConnectedUsbNoDebug,
-  getHardwareDiagnostics,
   rebootDevice,
-  toggleTouchTest,
   openPhoneSetting,
   installApkFile,
   inspectSystemHealth,
   repairSystemFiles,
   factoryResetDevice,
   cleanBrowserPushAdware,
-  inspectMonthlyDebugStatus,
-  pairWirelessAdb,
-  connectWirelessAdb,
-  discoverWirelessAdb,
-  autoConnectWirelessAdb,
-  pairAndConnectWirelessAdb,
-  buildQrWirelessPayload,
-  startQrWirelessPairing,
-  pollQrWirelessPairing,
-  stopQrWirelessPairing,
-  checkAdbMdns,
-  restartAdbMdns,
-  getAdbMdnsMode,
-  checkWindowsFirewallHint,
-  autoRepairAndConnect,
   isWifiSerial,
-  PROGRAM_WIFI_NAME,
-  getProgramWifiInfo,
-  createProgramWifiHotspot,
-  getLocalLanInfo,
-  probeLanEndpoint,
-  connectSavedProfilesAuto,
-  isValidIpPort,
   detectPoweredOffBootMode,
   isProtectedPrefix,
   getProtectedCategory,
   getProtectedLabel,
   isOfficialStoreInstaller,
-  classifySource,
-  classifyMtpFile,
-  scanMtpStorageNoDebug,
-  deleteMtpFilesNoDebug
+  classifySource
 };
