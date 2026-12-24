@@ -77,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELD PRO • V2.8 — ANTI-VIRUS ANDROID SUITE</span>
+        <span>FIXIT SHIELD PRO • V2.9 — ANTI-VIRUS ANDROID SUITE</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -181,7 +181,7 @@ export default function App() {
             📱 ซ่อน/แสดงจอมือถือ
           </button>
           <div className="mt-2 px-2 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-400 font-semibold leading-snug">
-            🛡 โหมดปลอดภัย: ห้ามลบแอพ APK ที่ผู้ใช้ติดตั้งเอง เน้นลบเฉพาะไวรัส/โฆษณาเด้ง
+            🛡 ห้ามลบเด็ดขาด: แอปธนาคารทุกแอป (รวม TrueMoney) • กล้องวงจรปิด • แอปจาก Play Store/Store อื่นๆ — ลบเฉพาะโฆษณาเด้งเท่านั้น
           </div>
         </div>
       </nav>
@@ -222,7 +222,7 @@ export default function App() {
                 Fixit Shield Pro
               </div>
               <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
-                V2.8
+                V2.9
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
                 เสียบสาย USB แล้วพร้อมทำงานทันที<br/>ตรวจจับรุ่นไว &amp; แสดงจอมือถือแบบเรียลไทม์
@@ -264,7 +264,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • 5-Threat Shield</span>
-              <span>V2.8</span>
+              <span>V2.9</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -302,7 +302,7 @@ export default function App() {
                   Fixit Shield Pro
                 </h1>
                 <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
-                  V2.8
+                  V2.9
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
@@ -380,7 +380,7 @@ export default function App() {
         <div id="activePageHeader" className="easy-hidden glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="activePageTitle" className="text-lg sm:text-xl font-extrabold text-white">🛡 สแกน & กำจัดไวรัส / โฆษณาเด้ง</h2>
-            <p id="activePageSub" className="text-xs text-slate-300 mt-0.5">เน้นลบเฉพาะไวรัส โฆษณาป๊อปอัป และ Launcher ปลอม — ปกป้องแอพ APK ที่ผู้ใช้ติดตั้งเอง 100%</p>
+            <p id="activePageSub" className="text-xs text-slate-300 mt-0.5">ลบเฉพาะโฆษณาที่เด้งรบกวนหน้าจอเท่านั้น — ห้ามลบแอปธนาคาร (รวม TrueMoney) กล้องวงจรปิด และแอปจาก Play Store/Store อื่นๆ 100%</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button id="subNavBackBtn" type="button" className="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#162544] border border-[#355285] hover:border-sky-400 text-slate-200">← ย้อนกลับ</button>
@@ -635,7 +635,7 @@ export default function App() {
                     </button>
                     <span className="text-[11px] text-slate-400">สแกนอัตโนมัติ</span>
                   </div>
-                  <p id="card01Sub" className="text-xs text-slate-400 mt-0.5 truncate">เทียบฐานข้อมูลไวรัสแล้ว • ลบเฉพาะไวรัส/โฆษณาเด้ง 5 ชนิด (ปกป้องแอพลูกค้า 100%)</p>
+                  <p id="card01Sub" className="text-xs text-slate-400 mt-0.5 truncate">ลบเฉพาะโฆษณาเด้งเท่านั้น • ห้ามลบแอปธนาคาร (รวม TrueMoney) กล้องวงจรปิด และแอปจาก Play Store/Store อื่นๆ 100%</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -706,7 +706,7 @@ export default function App() {
               </div>
               <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <button id="removeAllUserBtn" type="button" className="btn-tone-soft px-3 py-1.5 rounded-xl text-[11px]">
-                  🛡 โหมดปกป้องแอพลูกค้า 100%
+                  🛡 ป้องกันธนาคาร/TrueMoney/CCTV/Store 100%
                 </button>
                 <div className="text-right pr-1">
                   <div id="card03SuspectNum" className="text-2xl font-extrabold text-amber-400 leading-none font-mono-code">0</div>
@@ -720,7 +720,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.8</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V2.9</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิดอัตโนมัติ</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -1494,9 +1494,9 @@ export default function App() {
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V2.8
+          SERVER : OK • V2.9
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.8</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V2.9</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 

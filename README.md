@@ -1,9 +1,13 @@
-# Fixit Shield Pro (V2.8)
+# Fixit Shield Pro (V2.9)
 
 All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Windows Desktop Electron + ADB + scrcpy + WebUSB).
 
 ## Key Features
-- **7-Step Automatic Connection Repair & Self-Healing (New in V2.8)**:
+- **Strict Zero-Deletion Customer App Protection (New in V2.9)**:
+  - **100% Protected Categories (Hard-Locked in Scan & Uninstall)**: Never deletes **any banking apps** (KBank/K-PLUS, SCB EASY, Krungthai NEXT, Paotang, Bangkok Bank, Krungsri/Kept, ttb, GSB/MyMo, BAAC, GHB, TISCO, KKP, LH Bank, UOB, CIMB, LINE BK, MAKE by KBank, Dime!, etc.), **TrueMoney / AscendMoney / e-Wallets**, **CCTV / Security Camera apps** (Hikvision, HiLook, EZVIZ, Dahua/DMSS/gDMSS, IMOU, TP-Link Tapo/Vigi, Tuya/Smart Life, Reolink, Yoosee, V380, iCSee, XMEye, Watashi, HiView, VStarcam, etc.), or core customer apps.
+  - **Official App Store Hard Guard**: Blocks deletion of **any app downloaded from Google Play Store or official OEM stores** (Galaxy Store, OPPO/realme/OnePlus App Market, vivo V-Appstore, Xiaomi GetApps/Mi Picks, Huawei AppGallery, HONOR App Market, Transsion Palm Store, Amazon Appstore, Lenovo/ASUS/Sony stores) — verified live via Android package installer checks inside both Electron ADB and WebADB before every uninstall.
+  - **Pop-up Adware Only**: Only non-store/sideloaded pop-up adware and rogue fake launchers can be removed; Live Pop-up Catcher, Deep Scan, All Apps, and Safe Mode guides all enforce the same protection policy.
+- **7-Step Automatic Connection Repair & Self-Healing**:
   - **Auto-Repair & Auto-Connect (`autoRepairAndConnect()`)**: Runs automatically if QR pairing or Wi-Fi connection fails (and available via 1-click button on Home & Monthly-Plan tabs). Checks PC LAN/Wi-Fi, ADB binary, restarts ADB server cleanly, automatically switches mDNS backend (**OpenScreen ↔ Bonjour/Legacy**), probes saved profiles, restarts No-Debug QR Bridge, and checks Windows Firewall with a safe copyable `profile=private` rule.
   - **Stuck-Busy Watchdog & Live Step-by-Step Timeline**: Streams every diagnostic step (`network`, `adb_bin`, `adb_server`, `mdns`, `discover`, `profiles`, `bridge`) live to the UI so technicians can see exactly what happened and what was repaired.
   - **Monthly-Plan Debug Workbench & Available Tools Matrix**: Dedicated tab showing live device info, connection status, and a real-time 9-tool matrix (`พร้อมใช้` vs `รอต่อ Debug`) with 1-click launch buttons.
@@ -37,7 +41,7 @@ All-in-One Android Anti-Adware/Malware Scanner & Phone Repair Shop Suite (Window
 ## How to Push Updates to GitHub
 1. Create a new repository on [GitHub](https://github.com/new) (e.g. `fixit-shield-pro`).
 2. Double-click `PUSH_TO_GITHUB.bat` inside this folder.
-3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.8`).
+3. Paste your GitHub repository URL (first time only) and enter your commit message (e.g. `Release V2.9`).
 
 ## Versioning Rule
-Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6` → `V2.7` → `V2.8`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).
+Increment by `+0.1` on every update (`V1` → `V1.1` → ... → `V2.3` → `V2.4` → `V2.5` → `V2.6` → `V2.7` → `V2.8` → `V2.9`). Every update bumps `README.md` to the latest version and prepares the repo for pushing to GitHub (which automatically builds `install.exe` via GitHub Actions).

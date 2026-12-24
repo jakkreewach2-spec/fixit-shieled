@@ -106,7 +106,7 @@ function buildCompanionHtml(token, pcIp) {
 <body>
   <div class="card">
     <span class="badge">FixitShieldPro-WiFi • สแกน QR เชื่อมต่ออัตโนมัติ</span>
-    <h1>Fixit Shield Pro V2.8</h1>
+    <h1>Fixit Shield Pro V2.9</h1>
     <p>คอมพิวเตอร์ PC: <strong>${safeIp}</strong> • ใช้งานผ่าน Wi-Fi/LAN วงเดียวกันได้แม้คอมไม่มีการ์ด Wi-Fi และแม้เครื่องติดล็อกรายเดือน</p>
     <div id="pairStatus" class="ok">กำลังยืนยันการเชื่อมต่อและส่งข้อมูลเครื่องเข้าคอมพิวเตอร์...</div>
     <button id="retryPairBtn" type="button" class="sec" style="display:none">↻ ลองเชื่อมต่อใหม่อีกครั้ง</button>
@@ -233,7 +233,7 @@ const SAFE_LIST = [
   "1. บูตเครื่องเข้า Safe Mode เพื่อหยุดโฆษณาเด้งชั่วคราว",
   "2. การตั้งค่า → ความปลอดภัย → แอพผู้ดูแลอุปกรณ์ → ปิดสิทธิ์แอพแปลกปลอม",
   "3. ปิดสิทธิ์ Accessibility & แสดงทับแอพอื่นของแอพ Cleaner/ไฟฉายปลอม",
-  "4. ลบแอพโฆษณา/ไอคอนใส/ไร้ชื่อ (เว้นแอพธนาคารและ LINE ลูกค้า)",
+  "4. ลบเฉพาะแอปโฆษณาเด้ง/ไอคอนใสไร้ชื่อ (ห้ามลบแอปธนาคารทุกแอป รวมถึง TrueMoney, แอปกล้องวงจรปิด และแอปจาก Play Store/Store อื่นๆ โดยเด็ดขาด)",
   "5. คืนค่า Launcher ระบบเดิม (One UI / System Launcher แท้)",
   "6. ล้างการแจ้งเตือนเว็บโฆษณาใน Chrome แล้วรีสตาร์ทออกจาก Safe Mode"
 ];
@@ -297,7 +297,7 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, {
         ok: true,
         wifiName: "FixitShieldPro-WiFi",
-        version: "V2.8",
+        version: "V2.9",
         pcIp: lan.pcIp || bridgeState.pcIp || ""
       });
     }

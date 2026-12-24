@@ -14,7 +14,7 @@ const DB_PATH = IS_PACKAGED
   ? path.join(process.resourcesPath, "data", "malware-db.json")
   : path.join(__dirname, "../resources/data/malware-db.json");
 
-// แอพหลักที่ป้องกันห้ามลบ 100% (ระบบ + Google + ผู้ผลิต + โซเชียลหลัก + ธนาคารไทย + ช้อปปิ้ง/เกมหลัก)
+// แอพหลักที่ป้องกันห้ามลบ 100% (ระบบ + Google + ผู้ผลิต + โซเชียลหลัก + ธนาคารทุกแห่ง + TrueMoney + กล้องวงจรปิด CCTV + ช้อปปิ้ง/เกมหลัก)
 const PROTECTED_PREFIXES = [
   "com.google.", "com.android.", "android", "com.samsung.", "com.sec.", "com.osp.", "com.wssyncmldm",
   "com.oppo.", "com.coloros.", "com.oplus.", "com.heytap.",
@@ -23,13 +23,82 @@ const PROTECTED_PREFIXES = [
   "com.transsion.", "com.mediatek.", "com.qualcomm.", "com.motorola.", "com.asus.", "com.sonyericsson.", "com.lge.",
   "jp.naver.line.", "com.facebook.", "com.instagram.", "com.whatsapp", "com.zhiliaoapp.musically", "com.ss.android.ugc.",
   "org.telegram.", "com.twitter.", "com.x.", "com.discord", "com.snapchat.", "com.viber.", "com.tencent.",
-  "com.kasikorn.", "com.scb.", "ktbcs.netbank", "com.ktb.", "com.bbl.", "com.krungsri.", "com.ttbbank.",
-  "com.gsb.", "com.baac.", "com.truemoney.", "th.go.", "com.uob.", "com.cimb.", "com.lhbank.", "com.kiatnakin.",
+  // ธนาคารไทย/ต่างประเทศ, TrueMoney และ e-Wallet / การเงินทั้งหมด (ห้ามลบโดยเด็ดขาด)
+  "com.kasikorn.", "com.kasikornbank.", "th.co.kasikornbank.", "com.kplus.", "com.make.",
+  "com.scb.", "th.co.scb.", "com.scbeasy.",
+  "ktbcs.netbank", "com.ktb.", "th.co.ktb.", "com.krungthai.", "com.paotang.", "com.thaid.",
+  "com.bbl.", "com.bangkokbank.", "th.co.bangkokbank.",
+  "com.krungsri.", "th.co.krungsri.", "com.ayudhya.", "com.bay.", "com.kept.",
+  "com.ttbbank.", "com.ttb.", "com.tmb.", "com.tmbbank.", "com.thanachart.",
+  "com.gsb.", "com.mymo.", "com.baac", "com.ghbank.", "th.co.ghbank.", "com.ibank.",
+  "com.tisco.", "com.kkp.", "com.kiatnakin.", "com.lhbank.", "com.dime.", "com.linebk.",
+  "com.uob.", "com.cimb.", "com.icbc.", "com.hsbc.", "com.citibank.", "com.standardchartered.", "com.sc.mobile", "com.smbc.", "com.mizuhobank.",
+  "com.truemoney.", "th.co.truemoney.", "com.truemoney", "com.ascend.", "com.ascendmoney.", "com.tmn.",
+  "com.shopeepay.", "com.airpay.", "com.linepay.", "com.rabbit.", "com.alipay.", "com.paypal.", "com.wise.", "com.revolut.",
+  "com.promptpay.", "com.ndid.", "com.settrade.", "com.streaming.", "com.finansi.", "th.go.",
+  // กล้องวงจรปิด CCTV / IP Camera / Smart Home Security (ห้ามลบโดยเด็ดขาด)
+  "com.hikvision.", "com.mcu.hilook", "com.connect.enduser", "com.ezviz.",
+  "com.dahua.", "com.mm.android.direct.", "com.mm.android.dmss", "com.mm.android.gdmss", "com.imou.",
+  "com.tplink.iot", "com.tplink.tapo", "com.tplink.vigi", "com.tplink.kasa",
+  "com.xiaomi.smarthome", "com.tuya.smart", "com.tuya.smartlife", "com.smartlife.",
+  "com.mcu.reolink", "com.reolink.", "com.yoosee", "com.gwell.", "com.macrovideo.v380",
+  "com.xm.csee", "com.jftech.", "com.uniview.", "com.ezview.", "com.wansview",
+  "com.yiii.", "com.ants360.", "com.kamihome.", "com.watashi.", "th.co.watashi.",
+  "com.hiview.", "com.kenpro.", "com.oceanwing.battery.cam", "com.eufy.",
+  "com.ringapp", "com.arlo.", "com.immediasemi.android.blink", "com.hichip.",
+  "freesoft.eye4", "com.vstarcam.", "com.zwcloud.", "com.mobile.myeye", "com.tvt.",
+  "com.smart.carecam", "com.shix.", "com.hualai.", "com.aqara.",
+  "com.bosch.cctv", "com.hanwha.", "com.lorex.", "com.swann.", "com.zosi.", "com.annke.",
+  // ช้อปปิ้ง / ขนส่ง / สื่อสาร / ความบันเทิง / เกมหลัก
   "com.shopee.", "com.lazada.", "com.grabtaxi.", "com.lineman.", "com.foodpanda.", "com.robinhood.",
   "com.seveneleven.", "th.co.allonline.", "com.lotuss.", "com.bigc.", "com.makro.",
   "com.netflix.", "com.spotify.", "com.microsoft.", "us.zoom.", "com.adobe.", "com.canva.", "com.lemon.lvoverseas",
   "com.ais.", "com.truecorp.", "th.co.dtac.", "com.truedigital.", "com.viu.", "com.iqiyi.", "com.disney.",
   "com.garena.", "com.rov.", "com.dts.freefire", "com.roblox.", "com.mojang.", "com.mobile.legends"
+];
+
+const PROTECTED_BANK_PREFIXES = [
+  "com.kasikorn.", "com.kasikornbank.", "th.co.kasikornbank.", "com.kplus.", "com.make.",
+  "com.scb.", "th.co.scb.", "com.scbeasy.",
+  "ktbcs.netbank", "com.ktb.", "th.co.ktb.", "com.krungthai.", "com.paotang.", "com.thaid.",
+  "com.bbl.", "com.bangkokbank.", "th.co.bangkokbank.",
+  "com.krungsri.", "th.co.krungsri.", "com.ayudhya.", "com.bay.", "com.kept.",
+  "com.ttbbank.", "com.ttb.", "com.tmb.", "com.tmbbank.", "com.thanachart.",
+  "com.gsb.", "com.mymo.", "com.baac", "com.ghbank.", "th.co.ghbank.", "com.ibank.",
+  "com.tisco.", "com.kkp.", "com.kiatnakin.", "com.lhbank.", "com.dime.", "com.linebk.",
+  "com.uob.", "com.cimb.", "com.icbc.", "com.hsbc.", "com.citibank.", "com.standardchartered.", "com.sc.mobile", "com.smbc.", "com.mizuhobank.",
+  "com.truemoney.", "th.co.truemoney.", "com.truemoney", "com.ascend.", "com.ascendmoney.", "com.tmn.",
+  "com.shopeepay.", "com.airpay.", "com.linepay.", "com.rabbit.", "com.alipay.", "com.paypal.", "com.wise.", "com.revolut.",
+  "com.promptpay.", "com.ndid.", "com.settrade.", "com.streaming.", "com.finansi.", "th.go."
+];
+
+const PROTECTED_BANK_KEYWORDS = [
+  "truemoney", "ascendmoney", "mbanking", "ebanking", "netbank", "kplus", "kasikorn", "scbeasy",
+  "krungthai", "paotang", "bangkokbank", "krungsri", "ayudhya", "ttbbank", "ttbtouch", "tmbbank",
+  "thanachart", "mymo", "ghbank", "ghballgen", "baac", "linebk", "keptbykrungsri", "makebykbank",
+  "cimbthai", "uobtmrw", "lhbank", "kkpbetter", "tisco", "ibank", "kiatnakin", "shopeepay",
+  "rabbitlinepay", "airpay"
+];
+
+const PROTECTED_CCTV_PREFIXES = [
+  "com.hikvision.", "com.mcu.hilook", "com.connect.enduser", "com.ezviz.",
+  "com.dahua.", "com.mm.android.direct.", "com.mm.android.dmss", "com.mm.android.gdmss", "com.imou.",
+  "com.tplink.iot", "com.tplink.tapo", "com.tplink.vigi", "com.tplink.kasa",
+  "com.xiaomi.smarthome", "com.tuya.smart", "com.tuya.smartlife", "com.smartlife.",
+  "com.mcu.reolink", "com.reolink.", "com.yoosee", "com.gwell.", "com.macrovideo.v380",
+  "com.xm.csee", "com.jftech.", "com.uniview.", "com.ezview.", "com.wansview",
+  "com.yiii.", "com.ants360.", "com.kamihome.", "com.watashi.", "th.co.watashi.",
+  "com.hiview.", "com.kenpro.", "com.oceanwing.battery.cam", "com.eufy.",
+  "com.ringapp", "com.arlo.", "com.immediasemi.android.blink", "com.hichip.",
+  "freesoft.eye4", "com.vstarcam.", "com.zwcloud.", "com.mobile.myeye", "com.tvt.",
+  "com.smart.carecam", "com.shix.", "com.hualai.", "com.aqara.",
+  "com.bosch.cctv", "com.hanwha.", "com.lorex.", "com.swann.", "com.zosi.", "com.annke."
+];
+
+const PROTECTED_CCTV_KEYWORDS = [
+  "cctv", "ezviz", "hikvision", "hilook", "dahua", "dmss", "gdmss", "imou", "yoosee", "v380",
+  "icsee", "xmeye", "reolink", "camhi", "vstarcam", "tapo", "watashi", "hiview",
+  "smartcamera", "ipcam", "ipcamera", "carecam", "p6slite", "eye4", "wansview", "smartlife", "eufy", "wyze"
 ];
 
 // รายชื่อ System Launcher แท้ของแต่ละยี่ห้อ (ห้ามลบเด็ดขาด)
@@ -47,37 +116,71 @@ const SYSTEM_LAUNCHERS = new Set([
   "com.android.settings", "com.android.provision", "com.android.fallback"
 ]);
 
+// รายชื่อร้านค้าแอปทางการทั้งหมด (Google Play Store + OEM Stores) — ห้ามลบแอปที่โหลดจากสโตร์เหล่านี้โดยเด็ดขาด
 const OEM_STORES = new Set([
-  "com.oppo.market", "com.heytap.market", "com.vivo.appstore", "com.xiaomi.market",
-  "com.xiaomi.mipicks", "com.sec.android.app.samsungapps", "com.huawei.appmarket"
+  "com.oppo.market", "com.heytap.market", "com.coloros.appmarket", "com.oplus.market",
+  "com.oneplus.market", "com.realme.store",
+  "com.vivo.appstore", "com.bbk.appstore",
+  "com.xiaomi.market", "com.xiaomi.mipicks",
+  "com.sec.android.app.samsungapps",
+  "com.huawei.appmarket", "com.hihonor.appmarket",
+  "com.transsion.palmstore",
+  "com.amazon.venezia", "com.lenovo.leos.appstore", "com.asus.appstore", "com.sonyericsson.updatecenter"
 ]);
 
+const OFFICIAL_STORES = new Set(["com.android.vending", ...OEM_STORES]);
+
+function isOfficialStoreInstaller(installer) {
+  const inst = String(installer || "").trim().toLowerCase();
+  if (!inst || inst === "null") return false;
+  return OFFICIAL_STORES.has(inst);
+}
+
+function getProtectedCategory(pkg) {
+  if (!pkg) return "SYSTEM";
+  const low = String(pkg).toLowerCase().trim();
+  if (low === "android" || low === "com.android.systemui") return "SYSTEM";
+  if (SYSTEM_LAUNCHERS.has(pkg) || SYSTEM_LAUNCHERS.has(low)) return "SYSTEM";
+  if (PROTECTED_BANK_PREFIXES.some((pf) => low.startsWith(pf))) return "BANK_WALLET";
+  if (PROTECTED_BANK_KEYWORDS.some((kw) => low.includes(kw))) return "BANK_WALLET";
+  if (/(^|[._-])bank([._-]|$)/.test(low) || low.endsWith(".bank") || low.startsWith("bank.")) return "BANK_WALLET";
+  if (PROTECTED_CCTV_PREFIXES.some((pf) => low.startsWith(pf))) return "CCTV";
+  if (PROTECTED_CCTV_KEYWORDS.some((kw) => low.includes(kw))) return "CCTV";
+  if (PROTECTED_PREFIXES.some((pf) => pf !== "android" && low.startsWith(pf))) return "CUSTOMER_CORE";
+  return null;
+}
+
+function getProtectedLabel(category) {
+  if (category === "BANK_WALLET") return "🛡 แอปธนาคาร / TrueMoney / การเงิน (ป้องกันห้ามลบเด็ดขาด 100%)";
+  if (category === "CCTV") return "🛡 แอปกล้องวงจรปิด / CCTV (ป้องกันห้ามลบเด็ดขาด 100%)";
+  if (category === "SYSTEM") return "⚙ แอพระบบของตัวเครื่อง (ป้องกันห้ามลบเด็ดขาด 100%)";
+  if (category === "OFFICIAL_STORE") return "🛡 แอปที่โหลดจาก Play Store / ร้านค้าทางการ (ป้องกันห้ามลบเด็ดขาด 100%)";
+  return "🛡 แอปหลักของลูกค้า (ป้องกันห้ามลบเด็ดขาด 100%)";
+}
+
 function isProtectedPrefix(pkg) {
-  if (!pkg) return true;
-  const low = pkg.toLowerCase();
-  if (low === "android" || low === "com.android.systemui") return true;
-  if (SYSTEM_LAUNCHERS.has(pkg) || SYSTEM_LAUNCHERS.has(low)) return true;
-  return PROTECTED_PREFIXES.some((pf) => pf !== "android" && low.startsWith(pf));
+  return Boolean(getProtectedCategory(pkg));
 }
 
 function classifySource(installer, isSystem) {
   if (isSystem) {
-    return { sourceType: "SYSTEM", sourceLabel: "แอพระบบ (System ROM)", isSideload: false };
+    return { sourceType: "SYSTEM", sourceLabel: "แอพระบบ (System ROM)", isSideload: false, isOfficialStore: false };
   }
   const inst = (installer || "null").trim();
-  if (inst === "com.android.vending") {
-    return { sourceType: "PLAY_STORE", sourceLabel: "Google Play Store", isSideload: false };
+  const instLow = inst.toLowerCase();
+  if (instLow === "com.android.vending") {
+    return { sourceType: "PLAY_STORE", sourceLabel: "Google Play Store", isSideload: false, isOfficialStore: true };
   }
-  if (OEM_STORES.has(inst)) {
-    return { sourceType: "OEM_STORE", sourceLabel: `ร้านค้าผู้ผลิต (${inst})`, isSideload: false };
+  if (OEM_STORES.has(instLow) || OEM_STORES.has(inst)) {
+    return { sourceType: "OEM_STORE", sourceLabel: `ร้านค้าทางการ (${inst})`, isSideload: false, isOfficialStore: true };
   }
-  if (inst.includes("packageinstaller")) {
-    return { sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK (ติดตั้งเองนอก Play Store)", isSideload: true };
+  if (instLow.includes("packageinstaller")) {
+    return { sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK (ติดตั้งเองนอกสโตร์)", isSideload: true, isOfficialStore: false };
   }
   if (inst === "null" || !inst) {
-    return { sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK / ไม่ทราบแหล่งที่มา (นอก Play Store)", isSideload: true };
+    return { sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK / ไม่ทราบแหล่งที่มา (นอกสโตร์)", isSideload: true, isOfficialStore: false };
   }
-  return { sourceType: "APK_SIDELOAD", sourceLabel: `ติดตั้งนอก Play Store (${inst})`, isSideload: true };
+  return { sourceType: "APK_SIDELOAD", sourceLabel: `ติดตั้งนอกสโตร์ (${inst})`, isSideload: true, isOfficialStore: false };
 }
 
 let cachedDb = null;
@@ -629,9 +732,47 @@ async function isPackageStillInstalled(serial, pkg) {
   return listOut.split(/\r?\n/).some((l) => l.trim() === exactLine);
 }
 
+async function verifyInstallerBeforeDelete(serial, pkg) {
+  const sysOut = await runAdb(["-s", serial, "shell", "pm", "list", "packages", "-s", pkg], 4000).catch(() => "");
+  const isSys = sysOut.split(/\r?\n/).some((l) => l.trim() === `package:${pkg}`);
+  if (isSys) {
+    return { blocked: true, category: "SYSTEM", installer: "system", reason: getProtectedLabel("SYSTEM") };
+  }
+  const instListOut = await runAdb(["-s", serial, "shell", "pm", "list", "packages", "-i", pkg], 4000).catch(() => "");
+  let installer = "";
+  for (const line of instListOut.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith(`package:${pkg} `) || trimmed === `package:${pkg}`) {
+      const m = trimmed.match(/installer=([^\s]+)/);
+      if (m) installer = m[1];
+      break;
+    }
+  }
+  if (!installer || installer === "null") {
+    const dump = await runAdb(["-s", serial, "shell", "dumpsys", "package", pkg], 5000).catch(() => "");
+    const dm = dump.match(/installerPackageName=([^\s\n]+)/);
+    if (dm && dm[1]) installer = dm[1];
+  }
+  if (isOfficialStoreInstaller(installer)) {
+    const src = classifySource(installer, false);
+    return {
+      blocked: true,
+      category: "OFFICIAL_STORE",
+      installer,
+      reason: `ป้องกันห้ามลบเด็ดขาด: แอปนี้โหลดจาก ${src.sourceLabel} (${pkg}) — ระบบลบเฉพาะโฆษณาเด้งนอกสโตร์เท่านั้น`
+    };
+  }
+  return { blocked: false, category: null, installer: installer || "null" };
+}
+
 async function uninstallPackage(serial, pkg) {
-  if (isProtectedPrefix(pkg)) {
-    throw new Error(`ป้องกันการลบแอพหลัก/แอพระบบ: ${pkg}`);
+  const protCat = getProtectedCategory(pkg);
+  if (protCat) {
+    throw new Error(`${getProtectedLabel(protCat)}: ${pkg}`);
+  }
+  const verifySrc = await verifyInstallerBeforeDelete(serial, pkg);
+  if (verifySrc.blocked) {
+    throw new Error(verifySrc.reason);
   }
 
   // 1) Revoke overlay/write_settings & kill processes immediately so pop-ups stop at once
@@ -690,7 +831,9 @@ async function uninstallPackage(serial, pkg) {
 
 async function scanAndDestroyMalware(serial, includeSystem, onProgress) {
   const all = await scanAllPackages(serial);
-  const detected = all.filter((a) => (a.autoRemove === true || a.confirmedAdware === true) && !a.protected).map((a) => a.pkg);
+  const detected = all
+    .filter((a) => (a.autoRemove === true || a.confirmedAdware === true) && !a.protected && !a.isOfficialStore && !isProtectedPrefix(a.pkg))
+    .map((a) => a.pkg);
 
   for (let i = 0; i < detected.length; i++) {
     const pkg = detected[i];
@@ -836,24 +979,51 @@ async function scanAllPackages(serial, onProgress = null) {
       message: `กำลังตรวจ [${idx + 1}/${lines.length}]: ${pkg}`
     });
 
-    const whitelisted = isProtectedPrefix(pkg) || sysPkgSet.has(pkg);
+    const protCat = sysPkgSet.has(pkg) ? "SYSTEM" : getProtectedCategory(pkg);
     const hasDeviceAdmin = adminOut.includes(pkg);
 
-    if (whitelisted) {
+    // 1) Strict protection: System / Bank / TrueMoney / CCTV / Customer Core — NEVER delete
+    if (protCat) {
       userResults.push({
         pkg,
         isSystem: false,
         risk: "PROTECTED",
         riskPercent: 0,
-        riskLevelTh: "ปลอดภัย 0%",
+        riskLevelTh: protCat === "BANK_WALLET" ? "ธนาคาร/การเงิน 0%" : protCat === "CCTV" ? "กล้องวงจรปิด 0%" : "ปลอดภัย 0%",
         ...srcInfo,
         protected: true,
+        protectedCategory: protCat,
         confirmedAdware: false,
         autoRemove: false,
         isRogueLauncher: false,
         installer,
         hasDeviceAdmin,
-        reason: "🛡 แอพหลักของลูกค้า (ป้องกันห้ามลบ 100%)",
+        reason: getProtectedLabel(protCat),
+        perms: "-"
+      });
+      continue;
+    }
+
+    // 2) Strict protection: ANY app downloaded from Google Play Store or official OEM stores — NEVER delete!
+    if (srcInfo.isOfficialStore) {
+      const hasPopupNow = activePopupSet.has(pkg);
+      userResults.push({
+        pkg,
+        isSystem: false,
+        risk: "PROTECTED",
+        riskPercent: 0,
+        riskLevelTh: "แอปจากสโตร์ (ห้ามลบ)",
+        ...srcInfo,
+        protected: true,
+        protectedCategory: "OFFICIAL_STORE",
+        confirmedAdware: false,
+        autoRemove: false,
+        isRogueLauncher: false,
+        installer,
+        hasDeviceAdmin,
+        reason: hasPopupNow
+          ? `🛡 แอปจาก ${srcInfo.sourceLabel} กำลังแสดงหน้าต่างอยู่ — ระบบป้องกันห้ามลบอัตโนมัติ (กรุณาปิดการแจ้งเตือนเอง)`
+          : `🛡 แอปจาก ${srcInfo.sourceLabel} (ป้องกันห้ามลบเด็ดขาด 100% — ลบเฉพาะโฆษณาเด้งนอกสโตร์เท่านั้น)`,
         perms: "-"
       });
       continue;
@@ -937,7 +1107,7 @@ async function scanAllPackages(serial, onProgress = null) {
     const isConfirmedMalwareOrPopup = Boolean(
       isPopupAdware || isMalvertising || isBrowserHijacker || isSpywareAdware
     );
-    const autoRemove = isConfirmedMalwareOrPopup;
+    const autoRemove = Boolean(isConfirmedMalwareOrPopup && !srcInfo.isOfficialStore);
 
     let threatCategory = null;
     let threatCategoryLabel = null;
@@ -962,22 +1132,18 @@ async function scanAllPackages(serial, onProgress = null) {
 
     const riskPercent = autoRemove
       ? Math.min(100, Math.max(82, riskScore))
-      : (srcInfo.isSideload ? 15 : 5);
+      : 15;
 
     let risk = "SAFE";
     let riskLevelTh = `ปลอดภัย ${riskPercent}%`;
     if (autoRemove) {
       risk = "HIGH";
-      riskLevelTh = riskPercent >= 90 ? `ไวรัส/โฆษณา ${riskPercent}%` : `โฆษณาเด้ง ${riskPercent}%`;
+      riskLevelTh = riskPercent >= 90 ? `โฆษณาเด้ง/ไวรัส ${riskPercent}%` : `โฆษณาเด้ง ${riskPercent}%`;
       threatsFound++;
-    } else if (srcInfo.isSideload) {
-      risk = "PROTECTED";
-      riskLevelTh = "APK ผู้ใช้ (ห้ามลบอัตโนมัติ)";
-      reasons.push("🛡 แอพ APK ที่ผู้ใช้ติดตั้งเอง (ป้องกันห้ามลบอัตโนมัติ — เน้นลบเฉพาะไวรัส/โฆษณาเด้ง)");
     } else {
       risk = "PROTECTED";
-      riskLevelTh = "ปลอดภัย 5%";
-      reasons.push("🛡 แอพลูกค้าจาก Play Store (ปลอดภัย — ไม่ลบอัตโนมัติ)");
+      riskLevelTh = "APK ผู้ใช้ (ห้ามลบ)";
+      reasons.push("🛡 แอพ APK ผู้ใช้ที่ไม่ได้เด้งโฆษณา (ป้องกันห้ามลบ — ลบเฉพาะโฆษณาเด้งรบกวนหน้าจอเท่านั้น)");
     }
 
     userResults.push({
@@ -993,6 +1159,7 @@ async function scanAllPackages(serial, onProgress = null) {
       threatCategory,
       threatCategoryLabel,
       protected: !autoRemove,
+      protectedCategory: autoRemove ? null : "USER_APK",
       installer,
       hasDeviceAdmin,
       primarySystemLauncher: launcherInfo.primarySystemComponent || null,
@@ -3504,6 +3671,11 @@ module.exports = {
   probeLanEndpoint,
   connectSavedProfilesAuto,
   isValidIpPort,
+  isProtectedPrefix,
+  getProtectedCategory,
+  getProtectedLabel,
+  isOfficialStoreInstaller,
+  classifySource,
   classifyMtpFile,
   scanMtpStorageNoDebug,
   deleteMtpFilesNoDebug

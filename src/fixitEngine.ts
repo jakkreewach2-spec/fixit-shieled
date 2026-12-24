@@ -1,6 +1,6 @@
 // @ts-nocheck
 import QRCode from "qrcode";
-/* Fixit Shield Pro V2.8 — Full Interactive Engine (7-Step Auto-Repair Connect + Monthly-Plan Debug Workbench + Tools Matrix + Detailed Per-Brand No-Debug Guides) */
+/* Fixit Shield Pro V2.9 — Full Interactive Engine (Strict Bank/TrueMoney/CCTV/Store Protection + Adware-Only Removal + Auto-Repair Connect) */
 
 let initialized = false;
 
@@ -373,8 +373,9 @@ export function initFixitShieledEngine(): () => void {
         setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = "0"; btn.textContent = "🗑 ลบแอพนี้"; } }, 4000);
         return;
       }
-      if (appObj && (appObj.protected || appObj.risk === "PROTECTED" || appObj.risk === "SAFE")) {
-        showToast(`🛡 ป้องกันการลบแอพหลักของผู้ใช้: ${pkg}`, "info");
+      if (isStrictlyProtectedApp(appObj || { pkg })) {
+        const reason = getClientProtectedLabel(getClientProtectedCategory(pkg) || (isClientOfficialStore(appObj?.installer) ? "OFFICIAL_STORE" : "CUSTOMER_CORE"));
+        showToast(`${reason}: ${pkg}`, "info");
         return;
       }
       const serial = getActiveSerialOnly();
@@ -445,22 +446,121 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("sendApkBtn").addEventListener("click", () => showToast("สร้าง QR สำหรับดาวน์โหลด Fixit ADB Helper APK แล้ว"));
     document.getElementById("paidAppsBtn").addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn").addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.8 Desktop (Electron + ADB + scrcpy)"));
+    document.getElementById("aboutBtn").addEventListener("click", () => showToast("Fixit Shield Pro V2.9 Desktop (Electron + ADB + scrcpy)"));
     document.getElementById("clearLogsBtn").addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
+
+    // ==================== STRICT PROTECTION POLICY (BANK / TRUEMONEY / CCTV / PLAY STORE & OFFICIAL STORES) ====================
+    const CLIENT_OFFICIAL_STORES = new Set([
+      "com.android.vending", "com.oppo.market", "com.heytap.market", "com.coloros.appmarket", "com.oplus.market",
+      "com.oneplus.market", "com.realme.store", "com.vivo.appstore", "com.bbk.appstore", "com.xiaomi.market",
+      "com.xiaomi.mipicks", "com.sec.android.app.samsungapps", "com.huawei.appmarket", "com.hihonor.appmarket",
+      "com.transsion.palmstore", "com.amazon.venezia", "com.lenovo.leos.appstore", "com.asus.appstore", "com.sonyericsson.updatecenter"
+    ]);
+    const CLIENT_BANK_PREFIXES = [
+      "com.kasikorn.", "com.kasikornbank.", "th.co.kasikornbank.", "com.kplus.", "com.make.",
+      "com.scb.", "th.co.scb.", "com.scbeasy.", "ktbcs.netbank", "com.ktb.", "th.co.ktb.",
+      "com.krungthai.", "com.paotang.", "com.thaid.", "com.bbl.", "com.bangkokbank.", "th.co.bangkokbank.",
+      "com.krungsri.", "th.co.krungsri.", "com.ayudhya.", "com.bay.", "com.kept.",
+      "com.ttbbank.", "com.ttb.", "com.tmb.", "com.tmbbank.", "com.thanachart.",
+      "com.gsb.", "com.mymo.", "com.baac", "com.ghbank.", "th.co.ghbank.", "com.ibank.",
+      "com.tisco.", "com.kkp.", "com.kiatnakin.", "com.lhbank.", "com.dime.", "com.linebk.",
+      "com.uob.", "com.cimb.", "com.icbc.", "com.hsbc.", "com.citibank.", "com.standardchartered.", "com.sc.mobile", "com.smbc.", "com.mizuhobank.",
+      "com.truemoney.", "th.co.truemoney.", "com.truemoney", "com.ascend.", "com.ascendmoney.", "com.tmn.",
+      "com.shopeepay.", "com.airpay.", "com.linepay.", "com.rabbit.", "com.alipay.", "com.paypal.", "com.wise.", "com.revolut.",
+      "com.promptpay.", "com.ndid.", "com.settrade.", "com.streaming.", "com.finansi.", "th.go."
+    ];
+    const CLIENT_BANK_KEYWORDS = [
+      "truemoney", "ascendmoney", "mbanking", "ebanking", "netbank", "kplus", "kasikorn", "scbeasy",
+      "krungthai", "paotang", "bangkokbank", "krungsri", "ayudhya", "ttbbank", "ttbtouch", "tmbbank",
+      "thanachart", "mymo", "ghbank", "ghballgen", "baac", "linebk", "keptbykrungsri", "makebykbank",
+      "cimbthai", "uobtmrw", "lhbank", "kkpbetter", "tisco", "ibank", "kiatnakin", "shopeepay",
+      "rabbitlinepay", "airpay"
+    ];
+    const CLIENT_CCTV_PREFIXES = [
+      "com.hikvision.", "com.mcu.hilook", "com.connect.enduser", "com.ezviz.",
+      "com.dahua.", "com.mm.android.direct.", "com.mm.android.dmss", "com.mm.android.gdmss", "com.imou.",
+      "com.tplink.iot", "com.tplink.tapo", "com.tplink.vigi", "com.tplink.kasa",
+      "com.xiaomi.smarthome", "com.tuya.smart", "com.tuya.smartlife", "com.smartlife.",
+      "com.mcu.reolink", "com.reolink.", "com.yoosee", "com.gwell.", "com.macrovideo.v380",
+      "com.xm.csee", "com.jftech.", "com.uniview.", "com.ezview.", "com.wansview",
+      "com.yiii.", "com.ants360.", "com.kamihome.", "com.watashi.", "th.co.watashi.",
+      "com.hiview.", "com.kenpro.", "com.oceanwing.battery.cam", "com.eufy.",
+      "com.ringapp", "com.arlo.", "com.immediasemi.android.blink", "com.hichip.",
+      "freesoft.eye4", "com.vstarcam.", "com.zwcloud.", "com.mobile.myeye", "com.tvt.",
+      "com.smart.carecam", "com.shix.", "com.hualai.", "com.aqara.",
+      "com.bosch.cctv", "com.hanwha.", "com.lorex.", "com.swann.", "com.zosi.", "com.annke."
+    ];
+    const CLIENT_CCTV_KEYWORDS = [
+      "cctv", "ezviz", "hikvision", "hilook", "dahua", "dmss", "gdmss", "imou", "yoosee", "v380",
+      "icsee", "xmeye", "reolink", "camhi", "vstarcam", "tapo", "watashi", "hiview",
+      "smartcamera", "ipcam", "ipcamera", "carecam", "p6slite", "eye4", "wansview", "smartlife", "eufy", "wyze"
+    ];
+    const CLIENT_CORE_PREFIXES = [
+      "com.google.", "com.android.", "android", "com.samsung.", "com.sec.", "com.osp.", "com.wssyncmldm",
+      "com.oppo.", "com.coloros.", "com.oplus.", "com.heytap.", "com.vivo.", "com.bbk.", "com.iqoo.",
+      "com.miui.", "com.xiaomi.", "com.mi.", "com.huawei.", "com.hihonor.", "com.realme.", "com.oneplus.",
+      "com.transsion.", "com.mediatek.", "com.qualcomm.", "com.motorola.", "com.asus.", "com.sonyericsson.", "com.lge.",
+      "jp.naver.line.", "com.facebook.", "com.instagram.", "com.whatsapp", "com.zhiliaoapp.musically", "com.ss.android.ugc.",
+      "org.telegram.", "com.twitter.", "com.x.", "com.discord", "com.snapchat.", "com.viber.", "com.tencent.",
+      "com.shopee.", "com.lazada.", "com.grabtaxi.", "com.lineman.", "com.foodpanda.", "com.robinhood.",
+      "com.seveneleven.", "th.co.allonline.", "com.lotuss.", "com.bigc.", "com.makro.",
+      "com.netflix.", "com.spotify.", "com.microsoft.", "us.zoom.", "com.adobe.", "com.canva.", "com.lemon.lvoverseas",
+      "com.ais.", "com.truecorp.", "th.co.dtac.", "com.truedigital.", "com.viu.", "com.iqiyi.", "com.disney.",
+      "com.garena.", "com.rov.", "com.dts.freefire", "com.roblox.", "com.mojang.", "com.mobile.legends"
+    ];
+
+    function isClientOfficialStore(installer) {
+      const inst = String(installer || "").trim().toLowerCase();
+      if (!inst || inst === "null") return false;
+      return CLIENT_OFFICIAL_STORES.has(inst);
+    }
+
+    function getClientProtectedCategory(pkg) {
+      if (!pkg) return "SYSTEM";
+      const low = String(pkg).toLowerCase().trim();
+      if (low === "android" || low === "com.android.systemui") return "SYSTEM";
+      if (CLIENT_BANK_PREFIXES.some((pf) => low.startsWith(pf))) return "BANK_WALLET";
+      if (CLIENT_BANK_KEYWORDS.some((kw) => low.includes(kw))) return "BANK_WALLET";
+      if (/(^|[._-])bank([._-]|$)/.test(low) || low.endsWith(".bank") || low.startsWith("bank.")) return "BANK_WALLET";
+      if (CLIENT_CCTV_PREFIXES.some((pf) => low.startsWith(pf))) return "CCTV";
+      if (CLIENT_CCTV_KEYWORDS.some((kw) => low.includes(kw))) return "CCTV";
+      if (CLIENT_CORE_PREFIXES.some((pf) => pf !== "android" && low.startsWith(pf))) return "CUSTOMER_CORE";
+      return null;
+    }
+
+    function getClientProtectedLabel(cat) {
+      if (cat === "BANK_WALLET") return "🛡 แอปธนาคาร / TrueMoney / การเงิน (ป้องกันห้ามลบเด็ดขาด 100%)";
+      if (cat === "CCTV") return "🛡 แอปกล้องวงจรปิด / CCTV (ป้องกันห้ามลบเด็ดขาด 100%)";
+      if (cat === "SYSTEM") return "⚙ แอพระบบของตัวเครื่อง (ป้องกันห้ามลบเด็ดขาด 100%)";
+      if (cat === "OFFICIAL_STORE") return "🛡 แอปที่โหลดจาก Play Store / ร้านค้าทางการ (ป้องกันห้ามลบเด็ดขาด 100%)";
+      return "🛡 แอปหลักของลูกค้า (ป้องกันห้ามลบเด็ดขาด 100%)";
+    }
+
+    function isStrictlyProtectedApp(appObj) {
+      if (!appObj) return true;
+      if (appObj.isSystem || appObj.risk === "SYSTEM" || appObj.sourceType === "SYSTEM") return true;
+      if (appObj.protected || appObj.risk === "PROTECTED" || appObj.risk === "SAFE") return true;
+      if (appObj.isOfficialStore || appObj.sourceType === "PLAY_STORE" || appObj.sourceType === "OEM_STORE") return true;
+      if (isClientOfficialStore(appObj.installer)) return true;
+      if (getClientProtectedCategory(appObj.pkg)) return true;
+      return false;
+    }
 
     // ==================== FULL AUTOMATED PIPELINE ENGINE ====================
     let TOTAL_DB_SIGNATURES = 10360;
     const INITIAL_APPS = [
-      { pkg: "com.sh.coloring.page.asmr.drawing", isSystem: false, risk: "HIGH", riskPercent: 98, sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK (ติดตั้งเองนอก Play Store)", isSideload: true, installer: "com.google.android.packageinstaller", confirmedAdware: true, autoRemove: true, isRogueLauncher: false, protected: false, reason: "ตรงฐานข้อมูล 10,360+: แอพเด้งโฆษณาแฝง (Hidden Adware) ซ่อนไอคอน", perms: "SYSTEM_ALERT_WINDOW, HIDDEN_ICON" },
-      { pkg: "com.ios.launcher.iphone.theme.pro", isSystem: false, risk: "HIGH", riskPercent: 95, sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK / ไม่ทราบแหล่งที่มา (นอก Play Store)", isSideload: true, installer: "null", confirmedAdware: true, autoRemove: true, isRogueLauncher: true, protected: false, reason: "🏠 แอพ Launcher แปลกปลอม (ไม่ใช่ Launcher ระบบ) — ลบอัตโนมัติ", perms: "ROGUE_LAUNCHER" },
-      { pkg: "com.clean.boost.ram.master.free", isSystem: false, risk: "HIGH", riskPercent: 92, sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK (ติดตั้งเองนอก Play Store)", isSideload: true, installer: "com.android.packageinstaller", confirmedAdware: true, autoRemove: true, isRogueLauncher: false, protected: false, reason: "แอพเร่งความเร็วปลอม ติดสิทธิ์ Device Admin ป้องกันการลบ", perms: "DEVICE_ADMIN" },
-      { pkg: "com.super.flashlight.bright.led.ad", isSystem: false, risk: "HIGH", riskPercent: 88, sourceType: "PLAY_STORE", sourceLabel: "Google Play Store", isSideload: false, installer: "com.android.vending", confirmedAdware: true, autoRemove: true, isRogueLauncher: false, protected: false, reason: "แอพไฟฉายแฝงโฆษณาเต็มจอ", perms: "SYSTEM_ALERT_WINDOW" },
-      { pkg: "com.unofficial.movie.hd.apk", isSystem: false, risk: "MEDIUM", riskPercent: 45, sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK (ติดตั้งเองนอก Play Store)", isSideload: true, installer: "com.google.android.packageinstaller", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: false, reason: "📦 ติดตั้งจากไฟล์ APK นอก Play Store — ช่างสามารถเช็คและเลือกลบได้ในโหมดสแกนละเอียด", perms: "REQUEST_INSTALL_PACKAGES" },
-      { pkg: "jp.naver.line.android", isSystem: false, risk: "PROTECTED", riskPercent: 0, sourceType: "PLAY_STORE", sourceLabel: "Google Play Store", isSideload: false, installer: "com.android.vending", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "🛡 แอพหลักของลูกค้า (ป้องกันห้ามลบ 100%)", perms: "-" },
-      { pkg: "com.kasikorn.retail.mbanking.wap", isSystem: false, risk: "PROTECTED", riskPercent: 0, sourceType: "PLAY_STORE", sourceLabel: "Google Play Store", isSideload: false, installer: "com.android.vending", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "🛡 แอพธนาคารของลูกค้า (ป้องกันห้ามลบ 100%)", perms: "-" },
-      { pkg: "com.miui.home", isSystem: true, risk: "SYSTEM", riskPercent: 0, sourceType: "SYSTEM", sourceLabel: "แอพระบบ (System ROM)", isSideload: false, installer: "system", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "⚙ แอพ System Launcher แท้ของระบบ (ป้องกันห้ามลบ 100%)", perms: "-" },
-      { pkg: "com.android.settings", isSystem: true, risk: "SYSTEM", riskPercent: 0, sourceType: "SYSTEM", sourceLabel: "แอพระบบ (System ROM)", isSideload: false, installer: "system", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "⚙ แอพตั้งค่าระบบ Android (ป้องกันห้ามลบ 100%)", perms: "-" },
-      { pkg: "com.google.android.gms", isSystem: true, risk: "SYSTEM", riskPercent: 0, sourceType: "SYSTEM", sourceLabel: "แอพระบบ (System ROM)", isSideload: false, installer: "system", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "⚙ Google Play Services (แอพระบบ ป้องกันห้ามลบ 100%)", perms: "-" }
+      { pkg: "com.sh.coloring.page.asmr.drawing", isSystem: false, risk: "HIGH", riskPercent: 98, sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK (ติดตั้งเองนอกสโตร์)", isSideload: true, isOfficialStore: false, installer: "com.google.android.packageinstaller", confirmedAdware: true, autoRemove: true, isRogueLauncher: false, protected: false, reason: "ตรงฐานข้อมูล 10,360+: แอพเด้งโฆษณาแฝง (Hidden Adware) ซ่อนไอคอน", perms: "SYSTEM_ALERT_WINDOW, HIDDEN_ICON" },
+      { pkg: "com.ios.launcher.iphone.theme.pro", isSystem: false, risk: "HIGH", riskPercent: 95, sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK / ไม่ทราบแหล่งที่มา (นอกสโตร์)", isSideload: true, isOfficialStore: false, installer: "null", confirmedAdware: true, autoRemove: true, isRogueLauncher: true, protected: false, reason: "🏠 แอพ Launcher แปลกปลอม (ไม่ใช่ Launcher ระบบ) — ลบอัตโนมัติ", perms: "ROGUE_LAUNCHER" },
+      { pkg: "com.clean.boost.ram.master.free", isSystem: false, risk: "HIGH", riskPercent: 92, sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK (ติดตั้งเองนอกสโตร์)", isSideload: true, isOfficialStore: false, installer: "com.android.packageinstaller", confirmedAdware: true, autoRemove: true, isRogueLauncher: false, protected: false, reason: "แอพเร่งความเร็วปลอม ติดสิทธิ์ Device Admin ป้องกันการลบ", perms: "DEVICE_ADMIN" },
+      { pkg: "com.super.flashlight.bright.led.ad", isSystem: false, risk: "HIGH", riskPercent: 88, sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK (ติดตั้งเองนอกสโตร์)", isSideload: true, isOfficialStore: false, installer: "com.android.packageinstaller", confirmedAdware: true, autoRemove: true, isRogueLauncher: false, protected: false, reason: "แอพไฟฉายนอกสโตร์แฝงโฆษณาเต็มจอ", perms: "SYSTEM_ALERT_WINDOW" },
+      { pkg: "com.unofficial.movie.hd.apk", isSystem: false, risk: "PROTECTED", riskPercent: 15, sourceType: "APK_SIDELOAD", sourceLabel: "ไฟล์ APK (ติดตั้งเองนอกสโตร์)", isSideload: true, isOfficialStore: false, installer: "com.google.android.packageinstaller", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "🛡 แอพ APK ผู้ใช้ที่ไม่ได้เด้งโฆษณา (ป้องกันห้ามลบ — ลบเฉพาะโฆษณาเด้งรบกวนหน้าจอเท่านั้น)", perms: "REQUEST_INSTALL_PACKAGES" },
+      { pkg: "jp.naver.line.android", isSystem: false, risk: "PROTECTED", riskPercent: 0, sourceType: "PLAY_STORE", sourceLabel: "Google Play Store", isSideload: false, isOfficialStore: true, installer: "com.android.vending", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "🛡 แอพหลักของลูกค้า (ป้องกันห้ามลบเด็ดขาด 100%)", perms: "-" },
+      { pkg: "com.kasikorn.retail.mbanking.wap", isSystem: false, risk: "PROTECTED", riskPercent: 0, sourceType: "PLAY_STORE", sourceLabel: "Google Play Store", isSideload: false, isOfficialStore: true, installer: "com.android.vending", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "🛡 แอปธนาคาร / TrueMoney / การเงิน (ป้องกันห้ามลบเด็ดขาด 100%)", perms: "-" },
+      { pkg: "th.co.truemoney.wallet", isSystem: false, risk: "PROTECTED", riskPercent: 0, sourceType: "PLAY_STORE", sourceLabel: "Google Play Store", isSideload: false, isOfficialStore: true, installer: "com.android.vending", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "🛡 แอปธนาคาร / TrueMoney / การเงิน (ป้องกันห้ามลบเด็ดขาด 100%)", perms: "-" },
+      { pkg: "com.hikvision.hikconnect", isSystem: false, risk: "PROTECTED", riskPercent: 0, sourceType: "PLAY_STORE", sourceLabel: "Google Play Store", isSideload: false, isOfficialStore: true, installer: "com.android.vending", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "🛡 แอปกล้องวงจรปิด / CCTV (ป้องกันห้ามลบเด็ดขาด 100%)", perms: "-" },
+      { pkg: "com.miui.home", isSystem: true, risk: "SYSTEM", riskPercent: 0, sourceType: "SYSTEM", sourceLabel: "แอพระบบ (System ROM)", isSideload: false, isOfficialStore: false, installer: "system", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "⚙ แอพ System Launcher แท้ของระบบ (ป้องกันห้ามลบ 100%)", perms: "-" },
+      { pkg: "com.android.settings", isSystem: true, risk: "SYSTEM", riskPercent: 0, sourceType: "SYSTEM", sourceLabel: "แอพระบบ (System ROM)", isSideload: false, isOfficialStore: false, installer: "system", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "⚙ แอพตั้งค่าระบบ Android (ป้องกันห้ามลบ 100%)", perms: "-" },
+      { pkg: "com.google.android.gms", isSystem: true, risk: "SYSTEM", riskPercent: 0, sourceType: "SYSTEM", sourceLabel: "แอพระบบ (System ROM)", isSideload: false, isOfficialStore: false, installer: "system", confirmedAdware: false, autoRemove: false, isRogueLauncher: false, protected: true, reason: "⚙ Google Play Services (แอพระบบ ป้องกันห้ามลบ 100%)", perms: "-" }
     ];
 
     const PIPELINE_STEPS = [
@@ -844,10 +944,14 @@ export function initFixitShieledEngine(): () => void {
       const pkg = btn.dataset.quickdel;
       const item = detectedViruses.find(v => v.pkg === pkg);
       if (!item) return;
+      if (isStrictlyProtectedApp(item)) {
+        showToast(`${getClientProtectedLabel(getClientProtectedCategory(pkg) || (isClientOfficialStore(item.installer) ? "OFFICIAL_STORE" : "CUSTOMER_CORE"))}: ${pkg}`, "info");
+        return;
+      }
       if (btn.dataset.armed !== "1") {
         btn.dataset.armed = "1";
         btn.textContent = "ยืนยันลบ?";
-        showToast(`กดซ้ำอีกครั้งเพื่อยืนยันลบเฉพาะแอพโฆษณา ${pkg} (ไม่ลบแอพลูกค้า)`, "info");
+        showToast(`กดซ้ำอีกครั้งเพื่อยืนยันลบเฉพาะแอพโฆษณา ${pkg} (ไม่ลบแอพธนาคาร/กล้องวงจรปิด/สโตร์)`, "info");
         setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = "0"; btn.textContent = "ลบเดี่ยว"; } }, 4000);
         return;
       }
@@ -1231,46 +1335,51 @@ export function initFixitShieledEngine(): () => void {
           score += 75;
           reasons.push(`ตรงคำค้นไวรัส (${kw})`);
         }
-        const PROTECTED_PREFIXES = [
-          "com.google.", "com.android.", "com.samsung.", "com.sec.", "com.oppo.", "com.coloros.", "com.oplus.",
-          "com.vivo.", "com.bbk.", "com.miui.", "com.xiaomi.", "com.huawei.", "com.hihonor.", "com.realme.", "com.oneplus.",
-          "jp.naver.line.", "com.facebook.", "com.instagram.", "com.whatsapp", "com.zhiliaoapp.musically", "com.ss.android.ugc.",
-          "org.telegram.", "com.twitter.", "com.discord", "com.tencent.", "com.kasikorn.", "com.scb.", "ktbcs.netbank",
-          "com.ktb.", "com.bbl.", "com.krungsri.", "com.ttbbank.", "com.gsb.", "com.baac.", "com.truemoney.", "th.go.",
-          "com.shopee.", "com.lazada.", "com.grabtaxi.", "com.lineman.", "com.foodpanda.", "com.netflix.", "com.spotify.",
-          "com.microsoft.", "us.zoom.", "com.adobe.", "com.canva.", "com.ais.", "com.truecorp.", "th.co.dtac."
-        ];
-        const isWhitelisted = PROTECTED_PREFIXES.some(pf => pkg.toLowerCase().startsWith(pf));
-        const isExactHit = REAL_SIGS.exact.includes(pkg);
-        const isKwHit = !isWhitelisted && Boolean(kw);
+        const protCat = getClientProtectedCategory(pkg);
+        const fromOfficialStore = isClientOfficialStore(installer);
+        const isExactHit = !protCat && !fromOfficialStore && REAL_SIGS.exact.includes(pkg);
+        const isKwHit = !protCat && !fromOfficialStore && Boolean(kw);
         const overlayGranted = dump.includes("android.permission.SYSTEM_ALERT_WINDOW: granted=true");
-        const isHiddenSideloadAdware = !isWhitelisted && installer !== "com.android.vending" && launcherOut && !launcherOut.includes(pkg) && overlayGranted;
+        const isHiddenSideloadAdware = !protCat && !fromOfficialStore && launcherOut && !launcherOut.includes(pkg) && overlayGranted;
         const hasDeviceAdmin = adminOut.includes(pkg);
 
-        let risk = "SAFE";
+        let risk = "PROTECTED";
         let isProtected = true;
-        if (isExactHit || isKwHit || isHiddenSideloadAdware) {
+        let finalReason = "";
+        if (protCat) {
+          risk = "PROTECTED";
+          isProtected = true;
+          finalReason = getClientProtectedLabel(protCat);
+        } else if (fromOfficialStore) {
+          risk = "PROTECTED";
+          isProtected = true;
+          finalReason = getClientProtectedLabel("OFFICIAL_STORE");
+        } else if (isExactHit || isKwHit || isHiddenSideloadAdware) {
           risk = "HIGH";
           isProtected = false;
           if (isHiddenSideloadAdware) reasons.push("แอพโฆษณาแฝงซ่อนไอคอน + ซ้อนทับหน้าจอ");
-        } else if (isWhitelisted || installer === "com.android.vending") {
-          risk = "PROTECTED";
-          isProtected = true;
+          finalReason = reasons.join(" • ");
         } else {
           risk = "PROTECTED";
           isProtected = true;
-          reasons.push(`🛡 แอพ APK ผู้ใช้ติดตั้งเอง (${installer}) — ห้ามลบอัตโนมัติ`);
+          finalReason = `🛡 แอพ APK ผู้ใช้ที่ไม่ได้เด้งโฆษณา (${installer}) — ห้ามลบอัตโนมัติ`;
         }
 
         out.push({
           pkg,
           risk,
           protected: isProtected,
+          protectedCategory: protCat || (fromOfficialStore ? "OFFICIAL_STORE" : (isProtected ? "USER_APK" : null)),
+          isOfficialStore: fromOfficialStore,
+          isSideload: !fromOfficialStore,
+          sourceType: fromOfficialStore ? (installer === "com.android.vending" ? "PLAY_STORE" : "OEM_STORE") : "APK_SIDELOAD",
+          sourceLabel: fromOfficialStore ? (installer === "com.android.vending" ? "Google Play Store" : `ร้านค้าทางการ (${installer})`) : `ไฟล์ APK นอกสโตร์ (${installer})`,
           confirmedAdware: risk === "HIGH",
           autoRemove: risk === "HIGH",
+          isRogueLauncher: false,
           installer,
           hasDeviceAdmin,
-          reason: reasons.length ? reasons.join(" • ") : "🛡 แอพผู้ใช้ปลอดภัย (ป้องกันการลบอัตโนมัติ)",
+          reason: finalReason || "🛡 แอพผู้ใช้ปลอดภัย (ป้องกันการลบอัตโนมัติ)",
           perms: foundPerms.length ? foundPerms.join(", ") : "-"
         });
       }
@@ -1278,12 +1387,31 @@ export function initFixitShieledEngine(): () => void {
     }
 
     async function realUninstallPkg(serial, pkg, hasDeviceAdmin) {
+      const protCat = getClientProtectedCategory(pkg);
+      if (protCat) {
+        throw new Error(`${getClientProtectedLabel(protCat)}: ${pkg}`);
+      }
+      const cached = state.apps.find((a) => a.pkg === pkg);
+      if (cached && isStrictlyProtectedApp(cached)) {
+        const cCat = cached.protectedCategory || (isClientOfficialStore(cached.installer) ? "OFFICIAL_STORE" : "CUSTOMER_CORE");
+        throw new Error(`${getClientProtectedLabel(cCat)}: ${pkg}`);
+      }
       if (state.connectionSource === "ELECTRON" && hasElectron) {
         const res = await window.electronAPI.uninstallPackage({ serial, pkg });
         if (res && res.ok === false) throw new Error(res.error || "ถอนการติดตั้งไม่สำเร็จ");
         return true;
       }
       if (state.connectionSource === "WEBADB" && liveWebAdb) {
+        const sysCheck = await webAdbExec(`pm list packages -s ${pkg}`).catch(() => "");
+        if (sysCheck.split(/\r?\n/).some((l) => l.trim() === `package:${pkg}`)) {
+          throw new Error(`${getClientProtectedLabel("SYSTEM")}: ${pkg}`);
+        }
+        const instCheck = await webAdbExec(`pm list packages -i ${pkg}`).catch(() => "");
+        const instMatch = instCheck.match(/installer=([^\s]+)/);
+        const realInst = instMatch ? instMatch[1] : "";
+        if (isClientOfficialStore(realInst)) {
+          throw new Error(`${getClientProtectedLabel("OFFICIAL_STORE")}: ${pkg} (${realInst})`);
+        }
         await webAdbExec(`appops set ${pkg} SYSTEM_ALERT_WINDOW deny`).catch(() => {});
         if (hasDeviceAdmin) {
           const adminDump = await webAdbExec("dumpsys device_policy").catch(() => "");
@@ -1567,8 +1695,8 @@ export function initFixitShieledEngine(): () => void {
         renderPipelineSteps();
 
         // ==================== STEP 4/6: แสดงตัวเลขจำนวนไวรัส/โฆษณาที่ตรวจพบชัดเจน ก่อนเริ่มกำจัด ====================
-        const targets = state.apps.filter(a => (a.autoRemove === true || a.confirmedAdware === true) && !a.protected);
-        const protectedCount = state.apps.filter(a => a.protected).length;
+        const targets = state.apps.filter(a => (a.autoRemove === true || a.confirmedAdware === true) && !isStrictlyProtectedApp(a));
+        const protectedCount = state.apps.filter(a => isStrictlyProtectedApp(a)).length;
         const adwareOnlyCount = targets.filter(t => !t.isRogueLauncher).length;
         detectedViruses = targets.map(a => ({ ...a, status: "found" }));
         renderDetectedViruses();
@@ -1927,7 +2055,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shield Pro V2.8 เริ่มทำงานแล้ว (ระบบแก้ปัญหาเชื่อมต่ออัตโนมัติ 7 ขั้นตอน + หน้าเครื่องมือเครื่องรายเดือน + คู่มือเชื่อมต่อไม่ต้องเปิด Debug ทุกรุ่น)");
+    addLog("Fixit Shield Pro V2.9 เริ่มทำงานแล้ว (โหมดป้องกันขั้นสูงสุด: ห้ามลบแอปธนาคาร/TrueMoney/กล้องวงจรปิด/Play Store และร้านค้าทางการ 100%)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -2063,19 +2191,36 @@ export function initFixitShieledEngine(): () => void {
           return;
         }
         const top = caught[0];
+        // Strict guard: NEVER offer to delete banking, TrueMoney, CCTV, customer core, or official store apps!
+        let liveInstaller = "";
+        const cachedApp = state.apps.find(a => a.pkg === top.pkg);
+        if (cachedApp && cachedApp.installer) liveInstaller = cachedApp.installer;
+        if (!liveInstaller && state.connectionSource === "ELECTRON" && hasElectron && window.electronAPI.getPackageDetail && serial) {
+          const detail = await withTimeout(window.electronAPI.getPackageDetail({ serial, pkg: top.pkg }).catch(() => null), 4000, null);
+          if (detail && detail.installer) liveInstaller = detail.installer;
+        }
+        const protCat = getClientProtectedCategory(top.pkg);
+        const isFromStore = isClientOfficialStore(liveInstaller) || (cachedApp && (cachedApp.isOfficialStore || cachedApp.sourceType === "PLAY_STORE" || cachedApp.sourceType === "OEM_STORE"));
+        if (protCat || isFromStore) {
+          const label = getClientProtectedLabel(protCat || "OFFICIAL_STORE");
+          box.className = "p-3 rounded-xl bg-emerald-500/15 border-2 border-emerald-500/60 text-emerald-200 text-xs";
+          box.innerHTML = `<div class="font-bold text-emerald-300">${escapeAttr(label)}</div><div class="font-mono-code font-bold text-white break-all mt-0.5">${escapeAttr(top.pkg)}</div><div class="text-[11px] text-slate-300 mt-0.5">หน้าต่างนี้เป็นแอปสำคัญของลูกค้าหรือโหลดจากสโตร์ทางการ — ระบบล็อกปุ่มลบไว้แล้วเพื่อความปลอดภัย 100%</div>`;
+          showToast(`ป้องกันห้ามลบเด็ดขาด: ${top.pkg}`, "info");
+          return;
+        }
         box.className = "p-3 rounded-xl bg-rose-500/15 border-2 border-rose-500 flex flex-wrap items-center justify-between gap-2 text-xs";
         box.innerHTML = `
           <div class="min-w-0 flex-1">
-            <div class="font-bold text-rose-400">🚨 จับแอพที่กำลังเด้งบนหน้าจอได้แล้ว!</div>
-            <div class="font-mono-code font-bold text-white break-all mt-0.5">${top.pkg}</div>
-            <div class="text-[11px] text-slate-400">${top.source || "Active Pop-up Window"}</div>
+            <div class="font-bold text-rose-400">🚨 จับแอพโฆษณานอกสโตร์ที่กำลังเด้งบนหน้าจอได้แล้ว!</div>
+            <div class="font-mono-code font-bold text-white break-all mt-0.5">${escapeAttr(top.pkg)}</div>
+            <div class="text-[11px] text-slate-400">${escapeAttr(top.source || "Active Pop-up Window")}</div>
           </div>
-          <button id="deleteCaughtAdBtn" data-pkg="${top.pkg}" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shrink-0">
+          <button id="deleteCaughtAdBtn" data-pkg="${escapeAttr(top.pkg)}" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shrink-0">
             🗑 ลบแอพเด้งโฆษณานี้ทันที
           </button>
         `;
         if (!detectedViruses.some(v => v.pkg === top.pkg)) {
-          detectedViruses.unshift({ pkg: top.pkg, risk: "HIGH", protected: false, reason: "🚨 จับได้ขณะเด้งโฆษณาบนหน้าจอ", perms: "POPUP/OVERLAY", status: "found" });
+          detectedViruses.unshift({ pkg: top.pkg, risk: "HIGH", protected: false, installer: liveInstaller || "null", reason: "🚨 จับได้ขณะเด้งโฆษณาบนหน้าจอ", perms: "POPUP/OVERLAY", status: "found" });
           renderDetectedViruses();
         }
         showToast(`🚨 จับแอพโฆษณาบนหน้าจอได้แล้ว: ${top.pkg}`, "error");
@@ -2109,7 +2254,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shield-Pro-V2.8-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V2.9-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2268,13 +2413,13 @@ export function initFixitShieledEngine(): () => void {
       let url = (db.downloadUrl || "").trim();
       const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shield-Pro-V2.8-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V2.9-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.8-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V2.9-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -2614,14 +2759,14 @@ export function initFixitShieledEngine(): () => void {
 
     function normalizeAppMeta(a) {
       const isSys = Boolean(a.isSystem || a.risk === "SYSTEM" || a.sourceType === "SYSTEM");
-      const isSideload = typeof a.isSideload === "boolean"
-        ? a.isSideload
-        : (!isSys && a.installer && a.installer !== "com.android.vending" && !["com.oppo.market", "com.vivo.appstore", "com.xiaomi.market", "com.sec.android.app.samsungapps"].includes(a.installer));
-      const riskPercent = typeof a.riskPercent === "number"
-        ? a.riskPercent
-        : (a.risk === "HIGH" ? 90 : a.risk === "MEDIUM" ? 45 : 0);
-      const sourceLabel = a.sourceLabel || (isSys ? "แอพระบบ (System ROM)" : isSideload ? `ไฟล์ APK / นอก Play Store (${a.installer || "null"})` : "Google Play Store");
-      return { ...a, isSystem: isSys, isSideload, riskPercent, sourceLabel };
+      const fromOfficial = Boolean(a.isOfficialStore || a.sourceType === "PLAY_STORE" || a.sourceType === "OEM_STORE" || isClientOfficialStore(a.installer));
+      const isSideload = typeof a.isSideload === "boolean" ? a.isSideload : (!isSys && !fromOfficial);
+      const protCat = isSys ? "SYSTEM" : (getClientProtectedCategory(a.pkg) || (fromOfficial ? "OFFICIAL_STORE" : null));
+      const isProtected = Boolean(a.protected || protCat || fromOfficial || isSys);
+      const riskPercent = isProtected ? 0 : (typeof a.riskPercent === "number" ? a.riskPercent : (a.risk === "HIGH" ? 90 : a.risk === "MEDIUM" ? 45 : 0));
+      const sourceLabel = a.sourceLabel || (isSys ? "แอพระบบ (System ROM)" : fromOfficial ? (a.installer === "com.android.vending" ? "Google Play Store" : `ร้านค้าทางการ (${a.installer})`) : `ไฟล์ APK / นอกสโตร์ (${a.installer || "null"})`);
+      const reason = protCat && !String(a.reason || "").includes("ป้องกันห้ามลบ") ? getClientProtectedLabel(protCat) : (a.reason || "-");
+      return { ...a, isSystem: isSys, isSideload, isOfficialStore: fromOfficial, protected: isProtected, protectedCategory: a.protectedCategory || protCat, autoRemove: isProtected ? false : Boolean(a.autoRemove), riskPercent, sourceLabel, reason };
     }
 
     function captureBeforeAfterStats(phase, newlyRemoved = 0) {
@@ -2682,7 +2827,7 @@ export function initFixitShieledEngine(): () => void {
     function renderAppRowHtml(appRaw, selectedSet, modePrefix) {
       const a = normalizeAppMeta(appRaw);
       const checked = selectedSet.has(a.pkg) ? "checked" : "";
-      const canDelete = !a.protected && !a.isSystem;
+      const canDelete = !isStrictlyProtectedApp(a);
       const pct = a.riskPercent;
       const badgeCls = getRiskBadgeClass(pct);
       const barCls = getRiskBarColor(pct);
@@ -2725,8 +2870,9 @@ export function initFixitShieledEngine(): () => void {
 
     function renderAppCardHtml(a, selectedSet, mode) {
       const checked = selectedSet.has(a.pkg) ? "checked" : "";
-      const isThreat = (a.risk === "HIGH" || a.autoRemove);
-      const isHidden = (a.perms || "").includes("HIDDEN_ICON") || a.isRogueLauncher;
+      const isProt = isStrictlyProtectedApp(a);
+      const isThreat = !isProt && (a.risk === "HIGH" || a.autoRemove);
+      const isHidden = !isProt && ((a.perms || "").includes("HIDDEN_ICON") || a.isRogueLauncher);
       const borderClass = isThreat
         ? "app-card-red"
         : isHidden
@@ -2747,23 +2893,27 @@ export function initFixitShieledEngine(): () => void {
         : "from-sky-500 to-blue-600";
 
       const statusText = isThreat
-        ? `<span class="text-xs font-bold text-rose-400">🚨 ไวรัส/โฆษณาเด้ง (${a.riskPercent || 90}%)</span>`
+        ? `<span class="text-xs font-bold text-rose-400">🚨 โฆษณาเด้งนอกสโตร์ (${a.riskPercent || 90}%)</span>`
+        : a.protectedCategory === "BANK_WALLET"
+        ? `<span class="text-xs font-bold text-emerald-400">🛡 ธนาคาร/TrueMoney</span>`
+        : a.protectedCategory === "CCTV"
+        ? `<span class="text-xs font-bold text-emerald-400">🛡 กล้องวงจรปิด CCTV</span>`
+        : a.isOfficialStore
+        ? `<span class="text-xs font-bold text-emerald-400">🛡 สโตร์ทางการ (ห้ามลบ)</span>`
         : a.isSideload
-        ? `<span class="text-xs font-bold text-emerald-400">🛡 APK ผู้ใช้ (ห้ามลบอัตโนมัติ)</span>`
+        ? `<span class="text-xs font-bold text-emerald-400">🛡 APK ผู้ใช้ (ห้ามลบ)</span>`
         : a.isSystem
         ? `<span class="text-xs font-bold text-sky-400">⚙ แอพระบบ</span>`
-        : `<span class="text-xs font-bold text-emerald-400">ปกป้อง</span>`;
+        : `<span class="text-xs font-bold text-emerald-400">🛡 ปกป้อง 100%</span>`;
 
-      const rightAction = a.isSystem
-        ? `<span class="w-9 h-8 rounded-lg bg-[#162544] border border-[#2A416B] text-slate-300 flex items-center justify-center text-xs" title="แอพระบบ">🛡</span>`
-        : isThreat
-        ? `<button type="button" data-delpkg="${a.pkg}" class="app-del-btn w-9 h-8 rounded-lg bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center text-xs font-bold" title="ลบไวรัสนี้">🗑</button>`
-        : `<span class="w-9 h-8 rounded-lg bg-[#162544] border border-[#2A416B] text-emerald-400 flex items-center justify-center text-xs" title="ปกป้องแอพลูกค้า">🛡</span>`;
+      const rightAction = isThreat
+        ? `<button type="button" data-delpkg="${a.pkg}" class="app-del-btn w-9 h-8 rounded-lg bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center text-xs font-bold" title="ลบโฆษณาเด้งนี้">🗑</button>`
+        : `<span class="w-9 h-8 rounded-lg bg-[#162544] border border-[#2A416B] text-emerald-400 flex items-center justify-center text-xs" title="ป้องกันห้ามลบเด็ดขาด">🛡</span>`;
 
       return `
         <div class="app-card ${borderClass}">
           <div class="flex items-start gap-2.5">
-            ${a.isSystem ? "" : `<input type="checkbox" ${checked} data-chkpkg="${a.pkg}" data-chkmode="${mode}" class="app-select-chk mt-1 w-4 h-4 accent-rose-500 cursor-pointer shrink-0" />`}
+            ${isProt ? "" : `<input type="checkbox" ${checked} data-chkpkg="${a.pkg}" data-chkmode="${mode}" class="app-select-chk mt-1 w-4 h-4 accent-rose-500 cursor-pointer shrink-0" />`}
             <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${iconBg} text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow">
               ${initials}
             </div>
@@ -2830,7 +2980,7 @@ export function initFixitShieledEngine(): () => void {
     function selectThreatCheckboxesInDeepScan() {
       state.selectedDeepApps.clear();
       for (const a of state.apps.map(normalizeAppMeta)) {
-        if ((a.risk === "HIGH" || a.autoRemove) && !a.protected && !a.isSystem) {
+        if ((a.risk === "HIGH" || a.autoRemove) && !isStrictlyProtectedApp(a)) {
           state.selectedDeepApps.add(a.pkg);
         }
       }
@@ -2883,7 +3033,7 @@ export function initFixitShieledEngine(): () => void {
       document.getElementById("detailPermsList").textContent = a.perms || "-";
 
       const delBtn = document.getElementById("detailDeleteBtn");
-      const canDelete = !a.protected && !a.isSystem;
+      const canDelete = !isStrictlyProtectedApp(a);
       delBtn.disabled = !canDelete;
       delBtn.className = canDelete
         ? "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow"
@@ -2919,7 +3069,11 @@ export function initFixitShieledEngine(): () => void {
       let okCount = 0;
       for (const pkg of targets) {
         const obj = state.apps.find(a => a.pkg === pkg);
-        if (obj && (obj.protected || obj.isSystem)) continue;
+        if (isStrictlyProtectedApp(obj || { pkg })) {
+          const cat = (obj && obj.protectedCategory) || getClientProtectedCategory(pkg) || (isClientOfficialStore(obj?.installer) ? "OFFICIAL_STORE" : "CUSTOMER_CORE");
+          pushPipeFeed(`[PROTECTED] ข้ามการลบ (ห้ามลบเด็ดขาด): ${pkg} — ${getClientProtectedLabel(cat)}`);
+          continue;
+        }
         try {
           await realUninstallPkg(serial, pkg, !!obj?.hasDeviceAdmin);
           state.apps = state.apps.filter(a => a.pkg !== pkg);
@@ -4041,7 +4195,7 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ==================== V2.8 AUTO-REPAIR CONNECT, MONTHLY-PLAN WORKBENCH & NO-DEBUG GUIDES ====================
+    // ==================== V2.9 AUTO-REPAIR CONNECT, MONTHLY-PLAN WORKBENCH & NO-DEBUG GUIDES ====================
     const MONTHLY_DEBUG_GUIDES = {
       samsung: {
         title: "Samsung (เครื่องรายเดือน / Samsung Finance+ / Knox Guard)",
@@ -4802,7 +4956,7 @@ export function initFixitShieledEngine(): () => void {
         if (hint) hint.textContent = "วง Wi-Fi คอมพิวเตอร์: ใช้งานค้นหา IP:Port อัตโนมัติได้บนโปรแกรม Windows PC (ดาวน์โหลดด้านบน)";
         if (autoConnect) {
           setWifiAutoBadge("โหมดเว็บ", "warn");
-          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi/LAN ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.8) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
+          showWifiStatus("การค้นหา IP:Port อัตโนมัติและเชื่อม Wi-Fi/LAN ทันทีทำงานบนโปรแกรม Windows Desktop (Fixit Shield Pro V2.9) ครับ — เปิดหน้าคู่มือด้านบนเพื่อทำตาม 4 ขั้นตอนได้เลย", "info");
           showToast("กรุณาใช้โปรแกรม Windows Desktop เพื่อค้นหา IP:Port และเชื่อม Wi-Fi อัตโนมัติครับ", "info");
         }
         return;
@@ -4963,7 +5117,7 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ---- V2.8: 7-Step Auto-Repair Connect + FixitShieldPro-WiFi + Home QR Hub + Live Tools Matrix ----
+    // ---- V2.9: Strict Bank/TrueMoney/CCTV/Store Protection + 7-Step Auto-Repair Connect ----
     const WIFI_PROFILES_KEY = "fixit_wifi_adb_profiles_v1";
     const STARTUP_AUTOCONN_KEY = "fixit_wifi_startup_autoconnect_v1";
 
@@ -5714,7 +5868,7 @@ export function initFixitShieledEngine(): () => void {
       { title: "1. บูตเครื่องเข้า Safe Mode (โหมดปลอดภัย)", sub: "หยุดการทำงานของแอพโฆษณาเด้งชั่วคราวเพื่อให้กดลบได้ง่ายไม่โดนเด้งบังจอ" },
       { title: "2. ปิดสิทธิ์ผู้ดูแลอุปกรณ์ (Device Admin Apps)", sub: "การตั้งค่า → ความปลอดภัย → แอพผู้ดูแลอุปกรณ์ → ปิดสิทธิ์แอพแปลกปลอมที่ขึ้นสีเทา" },
       { title: "3. ปิดสิทธิ์การเข้าถึง (Accessibility) & แสดงทับแอพอื่น", sub: "ปิดสิทธิ์ของแอพไฟฉาย/Cleaner/ตัวเร่งความเร็วปลอมที่แอบเด้งโฆษณา" },
-      { title: "4. ถอนการติดตั้งแอพโฆษณา & ไอคอนใส/ไร้ชื่อ", sub: "การตั้งค่า → แอพ → ดูทั้งหมด → ลบแอพที่ลงล่าสุดหรือไม่คุ้น (เว้นแอพธนาคาร/LINE/ลูกค้า)" },
+      { title: "4. ถอนเฉพาะแอปโฆษณาเด้ง & ไอคอนใส/ไร้ชื่อ", sub: "ห้ามลบแอปธนาคารทุกแอป (รวมถึง TrueMoney), แอปกล้องวงจรปิด และแอปจาก Play Store/Store อื่นๆ โดยเด็ดขาด — ลบเฉพาะโฆษณาเด้งเท่านั้น" },
       { title: "5. คืนค่า Launcher ระบบเดิม", sub: "การตั้งค่า → แอพเริ่มต้น → แอพหน้าหลัก → เลือก One UI / System Launcher / Pixel Launcher แท้" },
       { title: "6. ล้างการแจ้งเตือนเว็บโฆษณา (Push Adware) & รีสตาร์ทปกติ", sub: "Chrome → การตั้งค่าเว็บไซต์ → การแจ้งเตือน → ปิดเว็บโฆษณาแปลกๆ แล้วรีสตาร์ทออกจาก Safe Mode" }
     ];
@@ -5783,7 +5937,7 @@ export function initFixitShieledEngine(): () => void {
 
     renderNoDbgChecklist();
 
-    // ==================== V2.8: LIVE 7-STEP AUTO-REPAIR & AVAILABLE TOOLS MATRIX ====================
+    // ==================== V2.9: LIVE 7-STEP AUTO-REPAIR & AVAILABLE TOOLS MATRIX ====================
     let autoHealSteps = [];
     let autoHealBusy = false;
     let lastAutoHealAt = 0;
@@ -5840,7 +5994,7 @@ export function initFixitShieledEngine(): () => void {
       if (!hasElectron || !window.electronAPI.autoRepairAndConnect) {
         const fakeLocalSteps = [
           { id: "network", label: "1. โหมดเว็บพรีวิว", status: "ok", detail: "UI และคู่มือพร้อมใช้งาน (การแก้ ADB/mDNS จริงทำงานบน Windows Desktop PC)", at: new Date().toLocaleTimeString("th-TH") },
-          { id: "bridge", label: "2. แนวทางใช้งานจริง", status: "warn", detail: "เปิดโปรแกรม Fixit Shield Pro V2.8 บน Windows PC เพื่อซ่อม ADB/mDNS, ปล่อย FixitShieldPro-WiFi และเชื่อมต่ออัตโนมัติ", at: new Date().toLocaleTimeString("th-TH") }
+          { id: "bridge", label: "2. แนวทางใช้งานจริง", status: "warn", detail: "เปิดโปรแกรม Fixit Shield Pro V2.9 บน Windows PC เพื่อซ่อม ADB/mDNS, ปล่อย FixitShieldPro-WiFi และเชื่อมต่ออัตโนมัติ", at: new Date().toLocaleTimeString("th-TH") }
         ];
         autoHealSteps = fakeLocalSteps;
         renderAutoHealSteps();
