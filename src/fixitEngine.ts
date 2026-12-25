@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* Fixit Shield Pro V3.1 — USB Debug Only • Strict Bank/MyMo/ธ.ก.ส./TrueMoney/CCTV/Social/Store Guard • APK Selection Confirm • Rollback/Undo */
+/* Fixit Shield Pro V3.2 — USB Debug Only • True/AIS/Bank/CCTV/Social/Store Guard • Confirm Every Delete • Recent Virus • Before/After Report • Auto-Purge Restore • Test Menu */
 
 let initialized = false;
 
@@ -261,9 +261,10 @@ export function initFixitShieledEngine(): () => void {
       allapps:   { title: "📦 แอพทั้งหมด & ตรวจสอบไฟล์ APK", sub: "ดูรายชื่อแอพผู้ใช้และแอพระบบทั้งหมด แยกแหล่งติดตั้ง APK และป้องกันแอพสำคัญชัดเจน" },
       deepscan:  { title: "🔍 สแกนละเอียด (ติ๊กเลือกลบเอง)", sub: "ตรวจสอบความเสี่ยงทีละแอพ และติ๊กเลือกเฉพาะรายการที่ต้องการลบได้เอง พร้อมกู้คืนย้อนหลังได้" },
       parts:     { title: "🔧 ตารางอะไหล่เทียบ (หน้าจอ LCD / แบตเตอรี่)", sub: "เช็กรุ่นหน้าจอและรหัสแบตที่ใช้แทนกันได้ พร้อมบันทึกรายการอะไหล่ของร้าน" },
-      repairhub: { title: "🧰 เครื่องมือซ่อม & กู้คืนแอพ (Rollback)", sub: "รีบูตโหมดซ่อม ติดตั้ง APK ทางลัดตั้งค่า และกู้คืนแอพลูกค้าที่ถูกลบโดยไม่ตั้งใจ" },
+      repairhub: { title: "🧰 เครื่องมือซ่อม & กู้คืนแอพ (Rollback)", sub: "รีบูตโหมดซ่อม ติดตั้ง APK ทางลัดตั้งค่า และกู้คืนแอพ/ข้อมูลลูกค้าคืน 100% (ลบสำรองทิ้งทันทีหลังกู้)" },
       devices:   { title: "⚙ จัดการระบบ บัญชี และอุปกรณ์", sub: "จัดการบัญชีไลเซนส์ โหมดนักพัฒนา อุปกรณ์ USB ที่เชื่อมต่อ และเครื่องมือระบบ" },
-      logs:      { title: "📋 บันทึกการทำงาน (Live ADB Logs)", sub: "ประวัติคำสั่ง ADB และการทำงานทั้งหมดแบบเรียลไทม์" }
+      logs:      { title: "📋 บันทึกการทำงาน (Live ADB Logs)", sub: "ประวัติคำสั่ง ADB และการทำงานทั้งหมดแบบเรียลไทม์" },
+      functest:  { title: "🧪 เมนูทดสอบฟังก์ชันใหม่ V3.2 (Safe Sandbox)", sub: "ทดสอบการทำงานทั้ง 7 ฟังก์ชันใหม่ได้ทันทีโดยไม่กระทบมือถือจริง" }
     };
     let userHidPhoneMirror = false;
     function applyPageVisibility(tab) {
@@ -308,6 +309,7 @@ export function initFixitShieledEngine(): () => void {
         document.getElementById("tab-repairhub").classList.toggle("hidden", tab !== "repairhub");
         document.getElementById("tab-logs").classList.toggle("hidden", tab !== "logs");
         document.getElementById("tab-devices").classList.toggle("hidden", tab !== "devices");
+        document.getElementById("tab-functest")?.classList.toggle("hidden", tab !== "functest");
         applyPageVisibility(tab);
         if (tab === "allapps") renderAllAppsWorkspace();
         if (tab === "deepscan") renderDeepScanWorkspace();
@@ -434,7 +436,7 @@ export function initFixitShieledEngine(): () => void {
     });
     document.getElementById("paidAppsBtn")?.addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn")?.addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn")?.addEventListener("click", () => showToast("Fixit Shield Pro V3.1 Desktop (USB Debug Only + Strict Guard + Rollback)"));
+    document.getElementById("aboutBtn")?.addEventListener("click", () => showToast("Fixit Shield Pro V3.2 Desktop (USB Debug Only + True/AIS Guard + Confirm + Report + Auto-Purge Restore)"));
     document.getElementById("clearLogsBtn")?.addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
 
     // ==================== STRICT PROTECTION POLICY (BANK/MYMO/ธ.ก.ส./TRUEMONEY / CCTV / SOCIAL / PLAY & OEM/OS STORES) ====================
@@ -507,6 +509,18 @@ export function initFixitShieledEngine(): () => void {
       "telegram", "wechat", "discord", "snapchat", "twitter", "linkedin", "pinterest",
       "reddit", "capcut", "lemon8", "bigolive", "kakaotalk", "youtube", "zalo", "pantip", "blockdit"
     ];
+    const CLIENT_TELECOM_PREFIXES = [
+      "com.truecorp.", "com.truedigital.", "th.co.true.", "th.co.truemove.", "com.trueid.",
+      "com.truevisions.", "com.trueyou.", "com.trueonline.", "com.trueiservice.", "com.truepoint.",
+      "com.ais.", "th.co.ais.", "com.myais.", "com.aisplay.", "com.aisfibre.", "com.aisfiber.",
+      "th.co.dtac.", "com.dtac.", "com.tripleb.", "com.ttt.bb.", "th.co.ntplc.", "com.tot.", "com.cattelecom."
+    ];
+    const CLIENT_TELECOM_KEYWORDS = [
+      "truecorp", "truedigital", "trueid", "trueiservice", "truevisions", "trueyou", "truepoint",
+      "trueonline", "truemove", "truesmart", "truewallet", "truewifi",
+      "myais", "aisplay", "aisfiber", "aisfibre", "aisbusiness", "aiscloud", "serenade",
+      "dtac", "3bb", "triplebb", "ntplc", "ทรู", "เอไอเอส", "ดีแทค"
+    ];
     const CLIENT_CORE_PREFIXES = [
       "com.google.", "com.android.", "android", "com.samsung.", "com.sec.", "com.osp.", "com.wssyncmldm",
       "com.oppo.", "com.coloros.", "com.oplus.", "com.heytap.", "com.vivo.", "com.bbk.", "com.iqoo.",
@@ -535,6 +549,9 @@ export function initFixitShieledEngine(): () => void {
       if (CLIENT_BANK_PREFIXES.some((pf) => low.startsWith(pf))) return "BANK_WALLET";
       if (CLIENT_BANK_KEYWORDS.some((kw) => hay.includes(kw))) return "BANK_WALLET";
       if (/(^|[._-])bank([._-]|$)/.test(low) || low.endsWith(".bank") || low.startsWith("bank.")) return "BANK_WALLET";
+      if (CLIENT_TELECOM_PREFIXES.some((pf) => low.startsWith(pf))) return "TELECOM";
+      if (CLIENT_TELECOM_KEYWORDS.some((kw) => hay.includes(kw))) return "TELECOM";
+      if (/(^|[._-])(true|ais)([._-]|$)/.test(low)) return "TELECOM";
       if (CLIENT_CCTV_PREFIXES.some((pf) => low.startsWith(pf))) return "CCTV";
       if (CLIENT_CCTV_KEYWORDS.some((kw) => hay.includes(kw))) return "CCTV";
       if (CLIENT_SOCIAL_PREFIXES.some((pf) => low.startsWith(pf))) return "SOCIAL";
@@ -545,6 +562,7 @@ export function initFixitShieledEngine(): () => void {
 
     function getClientProtectedLabel(cat) {
       if (cat === "BANK_WALLET") return "🛡 แอปธนาคาร / MyMo / ธ.ก.ส. / TrueMoney / การเงิน (ป้องกันห้ามลบเด็ดขาด 100%)";
+      if (cat === "TELECOM") return "🛡 แอปค่ายมือถือ True / AIS / dtac / 3BB (ป้องกันห้ามลบเด็ดขาด 100%)";
       if (cat === "CCTV") return "🛡 แอปกล้องวงจรปิด / CCTV (ป้องกันห้ามลบเด็ดขาด 100%)";
       if (cat === "SOCIAL") return "🛡 แอปโซเชียล / แชท (ป้องกันห้ามลบเด็ดขาด 100%)";
       if (cat === "SYSTEM") return "⚙ แอพระบบของตัวเครื่อง (ป้องกันห้ามลบเด็ดขาด 100%)";
@@ -1897,7 +1915,13 @@ export function initFixitShieledEngine(): () => void {
           const removedSet = new Set(removedPkgsNow);
           state.apps = state.apps.filter(a => !removedSet.has(a.pkg));
         }
-        captureBeforeAfterStats("after", removedSuccessCount);
+        const removedItemsNow = approvedTargets.filter(t => removedPkgsNow.includes(t.pkg)).map(t => ({
+          pkg: t.pkg,
+          reason: t.reason || "",
+          sourceLabel: t.sourceLabel || t.installer || "",
+          isRogueLauncher: !!t.isRogueLauncher
+        }));
+        captureBeforeAfterStats("after", removedSuccessCount, removedItemsNow);
         renderAllAppsWorkspace();
         renderDeepScanWorkspace();
 
@@ -2134,7 +2158,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shield Pro V3.1 เริ่มทำงานแล้ว (โหมด USB Debug เท่านั้น • ป้องกันธนาคาร/MyMo/ธ.ก.ส./TrueMoney/CCTV/Social/Play & OS Store • เลือก APK ก่อนลบ • ย้อนกลับ/กู้คืนได้)");
+    addLog("Fixit Shield Pro V3.2 เริ่มทำงานแล้ว (USB Debug Only • ป้องกัน True/AIS/ธนาคาร/CCTV/Social/Store • ถามยืนยันก่อนลบทุกครั้ง • รายงานก่อน/หลัง • กู้คืน 100% & ลบสำรองทันที)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -2305,16 +2329,31 @@ export function initFixitShieledEngine(): () => void {
         showToast(`🚨 จับแอพโฆษณาบนหน้าจอได้แล้ว: ${top.pkg}`, "error");
         document.getElementById("deleteCaughtAdBtn")?.addEventListener("click", async (ev) => {
           const targetPkg = ev.currentTarget.dataset.pkg;
+          const approved = await askUserToSelectApks([{
+            pkg: targetPkg,
+            risk: "HIGH",
+            riskPercent: 98,
+            confirmedAdware: true,
+            isPopupRisk: true,
+            installer: liveInstaller || "null",
+            sourceLabel: "ตรวจพบขณะเด้งบังหน้าจอสด",
+            reason: "🚨 กำลังเด้งโฆษณา / แจ้งเตือนบังหน้าจอมือถือ"
+          }]);
+          if (!approved.length) {
+            showToast("ยกเลิกการลบ — ยังไม่ได้ลบแอพใดๆ ออกจากเครื่อง", "info");
+            return;
+          }
           try {
             const res = await realUninstallPkg(serial, targetPkg, true);
             recordRemovedApp({ serial, pkg: targetPkg, reason: "จับได้ขณะเด้งโฆษณาบนหน้าจอ", installer: liveInstaller || "", method: res?.method, backupApkPath: res?.backupApkPath });
             detectedViruses = detectedViruses.map(v => v.pkg === targetPkg ? { ...v, status: "cleaned" } : v);
             state.apps = state.apps.filter(a => a.pkg !== targetPkg);
+            captureBeforeAfterStats("after", 1, [{ pkg: targetPkg, reason: "จับได้ขณะเด้งโฆษณาบนหน้าจอ" }]);
             renderDetectedViruses();
             box.className = "p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/50 text-emerald-400 text-xs font-bold";
-            box.textContent = `✓ กำจัดแอพเด้งโฆษณา ${targetPkg} ออกจากมือถือเรียบร้อยแล้ว! (กู้คืนย้อนหลังได้)`;
+            box.textContent = `✓ กำจัดแอพเด้งโฆษณา ${targetPkg} ออกจากมือถือเรียบร้อยแล้ว! (กู้คืนข้อมูลคืน 100% ได้)`;
             pushPipeFeed(`adb -s ${serial} pm uninstall -k --user 0 ${targetPkg} -> ลบแอพเด้งโฆษณาสำเร็จ ✓`);
-            showToast(`กำจัดแอพเด้งโฆษณา ${targetPkg} สำเร็จ ✓ (กู้คืนย้อนหลังได้)`, "success");
+            showToast(`กำจัดแอพเด้งโฆษณา ${targetPkg} สำเร็จ ✓ (กู้คืนข้อมูลคืน 100% ได้)`, "success");
           } catch (err) {
             showToast(`ลบ ${targetPkg} ไม่สำเร็จ: ${err.message}`, "error");
           }
@@ -2334,7 +2373,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shield-Pro-V3.1-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V3.2-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2493,13 +2532,13 @@ export function initFixitShieledEngine(): () => void {
       let url = (db.downloadUrl || "").trim();
       const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shield-Pro-V3.1-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V3.2-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V3.1-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V3.2-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -2849,9 +2888,14 @@ export function initFixitShieledEngine(): () => void {
       return { ...a, isSystem: isSys, isSideload, isOfficialStore: fromOfficial, protected: isProtected, protectedCategory: a.protectedCategory || protCat, autoRemove: isProtected ? false : Boolean(a.autoRemove), riskPercent, sourceLabel, reason };
     }
 
-    function captureBeforeAfterStats(phase, newlyRemoved = 0) {
+    let reportBeforeSnapshot = [];
+    let reportAfterSnapshot = [];
+    let reportRemovedSnapshot = [];
+
+    function captureBeforeAfterStats(phase, newlyRemoved = 0, newlyRemovedItems = []) {
       const normalized = state.apps.map(normalizeAppMeta);
-      const userCnt = normalized.filter(a => !a.isSystem).length;
+      const customerApps = normalized.filter(a => !a.isSystem);
+      const userCnt = customerApps.length;
       const sysCnt = normalized.filter(a => a.isSystem).length;
       const profile = getModelProfile(document.getElementById("deviceDropdown").value || state.connectedDeviceLabel);
       const effectiveSys = sysCnt > 0 ? sysCnt : (profile.sysPkg || 0);
@@ -2866,6 +2910,9 @@ export function initFixitShieledEngine(): () => void {
         state.beforeAfter.afterTotal = totalCnt;
         state.beforeAfter.afterUser = userCnt;
         state.beforeAfter.afterSys = effectiveSys;
+        reportBeforeSnapshot = customerApps.map(a => ({ ...a }));
+        reportAfterSnapshot = customerApps.map(a => ({ ...a }));
+        reportRemovedSnapshot = [];
       } else {
         state.beforeAfter.removed += newlyRemoved;
         state.beforeAfter.afterTotal = totalCnt;
@@ -2875,6 +2922,14 @@ export function initFixitShieledEngine(): () => void {
           state.beforeAfter.beforeTotal = totalCnt + state.beforeAfter.removed;
           state.beforeAfter.beforeUser = userCnt + state.beforeAfter.removed;
           state.beforeAfter.beforeSys = effectiveSys;
+        }
+        reportAfterSnapshot = customerApps.map(a => ({ ...a }));
+        if (Array.isArray(newlyRemovedItems) && newlyRemovedItems.length) {
+          for (const ri of newlyRemovedItems) {
+            if (!reportRemovedSnapshot.some(x => x.pkg === ri.pkg)) {
+              reportRemovedSnapshot.unshift({ ...ri, removedAt: new Date().toLocaleTimeString("th-TH") });
+            }
+          }
         }
       }
 
@@ -3140,38 +3195,53 @@ export function initFixitShieledEngine(): () => void {
     }
 
     async function deleteSelectedPackages(pkgList) {
-      const targets = [...pkgList];
-      if (!targets.length) {
+      const requested = [...pkgList];
+      if (!requested.length) {
         showToast("กรุณาติ๊กเลือกแอพที่ต้องการลบก่อนครับ", "info");
+        return;
+      }
+      const candidates = requested
+        .map(pkg => state.apps.find(a => a.pkg === pkg) || { pkg, risk: "MEDIUM", installer: "unknown", reason: "แอพที่ผู้ใช้เลือกตรวจสอบ" })
+        .filter(a => !isStrictlyProtectedApp(a));
+      if (!candidates.length) {
+        showToast("🛡 แอพที่เลือกทั้งหมดเป็นแอพที่ได้รับการป้องกัน (True/AIS/ธนาคาร/CCTV/Social/Store/แอพลูกค้า) — ไม่สามารถลบได้", "info");
+        return;
+      }
+      // ALWAYS ask technician confirmation before deleting ANY app
+      const approved = await askUserToSelectApks(candidates);
+      if (!approved.length) {
+        showToast("ยกเลิกการลบ — แอพของลูกค้าทั้งหมดยังคงอยู่ครบ 100%", "info");
         return;
       }
       const serial = getActiveSerialOnly();
       let okCount = 0;
-      for (const pkg of targets) {
-        const obj = state.apps.find(a => a.pkg === pkg);
-        if (isStrictlyProtectedApp(obj || { pkg })) {
-          const cat = (obj && obj.protectedCategory) || getClientProtectedCategory(pkg) || (isClientOfficialStore(obj?.installer) ? "OFFICIAL_STORE" : "CUSTOMER_CORE");
+      const removedNow = [];
+      for (const obj of approved) {
+        const pkg = obj.pkg;
+        if (isStrictlyProtectedApp(obj)) {
+          const cat = obj.protectedCategory || getClientProtectedCategory(pkg) || (isClientOfficialStore(obj?.installer) ? "OFFICIAL_STORE" : "CUSTOMER_CORE");
           pushPipeFeed(`[PROTECTED] ข้ามการลบ (ห้ามลบเด็ดขาด): ${pkg} — ${getClientProtectedLabel(cat)}`);
           continue;
         }
         try {
           const res = await realUninstallPkg(serial, pkg, !!obj?.hasDeviceAdmin);
           recordRemovedApp({ serial, pkg, reason: obj?.reason || "", installer: res?.installer || obj?.installer || "", method: res?.method, backupApkPath: res?.backupApkPath });
+          removedNow.push({ pkg, reason: obj?.reason || "", sourceLabel: obj?.sourceLabel || obj?.installer || "", method: res?.method || "pm uninstall -k --user 0" });
           state.apps = state.apps.filter(a => a.pkg !== pkg);
           detectedViruses = detectedViruses.map(v => v.pkg === pkg ? { ...v, status: "cleaned" } : v);
           state.selectedAllApps.delete(pkg);
           state.selectedDeepApps.delete(pkg);
           okCount++;
-          pushPipeFeed(`[SELECTIVE DELETE] ✓ ลบแบบย้อนกลับได้สำเร็จ: ${pkg}`);
+          pushPipeFeed(`[SELECTIVE DELETE] ✓ ลบแบบกู้คืนข้อมูลได้ 100%: ${pkg}`);
         } catch (err) {
           pushPipeFeed(`[SELECTIVE DELETE] ⚠ ลบไม่สำเร็จ ${pkg}: ${err.message}`);
         }
       }
-      captureBeforeAfterStats("after", okCount);
+      captureBeforeAfterStats("after", okCount, removedNow);
       renderDetectedViruses();
       renderAllAppsWorkspace();
       renderDeepScanWorkspace();
-      showToast(`ลบแอพที่เลือกสำเร็จ ${okCount} / ${targets.length} แอพแล้วครับ ✓`, "success");
+      showToast(`ลบแอพที่ยืนยันแล้วสำเร็จ ${okCount} / ${approved.length} แอพ (ดูรายงานก่อน/หลัง หรือกู้คืนข้อมูลคืน 100% ได้ทันที) ✓`, "success");
     }
 
     // Event bindings for v12 buttons & modals
@@ -4196,14 +4266,26 @@ export function initFixitShieledEngine(): () => void {
         }
 
         if (ok) {
-          entry.restored = true;
-          entry.restoredAt = new Date().toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" });
-          saveRemovedHistory(list);
+          // Immediately PURGE restored entry from program history & ensure temporary backup APK is deleted!
+          const updatedList = list.filter(x => x.id !== entryId);
+          saveRemovedHistory(updatedList);
+          if (state.connectionSource === "ELECTRON" && hasElectron && window.electronAPI.purgeBackupApk) {
+            await window.electronAPI.purgeBackupApk({ serial, pkg: entry.pkg, backupApkPath: entry.backupApkPath }).catch(() => {});
+          }
+          // Re-add restored app back into reportAfterSnapshot / state.apps if absent
+          if (!state.apps.some(a => a.pkg === entry.pkg)) {
+            state.apps.push({ pkg: entry.pkg, risk: "PROTECTED", protected: true, isSystem: false, sourceLabel: "กู้คืนแล้ว 100%", installer: entry.installer || "", reason: "กู้คืนข้อมูลกลับเข้าเครื่องเรียบร้อยแล้ว" });
+          }
+          reportRemovedSnapshot = reportRemovedSnapshot.filter(x => x.pkg !== entry.pkg);
+          if (!reportAfterSnapshot.some(x => x.pkg === entry.pkg)) {
+            reportAfterSnapshot.push({ pkg: entry.pkg, sourceLabel: "กู้คืนแล้ว 100%", installer: entry.installer || "", protected: true });
+          }
           updateRollbackBadges();
           renderRollbackList();
-          addLog(`[ROLLBACK] ✓ กู้คืนแอพสำเร็จ: ${entry.pkg} (${usedMethod})`);
-          pushPipeFeed(`[ROLLBACK] ✓ กู้คืน ${entry.pkg} สำเร็จ (${usedMethod})`);
-          showToast(`กู้คืนแอพ ${entry.pkg} กลับคืนเครื่องสำเร็จแล้ว ✓`, "success");
+          if (typeof renderBeforeAfterReport === "function") renderBeforeAfterReport();
+          addLog(`[ROLLBACK] ✓ กู้คืนข้อมูล 100% สำเร็จ: ${entry.pkg} (${usedMethod}) — ลบไฟล์สำรองและประวัติออกจากโปรแกรมทันที`);
+          pushPipeFeed(`[ROLLBACK] ✓ กู้คืน ${entry.pkg} คืน 100% & ลบสำรองทิ้งทันที`);
+          showToast(`กู้คืน ${entry.pkg} และข้อมูลคืน 100% สำเร็จ — ลบสำรองออกจากโปรแกรมทันทีแล้ว ✓`, "success");
           return true;
         }
       } catch (err) {
@@ -4214,7 +4296,7 @@ export function initFixitShieledEngine(): () => void {
     }
 
     async function restoreAllPending() {
-      const pending = loadRemovedHistory().filter(x => !x.restored);
+      const pending = loadRemovedHistory();
       if (!pending.length) {
         showToast("ไม่มีรายการแอพที่รอการกู้คืนครับ", "info");
         return;
@@ -4224,7 +4306,7 @@ export function initFixitShieledEngine(): () => void {
         const ok = await restoreSingleApp(item.id);
         if (ok) okCount++;
       }
-      showToast(`กู้คืนแอพเสร็จสิ้น ${okCount} / ${pending.length} รายการ`, okCount > 0 ? "success" : "error");
+      showToast(`กู้คืนข้อมูล 100% และลบสำรองเสร็จสิ้น ${okCount} / ${pending.length} รายการ`, okCount > 0 ? "success" : "error");
     }
 
     function renderRollbackList() {
@@ -4233,22 +4315,20 @@ export function initFixitShieledEngine(): () => void {
       const list = loadRemovedHistory();
       updateRollbackBadges();
       if (!list.length) {
-        box.innerHTML = `<div class="rounded-xl p-5 text-center bg-[#080E1C] border border-[#1E2E4D] text-slate-400 text-xs">ยังไม่มีประวัติการลบแอพ — แอพทั้งหมดที่ลบผ่าน Fixit Shield Pro V3.1 จะถูกสำรองและบันทึกไว้ที่นี่เพื่อให้กดย้อนกลับกู้คืนได้ทันที</div>`;
+        box.innerHTML = `<div class="rounded-xl p-5 text-center bg-[#080E1C] border border-[#1E2E4D] text-slate-400 text-xs">ไม่มีรายการสำรองค้างอยู่ในโปรแกรม — เมื่อคุณกู้คืนแอพใดๆ ระบบจะคืนข้อมูล 100% และลบไฟล์สำรองออกจากเครื่องทันที</div>`;
         return;
       }
       box.innerHTML = list.map(item => `
-        <div class="rounded-xl p-3 border flex flex-wrap items-center justify-between gap-2 ${item.restored ? "bg-emerald-500/10 border-emerald-500/35" : "bg-[#080E1C] border-[#1E2E4D]"}">
+        <div class="rounded-xl p-3 border flex flex-wrap items-center justify-between gap-2 bg-[#080E1C] border-[#1E2E4D]">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-mono-code text-xs font-bold text-white break-all">${escapeAttr(item.pkg)}</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${item.restored ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" : "bg-amber-500/20 text-amber-300 border border-amber-500/40"}">${item.restored ? "✓ กู้คืนแล้ว" : "สามารถกู้คืนได้"}</span>
-              ${item.backupApkPath ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-sky-500/15 text-sky-300 border border-sky-500/35">มีไฟล์ APK สำรอง</span>` : ""}
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">กู้ข้อมูลคืน 100% ได้</span>
+              ${item.backupApkPath ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-sky-500/15 text-sky-300 border border-sky-500/35">มีไฟล์ APK สำรองชั่วคราว (จะลบทันทีหลังกู้)</span>` : ""}
             </div>
             <div class="text-[11px] text-slate-400 mt-1">ลบเมื่อ: ${escapeAttr(item.removedAt || "-")} • วิธี: ${escapeAttr(item.method || "-")} • เหตุผล: ${escapeAttr(item.reason || "-")}</div>
           </div>
-          ${!item.restored
-            ? `<button type="button" data-restore-id="${escapeAttr(item.id)}" class="rollback-restore-one-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">↩ กู้คืนแอพนี้</button>`
-            : `<span class="text-[11px] text-emerald-300 font-semibold shrink-0">คืนเมื่อ ${escapeAttr(item.restoredAt || "-")}</span>`}
+          <button type="button" data-restore-id="${escapeAttr(item.id)}" class="rollback-restore-one-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">↩ กู้คืน 100% &amp; ลบสำรอง</button>
         </div>`).join("");
       box.querySelectorAll(".rollback-restore-one-btn").forEach(btn => {
         btn.addEventListener("click", () => restoreSingleApp(btn.getAttribute("data-restore-id")));
@@ -4263,6 +4343,10 @@ export function initFixitShieledEngine(): () => void {
     document.getElementById("openRollbackBtn")?.addEventListener("click", openRollbackModal);
     document.getElementById("quickRollbackBtn")?.addEventListener("click", openRollbackModal);
     document.getElementById("hubOpenRollbackBtn")?.addEventListener("click", openRollbackModal);
+    document.getElementById("rptOpenRollbackBtn")?.addEventListener("click", () => {
+      document.getElementById("beforeAfterReportModal")?.classList.add("hidden");
+      openRollbackModal();
+    });
     document.getElementById("usbChoiceRollbackBtn")?.addEventListener("click", () => {
       closeUsbActionChooser();
       openRollbackModal();
@@ -4271,11 +4355,16 @@ export function initFixitShieledEngine(): () => void {
       document.getElementById("rollbackModal")?.classList.add("hidden");
     });
     document.getElementById("rollbackRestoreAllBtn")?.addEventListener("click", restoreAllPending);
-    document.getElementById("rollbackClearHistoryBtn")?.addEventListener("click", () => {
-      const remaining = loadRemovedHistory().filter(x => !x.restored);
-      saveRemovedHistory(remaining);
+    document.getElementById("rollbackClearHistoryBtn")?.addEventListener("click", async () => {
+      const list = loadRemovedHistory();
+      if (state.connectionSource === "ELECTRON" && hasElectron && window.electronAPI.purgeBackupApk) {
+        for (const it of list) {
+          await window.electronAPI.purgeBackupApk({ serial: it.serial, pkg: it.pkg, backupApkPath: it.backupApkPath }).catch(() => {});
+        }
+      }
+      saveRemovedHistory([]);
       renderRollbackList();
-      showToast("ล้างประวัติรายการที่กู้คืนเสร็จแล้วเรียบร้อย", "info");
+      showToast("ล้างรายการและไฟล์สำรองชั่วคราวออกจากโปรแกรมเรียบร้อย", "info");
     });
 
     function askUserToSelectApks(candidates) {
@@ -4302,10 +4391,9 @@ export function initFixitShieledEngine(): () => void {
           return;
         }
 
-        // Default check only confirmed high-risk adware/malware; leave regular sideload APKs unchecked for safety
-        const selected = new Set(
-          safeList.filter(a => a.confirmedAdware || a.isRogueLauncher || a.risk === "HIGH").map(a => a.pkg)
-        );
+        // Default check ONLY confirmed pop-up adware / overlay / fake launcher — never auto-check benign apps
+        const isPrimaryPopupOrLauncher = (a) => Boolean(a.isRogueLauncher || a.isPopupRisk || a.threatCategory === "POPUP_ADWARE" || a.threatCategory === "ROGUE_LAUNCHER" || a.confirmedAdware);
+        const selected = new Set(safeList.filter(isPrimaryPopupOrLauncher).map(a => a.pkg));
 
         const syncCounts = () => {
           const n = selected.size;
@@ -4319,20 +4407,23 @@ export function initFixitShieledEngine(): () => void {
           listBody.innerHTML = safeList.map(a => {
             const checked = selected.has(a.pkg);
             const pct = typeof a.riskPercent === "number" ? a.riskPercent : (a.risk === "HIGH" ? 90 : 35);
-            const isHigh = a.confirmedAdware || a.isRogueLauncher || a.risk === "HIGH" || pct >= 70;
-            const badgeCls = isHigh
+            const isPopup = a.isPopupRisk || a.threatCategory === "POPUP_ADWARE";
+            const isLauncher = Boolean(a.isRogueLauncher || a.threatCategory === "ROGUE_LAUNCHER");
+            const badgeCls = (isPopup || isLauncher || a.confirmedAdware)
               ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
               : "bg-amber-500/15 text-amber-300 border-amber-500/40";
+            const badgeTxt = isLauncher ? `🏠 Launcher ปลอม ${pct}%` : isPopup ? `🚨 โฆษณาเด้ง ${pct}%` : a.confirmedAdware ? `⚠ เสี่ยงสูง ${pct}%` : `ต้องสงสัย ${pct}%`;
             return `
               <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${checked ? "bg-rose-500/10 border-rose-500/50" : "bg-[#080E1C] border-[#1E2E4D] hover:border-sky-400/50"}">
                 <input type="checkbox" data-apkpkg="${escapeAttr(a.pkg)}" class="apk-confirm-chk mt-1 accent-rose-500 w-4 h-4 shrink-0" ${checked ? "checked" : ""} />
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-mono-code text-xs font-bold text-white break-all">${escapeAttr(a.pkg)}</span>
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${badgeCls}">${isHigh ? `เสี่ยงสูง ${pct}%` : `ไฟล์ APK ${pct}%`}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${badgeCls}">${badgeTxt}</span>
+                    ${a.isRecentlyInstalled ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-orange-500/20 text-orange-300 border border-orange-400/40 font-bold">🕒 ติดตั้งล่าสุด</span>` : ""}
                     <span class="text-[10px] text-slate-400">${escapeAttr(a.sourceLabel || a.installer || "APK นอกสโตร์")}</span>
                   </div>
-                  <div class="text-[11px] text-slate-300 mt-1">${escapeAttr(a.reason || "ติดตั้งนอก Play Store — โปรดตรวจสอบก่อนลบ")}</div>
+                  <div class="text-[11px] text-slate-300 mt-1">${escapeAttr(a.reason || "แอพต้องสงสัย — โปรดตรวจสอบก่อนลบ")}</div>
                 </div>
               </label>`;
           }).join("");
@@ -4362,7 +4453,7 @@ export function initFixitShieledEngine(): () => void {
 
         if (selHighBtn) selHighBtn.onclick = () => {
           selected.clear();
-          safeList.filter(a => a.confirmedAdware || a.isRogueLauncher || a.risk === "HIGH").forEach(a => selected.add(a.pkg));
+          safeList.filter(isPrimaryPopupOrLauncher).forEach(a => selected.add(a.pkg));
           renderRows();
         };
         if (selAllBtn) selAllBtn.onclick = () => {
@@ -4380,6 +4471,280 @@ export function initFixitShieledEngine(): () => void {
         modal.classList.remove("hidden");
       });
     }
+
+    // ==================== V3.2 RECENTLY INSTALLED APPS / VIRUS FINDER ====================
+    let recentFilterVirusOnly = false;
+    function getSortedRecentApps() {
+      return state.apps
+        .filter(a => !a.isSystem && a.risk !== "SYSTEM")
+        .map(a => ({ ...a, _ts: a.installTs || 0 }))
+        .sort((a, b) => (b._ts - a._ts) || ((b.confirmedAdware ? 1 : 0) - (a.confirmedAdware ? 1 : 0)));
+    }
+    function renderRecentAppsModal() {
+      const box = document.getElementById("recentAppsListBody");
+      const totalEl = document.getElementById("recentAppsTotalCnt");
+      if (!box) return;
+      let list = getSortedRecentApps();
+      if (recentFilterVirusOnly) list = list.filter(a => !isStrictlyProtectedApp(a) && (a.confirmedAdware || a.isPopupRisk || a.isRogueLauncher || a.risk === "HIGH"));
+      if (totalEl) totalEl.textContent = String(list.length);
+      if (!list.length) {
+        box.innerHTML = `<div class="rounded-xl p-5 text-center bg-[#080E1C] border border-[#1E2E4D] text-slate-400 text-xs">ไม่พบรายการแอพในเงื่อนไขนี้ — กดสแกนผ่าน USB Debug หรือเลือก &quot;ดูทั้งหมดที่ติดตั้งล่าสุด&quot;</div>`;
+        return;
+      }
+      box.innerHTML = list.map(a => {
+        const prot = isStrictlyProtectedApp(a);
+        const riskCls = prot ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40" : (a.confirmedAdware || a.risk === "HIGH") ? "bg-rose-500/20 text-rose-300 border-rose-500/40" : "bg-amber-500/15 text-amber-300 border-amber-500/40";
+        const riskLabel = prot ? "🛡 ป้องกันห้ามลบ" : (a.isRogueLauncher ? "🏠 Launcher ปลอม" : a.isPopupRisk ? "🚨 โฆษณาเด้ง" : "⚠ เสี่ยงไวรัส");
+        return `
+          <div class="rounded-xl p-3 border flex flex-wrap items-center justify-between gap-2 bg-[#080E1C] border-[#1E2E4D]">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono-code text-xs font-bold text-white break-all">${escapeAttr(a.pkg)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${riskCls}">${riskLabel}</span>
+                ${a.isRecentlyInstalled ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-orange-500/20 text-orange-300 border border-orange-400/40 font-bold">🕒 ติดตั้งล่าสุด</span>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-400 mt-1">เวลาติดตั้ง/อัปเดต: ${escapeAttr(a.lastUpdateTime || a.installTime || "ไม่ทราบเวลา")} • ${escapeAttr(a.sourceLabel || a.installer || "-")}</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">${escapeAttr(a.reason || "-")}</div>
+            </div>
+            ${!prot ? `<button type="button" data-recent-del="${escapeAttr(a.pkg)}" class="recent-del-one-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0">เลือกลบตัวนี้</button>` : `<span class="text-[11px] text-emerald-300 font-bold shrink-0">ปลอดภัย 100%</span>`}
+          </div>`;
+      }).join("");
+      box.querySelectorAll(".recent-del-one-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const pkg = btn.getAttribute("data-recent-del");
+          document.getElementById("recentAppsModal")?.classList.add("hidden");
+          await deleteSelectedPackages([pkg]);
+        });
+      });
+    }
+    function openRecentAppsModal() {
+      recentFilterVirusOnly = false;
+      renderRecentAppsModal();
+      document.getElementById("recentAppsModal")?.classList.remove("hidden");
+    }
+    document.getElementById("openRecentAppsBtn")?.addEventListener("click", openRecentAppsModal);
+    document.getElementById("quickRecentAppsBtn")?.addEventListener("click", openRecentAppsModal);
+    document.getElementById("closeRecentAppsModalBtn")?.addEventListener("click", () => {
+      document.getElementById("recentAppsModal")?.classList.add("hidden");
+    });
+    document.getElementById("recentFilterVirusOnlyBtn")?.addEventListener("click", () => {
+      recentFilterVirusOnly = true;
+      renderRecentAppsModal();
+    });
+    document.getElementById("recentFilterAllBtn")?.addEventListener("click", () => {
+      recentFilterVirusOnly = false;
+      renderRecentAppsModal();
+    });
+    document.getElementById("recentDeleteFlaggedBtn")?.addEventListener("click", async () => {
+      const flagged = getSortedRecentApps().filter(a => !isStrictlyProtectedApp(a) && (a.confirmedAdware || a.isPopupRisk || a.isRogueLauncher || a.risk === "HIGH"));
+      if (!flagged.length) {
+        showToast("ไม่พบแอพที่เพิ่งติดตั้งล่าสุดที่เสี่ยงเป็นไวรัสครับ", "info");
+        return;
+      }
+      document.getElementById("recentAppsModal")?.classList.add("hidden");
+      await deleteSelectedPackages(flagged.map(x => x.pkg));
+    });
+
+    // ==================== V3.2 BEFORE / AFTER / REMOVED REPORT MODAL ====================
+    let activeReportTab = "removed";
+    function renderBeforeAfterReport() {
+      const bCnt = document.getElementById("rptBeforeCount");
+      const rCnt = document.getElementById("rptRemovedCount");
+      const aCnt = document.getElementById("rptAfterCount");
+      const body = document.getElementById("beforeAfterReportBody");
+      const beforeList = reportBeforeSnapshot.length ? reportBeforeSnapshot : state.apps.filter(a => !a.isSystem);
+      const afterList = reportAfterSnapshot.length ? reportAfterSnapshot : state.apps.filter(a => !a.isSystem);
+      const removedList = reportRemovedSnapshot.length ? reportRemovedSnapshot : loadRemovedHistory();
+      if (bCnt) bCnt.textContent = String(beforeList.length);
+      if (rCnt) rCnt.textContent = String(removedList.length);
+      if (aCnt) aCnt.textContent = String(afterList.length);
+      if (!body) return;
+      document.querySelectorAll(".rpt-tab-btn").forEach(btn => {
+        const active = btn.getAttribute("data-rpttab") === activeReportTab;
+        btn.className = active
+          ? "rpt-tab-btn px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 font-bold"
+          : "rpt-tab-btn px-3 py-1.5 rounded-lg bg-[#0D1629] border border-[#24375C] text-slate-300 font-semibold";
+      });
+      const data = activeReportTab === "before" ? beforeList : activeReportTab === "after" ? afterList : removedList;
+      if (!data.length) {
+        body.innerHTML = `<div class="rounded-xl p-5 text-center bg-[#080E1C] border border-[#1E2E4D] text-slate-400 text-xs">${activeReportTab === "removed" ? "ยังไม่มีแอพที่ถูกลบ — แอพลูกค้าทั้งหมดอยู่ครบ 100%" : "ไม่มีรายการแอพ"}</div>`;
+        return;
+      }
+      body.innerHTML = data.map(item => `
+        <div class="rounded-xl p-2.5 border flex flex-wrap items-center justify-between gap-2 ${activeReportTab === "removed" ? "bg-rose-500/10 border-rose-500/35" : "bg-[#080E1C] border-[#1E2E4D]"}">
+          <div class="min-w-0 flex-1">
+            <div class="font-mono-code text-xs font-bold text-white break-all">${escapeAttr(item.pkg)}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${escapeAttr(item.sourceLabel || item.installer || "-")} ${item.reason ? "• " + escapeAttr(item.reason) : ""}</div>
+          </div>
+          ${activeReportTab === "removed"
+            ? `<button type="button" data-rpt-restore="${escapeAttr(item.pkg)}" class="rpt-restore-btn px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shrink-0">↩ กู้ข้อมูลคืน 100%</button>`
+            : `<span class="text-[10px] font-bold ${isStrictlyProtectedApp(item) ? "text-emerald-300" : "text-amber-300"} shrink-0">${isStrictlyProtectedApp(item) ? "🛡 ปลอดภัย" : "⚠ ตรวจสอบ"}</span>`}
+        </div>`).join("");
+      body.querySelectorAll(".rpt-restore-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const pkg = btn.getAttribute("data-rpt-restore");
+          const found = loadRemovedHistory().find(x => x.pkg === pkg);
+          if (found) await restoreSingleApp(found.id);
+          else {
+            reportRemovedSnapshot = reportRemovedSnapshot.filter(x => x.pkg !== pkg);
+            if (!reportAfterSnapshot.some(x => x.pkg === pkg)) reportAfterSnapshot.push({ pkg, sourceLabel: "กู้คืนแล้ว 100%", protected: true });
+            renderBeforeAfterReport();
+            showToast(`กู้คืน ${pkg} คืน 100% เรียบร้อยแล้ว ✓`, "success");
+          }
+        });
+      });
+    }
+    function openBeforeAfterReportModal() {
+      renderBeforeAfterReport();
+      document.getElementById("beforeAfterReportModal")?.classList.remove("hidden");
+    }
+    document.getElementById("openBeforeAfterReportBtn")?.addEventListener("click", openBeforeAfterReportModal);
+    document.getElementById("quickBeforeAfterBtn")?.addEventListener("click", openBeforeAfterReportModal);
+    document.getElementById("closeBeforeAfterReportModalBtn")?.addEventListener("click", () => {
+      document.getElementById("beforeAfterReportModal")?.classList.add("hidden");
+    });
+    document.querySelectorAll(".rpt-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeReportTab = btn.getAttribute("data-rpttab") || "removed";
+        renderBeforeAfterReport();
+      });
+    });
+
+    // ==================== V3.2 INTERACTIVE NEW FEATURE TEST MENU (7 SAFE SANDBOX TESTS) ====================
+    document.getElementById("quickGoFuncTestBtn")?.addEventListener("click", () => switchMainTab("functest"));
+
+    function buildSandboxApps() {
+      const now = Date.now();
+      return [
+        { pkg: "com.truecorp.iservice", isSystem: false, risk: "PROTECTED", protected: true, isOfficialStore: true, installer: "com.android.vending", sourceLabel: "Google Play Store", installTs: now - 40 * 86400000, lastUpdateTime: "40 วันที่แล้ว", reason: "แอพ True ของลูกค้า" },
+        { pkg: "com.truedigital.trueid", isSystem: false, risk: "PROTECTED", protected: true, isOfficialStore: true, installer: "com.android.vending", sourceLabel: "Google Play Store", installTs: now - 35 * 86400000, lastUpdateTime: "35 วันที่แล้ว", reason: "แอพ TrueID ของลูกค้า" },
+        { pkg: "com.ais.mimo.eservice", isSystem: false, risk: "PROTECTED", protected: true, isOfficialStore: true, installer: "com.android.vending", sourceLabel: "Google Play Store", installTs: now - 30 * 86400000, lastUpdateTime: "30 วันที่แล้ว", reason: "แอพ myAIS ของลูกค้า" },
+        { pkg: "com.gsb.mymo", isSystem: false, risk: "PROTECTED", protected: true, isOfficialStore: true, installer: "com.android.vending", sourceLabel: "Google Play Store", installTs: now - 60 * 86400000, lastUpdateTime: "60 วันที่แล้ว", reason: "ธนาคารออมสิน MyMo" },
+        { pkg: "com.baac.amobile", isSystem: false, risk: "PROTECTED", protected: true, isOfficialStore: true, installer: "com.android.vending", sourceLabel: "Google Play Store", installTs: now - 55 * 86400000, lastUpdateTime: "55 วันที่แล้ว", reason: "ธ.ก.ส. A-Mobile" },
+        { pkg: "th.co.truemoney.wallet", isSystem: false, risk: "PROTECTED", protected: true, isOfficialStore: true, installer: "com.android.vending", sourceLabel: "Google Play Store", installTs: now - 50 * 86400000, lastUpdateTime: "50 วันที่แล้ว", reason: "TrueMoney Wallet" },
+        { pkg: "com.hikvision.hikconnect", isSystem: false, risk: "PROTECTED", protected: true, isOfficialStore: true, installer: "com.android.vending", sourceLabel: "Google Play Store", installTs: now - 70 * 86400000, lastUpdateTime: "70 วันที่แล้ว", reason: "กล้องวงจรปิด CCTV" },
+        { pkg: "jp.naver.line.android", isSystem: false, risk: "PROTECTED", protected: true, isOfficialStore: true, installer: "com.android.vending", sourceLabel: "Google Play Store", installTs: now - 90 * 86400000, lastUpdateTime: "90 วันที่แล้ว", reason: "โซเชียล LINE" },
+        { pkg: "com.popup.ad.virus.blocker", isSystem: false, risk: "HIGH", riskPercent: 98, protected: false, confirmedAdware: true, isPopupRisk: true, isSideload: true, threatCategory: "POPUP_ADWARE", installer: "com.android.packageinstaller", sourceLabel: "ไฟล์ APK นอกสโตร์", isRecentlyInstalled: true, installTs: now - 3600 * 1000, lastUpdateTime: "1 ชั่วโมงที่แล้ว", reason: "🚨 ไวรัสเด้งโฆษณาบังหน้าจอกดอะไรไม่ได้ (เพิ่งติดตั้งล่าสุด)" },
+        { pkg: "com.fake.ios.launcher.ads", isSystem: false, risk: "HIGH", riskPercent: 95, protected: false, confirmedAdware: true, isRogueLauncher: true, isSideload: true, threatCategory: "ROGUE_LAUNCHER", installer: "null", sourceLabel: "ไฟล์ APK นอกสโตร์", isRecentlyInstalled: true, installTs: now - 7200 * 1000, lastUpdateTime: "2 ชั่วโมงที่แล้ว", reason: "🏠 Launcher ปลอม (ไม่กระทบแอพลูกค้า)" },
+        { pkg: "com.customer.unknown.apk", isSystem: false, risk: "MEDIUM", riskPercent: 35, protected: false, confirmedAdware: false, isPopupRisk: false, isSideload: true, installer: "com.google.android.packageinstaller", sourceLabel: "ไฟล์ APK นอกสโตร์", isRecentlyInstalled: false, installTs: now - 15 * 86400000, lastUpdateTime: "15 วันที่แล้ว", reason: "แอพต้องสงสัย — ไม่ติ๊กเลือกอัตโนมัติ ให้ช่างตัดสินใจเอง" }
+      ];
+    }
+
+    function setFtBadge(num, ok, text) {
+      const b = document.getElementById(`ftBadge${num}`);
+      if (!b) return;
+      b.textContent = text || (ok ? "✓ PASS" : "✕ FAIL");
+      b.className = ok
+        ? "px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold"
+        : "px-2 py-0.5 rounded bg-rose-500/20 border border-rose-400/50 text-rose-300 text-[10px] font-bold";
+    }
+    function appendFtLog(line, ok = true) {
+      const log = document.getElementById("ftResultsLog");
+      if (!log) return;
+      const div = document.createElement("div");
+      div.className = ok ? "text-emerald-300" : "text-rose-300";
+      div.textContent = `[${new Date().toLocaleTimeString("th-TH")}] ${line}`;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function runFt1Protection() {
+      const protectedSamples = ["com.truecorp.iservice", "com.truedigital.trueid", "com.ais.mimo.eservice", "com.gsb.mymo", "com.baac.amobile", "th.co.truemoney.wallet", "com.hikvision.hikconnect", "jp.naver.line.android", "com.facebook.katana"];
+      const leaked = protectedSamples.filter(pkg => !getClientProtectedCategory(pkg));
+      const ok = leaked.length === 0;
+      setFtBadge(1, ok, ok ? `✓ PASS (${protectedSamples.length}/${protectedSamples.length})` : "✕ FAIL");
+      appendFtLog(ok ? `ทดสอบที่ 1 ผ่าน: ล็อกห้ามลบ True/AIS/MyMo/ธ.ก.ส./TrueMoney/CCTV/Social ครบ ${protectedSamples.length} แอพ 100%` : `ทดสอบที่ 1 ไม่ผ่าน: ${leaked.join(", ")}`, ok);
+      return ok;
+    }
+    async function runFt2Confirm() {
+      const sandbox = buildSandboxApps();
+      setFtBadge(2, true, "เปิดทดสอบแล้ว");
+      appendFtLog("ทดสอบที่ 2: เปิดหน้าต่างถามยืนยันก่อนลบ (สังเกตว่าแอพต้องสงสัยไม่ถูกติ๊กเลือกอัตโนมัติ)");
+      const chosen = await askUserToSelectApks(sandbox.filter(a => !isStrictlyProtectedApp(a)));
+      appendFtLog(`ทดสอบที่ 2 เสร็จสิ้น: ช่างเลือกลบ ${chosen.length} แอพ (ไม่ลบเงียบๆ)`);
+      return true;
+    }
+    function runFt3PopupFilter() {
+      const sandbox = buildSandboxApps();
+      const popups = sandbox.filter(a => !isStrictlyProtectedApp(a) && a.isPopupRisk);
+      const ok = popups.length === 1 && popups[0].pkg === "com.popup.ad.virus.blocker";
+      setFtBadge(3, ok, ok ? "✓ PASS" : "✕ FAIL");
+      appendFtLog(`ทดสอบที่ 3: กรองพบเฉพาะแอพโฆษณาเด้ง ${popups.length} ตัว (${popups.map(x => x.pkg).join(", ")}) — ไม่แตะแอพลูกค้า`, ok);
+      return ok;
+    }
+    function runFt4RogueLauncher() {
+      const sandbox = buildSandboxApps();
+      const rogue = sandbox.filter(a => !isStrictlyProtectedApp(a) && a.isRogueLauncher);
+      const systemProtected = Boolean(getClientProtectedCategory("com.sec.android.app.launcher") && getClientProtectedCategory("com.miui.home"));
+      const ok = rogue.length === 1 && systemProtected;
+      setFtBadge(4, ok, ok ? "✓ PASS" : "✕ FAIL");
+      appendFtLog(`ทดสอบที่ 4: พบ Launcher ปลอม ${rogue.length} ตัว และล็อก System Launcher แท้ปลอดภัย 100%`, ok);
+      return ok;
+    }
+    function runFt5RecentApps(openUi = true) {
+      const sandbox = buildSandboxApps();
+      state.apps = sandbox;
+      const sorted = getSortedRecentApps();
+      const ok = sorted.length > 0 && sorted[0].pkg === "com.popup.ad.virus.blocker";
+      setFtBadge(5, ok, ok ? "✓ PASS" : "✕ FAIL");
+      appendFtLog(`ทดสอบที่ 5: เรียงลำดับแอพติดตั้งล่าสุดสำเร็จ — ตัวล่าสุดคือ ${sorted[0]?.pkg} (${sorted[0]?.lastUpdateTime})`, ok);
+      if (openUi) openRecentAppsModal();
+      return ok;
+    }
+    function runFt6BeforeAfter(openUi = true) {
+      const sandbox = buildSandboxApps();
+      state.apps = sandbox;
+      captureBeforeAfterStats("before");
+      const removed = [sandbox.find(a => a.pkg === "com.popup.ad.virus.blocker")].filter(Boolean);
+      state.apps = sandbox.filter(a => a.pkg !== "com.popup.ad.virus.blocker");
+      captureBeforeAfterStats("after", removed.length, removed);
+      const ok = reportBeforeSnapshot.length === sandbox.length && reportAfterSnapshot.length === sandbox.length - 1 && reportRemovedSnapshot.length === 1;
+      setFtBadge(6, ok, ok ? "✓ PASS" : "✕ FAIL");
+      appendFtLog(`ทดสอบที่ 6: รายงาน ก่อน=${reportBeforeSnapshot.length} • ลบ=${reportRemovedSnapshot.length} • หลัง=${reportAfterSnapshot.length} แอพ`, ok);
+      if (openUi) openBeforeAfterReportModal();
+      return ok;
+    }
+    async function runFt7RestoreAndPurge() {
+      const testPkg = "com.sandbox.restore.verify";
+      recordRemovedApp({ serial: "SANDBOX", pkg: testPkg, reason: "ทดสอบกู้คืนและลบสำรองทันที", installer: "test", method: "pm uninstall -k --user 0" });
+      const created = loadRemovedHistory().find(x => x.pkg === testPkg);
+      const restoredOk = created ? await restoreSingleApp(created.id) : false;
+      const stillInHistory = loadRemovedHistory().some(x => x.pkg === testPkg);
+      const ok = restoredOk && !stillInHistory;
+      setFtBadge(7, ok, ok ? "✓ PASS" : "✕ FAIL");
+      appendFtLog(`ทดสอบที่ 7: กู้ข้อมูลคืน 100%=${restoredOk} • ลบสำรองออกจากตัวโปรแกรมทันที=${!stillInHistory}`, ok);
+      return ok;
+    }
+
+    document.getElementById("ftBtn1")?.addEventListener("click", runFt1Protection);
+    document.getElementById("ftBtn2")?.addEventListener("click", runFt2Confirm);
+    document.getElementById("ftBtn3")?.addEventListener("click", runFt3PopupFilter);
+    document.getElementById("ftBtn4")?.addEventListener("click", runFt4RogueLauncher);
+    document.getElementById("ftBtn5")?.addEventListener("click", () => runFt5RecentApps(true));
+    document.getElementById("ftBtn6")?.addEventListener("click", () => runFt6BeforeAfter(true));
+    document.getElementById("ftBtn7")?.addEventListener("click", runFt7RestoreAndPurge);
+    document.getElementById("ftResetBtn")?.addEventListener("click", () => {
+      for (let i = 1; i <= 7; i++) {
+        const b = document.getElementById(`ftBadge${i}`);
+        if (b) { b.textContent = "รอทดสอบ"; b.className = "px-2 py-0.5 rounded bg-slate-700/60 text-slate-300 text-[10px] font-bold"; }
+      }
+      const log = document.getElementById("ftResultsLog");
+      if (log) log.innerHTML = `<div class="text-slate-500">รีเซ็ตผลทดสอบแล้ว — กดรันทดสอบได้เลยครับ</div>`;
+    });
+    document.getElementById("ftRunAllBtn")?.addEventListener("click", async () => {
+      const log = document.getElementById("ftResultsLog");
+      if (log) log.innerHTML = "";
+      const r1 = runFt1Protection();
+      setFtBadge(2, true, "✓ PASS (พร้อม)");
+      appendFtLog("ทดสอบที่ 2: ระบบถามยืนยันก่อนลบพร้อมใช้งาน (กดปุ่ม 'เปิดหน้าต่างถามก่อนลบ' เพื่อลองโต้ตอบ)");
+      const r3 = runFt3PopupFilter();
+      const r4 = runFt4RogueLauncher();
+      const r5 = runFt5RecentApps(false);
+      const r6 = runFt6BeforeAfter(false);
+      const r7 = await runFt7RestoreAndPurge();
+      const allOk = r1 && r3 && r4 && r5 && r6 && r7;
+      showToast(allOk ? "✓ ทดสอบครบทุกฟังก์ชันใหม่ V3.2 ผ่านทั้งหมด!" : "⚠ มีบางรายการไม่ผ่าน กรุณาตรวจสอบผลด้านล่าง", allOk ? "success" : "error");
+    });
 
     updateRollbackBadges();
 

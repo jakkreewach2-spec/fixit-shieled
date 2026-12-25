@@ -99,6 +99,21 @@ const PROTECTED_SOCIAL_KEYWORDS = [
   "reddit", "capcut", "lemon8", "bigolive", "kakaotalk", "youtube", "zalo", "pantip", "blockdit"
 ];
 
+// แอพค่ายมือถือและอินเทอร์เน็ตของลูกค้า (True, AIS, dtac, 3BB, NT ฯลฯ — ห้ามลบโดยเด็ดขาด 100%)
+const PROTECTED_TELECOM_PREFIXES = [
+  "com.truecorp.", "com.truedigital.", "th.co.true.", "th.co.truemove.", "com.trueid.",
+  "com.truevisions.", "com.trueyou.", "com.trueonline.", "com.trueiservice.", "com.truepoint.",
+  "com.ais.", "th.co.ais.", "com.myais.", "com.aisplay.", "com.aisfibre.", "com.aisfiber.",
+  "th.co.dtac.", "com.dtac.", "com.tripleb.", "com.ttt.bb.", "th.co.ntplc.", "com.tot.", "com.cattelecom."
+];
+
+const PROTECTED_TELECOM_KEYWORDS = [
+  "truecorp", "truedigital", "trueid", "trueiservice", "truevisions", "trueyou", "truepoint",
+  "trueonline", "truemove", "truesmart", "truewallet", "truewifi",
+  "myais", "aisplay", "aisfiber", "aisfibre", "aisbusiness", "aiscloud", "serenade",
+  "dtac", "3bb", "triplebb", "ntplc", "ทรู", "เอไอเอส", "ดีแทค"
+];
+
 // รายชื่อ System Launcher แท้ของแต่ละยี่ห้อ (ห้ามลบเด็ดขาด)
 const SYSTEM_LAUNCHERS = new Set([
   "com.miui.home", "com.mi.android.globallauncher", "com.miui.securitycenter",
@@ -146,6 +161,9 @@ function getProtectedCategory(pkg, label = "") {
   if (PROTECTED_BANK_PREFIXES.some((pf) => low.startsWith(pf))) return "BANK_WALLET";
   if (PROTECTED_BANK_KEYWORDS.some((kw) => hay.includes(kw))) return "BANK_WALLET";
   if (/(^|[._-])bank([._-]|$)/.test(low) || low.endsWith(".bank") || low.startsWith("bank.")) return "BANK_WALLET";
+  if (PROTECTED_TELECOM_PREFIXES.some((pf) => low.startsWith(pf))) return "TELECOM";
+  if (PROTECTED_TELECOM_KEYWORDS.some((kw) => hay.includes(kw))) return "TELECOM";
+  if (/(^|[._-])(true|ais)([._-]|$)/.test(low)) return "TELECOM";
   if (PROTECTED_CCTV_PREFIXES.some((pf) => low.startsWith(pf))) return "CCTV";
   if (PROTECTED_CCTV_KEYWORDS.some((kw) => hay.includes(kw))) return "CCTV";
   if (PROTECTED_SOCIAL_PREFIXES.some((pf) => low.startsWith(pf))) return "SOCIAL";
@@ -157,6 +175,7 @@ function getProtectedCategory(pkg, label = "") {
 
 function getProtectedLabel(category) {
   if (category === "BANK_WALLET") return "🛡 แอปธนาคาร (MyMo/ธ.ก.ส./K PLUS/SCB/TrueMoney ฯลฯ — ห้ามลบเด็ดขาด 100%)";
+  if (category === "TELECOM") return "🛡 แอปค่ายมือถือ True / AIS / dtac / 3BB (ป้องกันห้ามลบเด็ดขาด 100%)";
   if (category === "CCTV") return "🛡 แอปกล้องวงจรปิด / CCTV (ป้องกันห้ามลบเด็ดขาด 100%)";
   if (category === "SOCIAL") return "🛡 แอปโซเชียล / แชท (Facebook/LINE/TikTok/IG/YouTube ฯลฯ — ห้ามลบเด็ดขาด 100%)";
   if (category === "SYSTEM") return "⚙ แอพระบบของตัวเครื่อง (ป้องกันห้ามลบเด็ดขาด 100%)";
@@ -887,7 +906,31 @@ async function uninstallPackage(serial, pkg) {
   throw new Error(lastErr || disOut || "ถอนการติดตั้งไม่สำเร็จ (แพ็กเกจยังอยู่ในเครื่อง)");
 }
 
-// Rollback / Restore accidentally removed customer apps via USB Debug
+function purgeBackupApk(serial, pkg, backupApkPath = null) {
+  let purged = false;
+  try {
+    const safePkg = String(pkg || "").replace(/[^a-zA-Z0-9._-]/g, "_");
+    const candidates = new Set();
+    if (backupApkPath) candidates.add(backupApkPath);
+    if (serial && safePkg) candidates.add(path.join(getBackupDir(serial), `${safePkg}.apk`));
+    for (const filePath of candidates) {
+      if (filePath && fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+        purged = true;
+      }
+    }
+    if (serial) {
+      const dir = getBackupDir(serial);
+      if (fs.existsSync(dir) && fs.readdirSync(dir).length === 0) {
+        fs.rmdirSync(dir);
+      }
+    }
+  } catch (_) {}
+  return purged;
+}
+
+// Rollback / Restore accidentally removed customer apps via USB Debug (100% data preserved when removed with -k --user 0)
+// Immediately deletes temporary backup APK from PC after successful restore (do not keep customer app copies on PC!)
 async function restoreRemovedPackage(serial, pkg, method = "", backupApkPath = null) {
   if (!serial || !pkg) throw new Error("ไม่พบ Serial หรือชื่อแพ็กเกจที่ต้องการกู้คืน");
 
@@ -895,11 +938,12 @@ async function restoreRemovedPackage(serial, pkg, method = "", backupApkPath = n
   if (String(method || "").includes("disable-user")) {
     const enOut = await runAdb(["-s", serial, "shell", "pm", "enable", "--user", "0", pkg], 6000).catch((e) => e.message || "");
     if (enOut.toLowerCase().includes("enabled") || enOut.includes("new state")) {
-      return { ok: true, method: "pm enable --user 0", output: enOut };
+      const backupPurged = purgeBackupApk(serial, pkg, backupApkPath);
+      return { ok: true, method: "pm enable --user 0", dataPreserved: true, backupPurged, output: enOut };
     }
   }
 
-  // 2) Try Android built-in install-existing rollback (works when removed with --user 0)
+  // 2) Try Android built-in install-existing rollback (restores app + 100% of original app data when removed with -k --user 0)
   const restoreCmds = [
     { method: "cmd package install-existing", args: ["-s", serial, "shell", "cmd", "package", "install-existing", "--user", "0", pkg] },
     { method: "cmd package install-existing", args: ["-s", serial, "shell", "cmd", "package", "install-existing", pkg] },
@@ -913,12 +957,13 @@ async function restoreRemovedPackage(serial, pkg, method = "", backupApkPath = n
     if (/installed|enabled|success/i.test(out)) {
       const present = await isPackageStillInstalled(serial, pkg);
       if (present) {
-        return { ok: true, method: rc.method, output: out };
+        const backupPurged = purgeBackupApk(serial, pkg, backupApkPath);
+        return { ok: true, method: rc.method, dataPreserved: true, backupPurged, output: out };
       }
     }
   }
 
-  // 3) Fallback: reinstall from local backed-up APK file on PC
+  // 3) Fallback: reinstall from local backed-up APK file on PC, then DELETE the temporary backup immediately!
   const safePkg = String(pkg).replace(/[^a-zA-Z0-9._-]/g, "_");
   const candidatePath = backupApkPath && fs.existsSync(backupApkPath)
     ? backupApkPath
@@ -926,7 +971,8 @@ async function restoreRemovedPackage(serial, pkg, method = "", backupApkPath = n
   if (candidatePath && fs.existsSync(candidatePath)) {
     const instOut = await runAdb(["-s", serial, "install", "-r", candidatePath], 30000).catch((e) => e.message || "");
     if (instOut.includes("Success")) {
-      return { ok: true, method: "adb install -r (APK Backup)", output: instOut };
+      const backupPurged = purgeBackupApk(serial, pkg, candidatePath);
+      return { ok: true, method: "adb install -r (APK Backup)", dataPreserved: true, backupPurged, output: instOut };
     }
     lastErr = instOut || lastErr;
   }
@@ -982,7 +1028,7 @@ async function scanAllPackages(serial, onProgress = null) {
 
   emit({ phase: "init", message: `โหลดฐานข้อมูลไวรัส ${db.totalSignatures.toLocaleString()} รายการสำเร็จ • กำลังดึงรายชื่อแอพผู้ใช้และแอพระบบ...` });
 
-  const [rawUser, rawSys, adminOut, launcherOut, activePopups, overlayQueryOut, overlayDumpOut, accServicesOut, reqInstallOut, notifListenerOut] = await Promise.all([
+  const [rawUser, rawSys, adminOut, launcherOut, activePopups, overlayQueryOut, overlayDumpOut, accServicesOut, reqInstallOut, notifListenerOut, dumpsysPkgsOut] = await Promise.all([
     runAdb(["-s", serial, "shell", "pm", "list", "packages", "-3", "-i"], 10000),
     runAdb(["-s", serial, "shell", "pm", "list", "packages", "-s", "-i"], 10000).catch(() => ""),
     runAdb(["-s", serial, "shell", "dumpsys", "device_policy"], 6000).catch(() => ""),
@@ -993,7 +1039,36 @@ async function scanAllPackages(serial, onProgress = null) {
     runAdb(["-s", serial, "shell", "settings", "get", "secure", "enabled_accessibility_services"], 4000).catch(() => ""),
     runAdb(["-s", serial, "shell", "cmd", "appops", "query-op", "--user", "0", "REQUEST_INSTALL_PACKAGES", "allow"], 4000).catch(() => ""),
     runAdb(["-s", serial, "shell", "settings", "get", "secure", "enabled_notification_listeners"], 4000).catch(() => ""),
+    runAdb(["-s", serial, "shell", "dumpsys", "package", "packages"], 9000).catch(() => ""),
   ]);
+
+  // Parse real firstInstallTime / lastUpdateTime for every package to locate recently installed virus apps
+  const installTimeMap = new Map();
+  if (dumpsysPkgsOut) {
+    let curPkg = null;
+    for (const ln of dumpsysPkgsOut.split(/\r?\n/)) {
+      const pm = ln.match(/^\s*Package\s+\[([^\]]+)\]/);
+      if (pm) { curPkg = pm[1].trim(); continue; }
+      if (!curPkg) continue;
+      const fit = ln.match(/firstInstallTime=([0-9-]+\s+[0-9:]+)/);
+      if (fit) {
+        const entry = installTimeMap.get(curPkg) || {};
+        entry.firstInstallTime = fit[1];
+        const ts = Date.parse(fit[1].replace(" ", "T"));
+        if (!Number.isNaN(ts)) entry.firstInstallTs = ts;
+        installTimeMap.set(curPkg, entry);
+        continue;
+      }
+      const lut = ln.match(/lastUpdateTime=([0-9-]+\s+[0-9:]+)/);
+      if (lut) {
+        const entry = installTimeMap.get(curPkg) || {};
+        entry.lastUpdateTime = lut[1];
+        const ts = Date.parse(lut[1].replace(" ", "T"));
+        if (!Number.isNaN(ts)) entry.lastUpdateTs = ts;
+        installTimeMap.set(curPkg, entry);
+      }
+    }
+  }
 
   // Fast O(1) lookup sets for Overlay & Accessibility abusers (eliminates 60s per-package ADB loop!)
   const overlayAllowedSet = new Set();
@@ -1094,21 +1169,30 @@ async function scanAllPackages(serial, onProgress = null) {
 
     const protCat = sysPkgSet.has(pkg) ? "SYSTEM" : getProtectedCategory(pkg);
     const hasDeviceAdmin = adminOut.includes(pkg);
+    const tMeta = installTimeMap.get(pkg) || {};
+    const installTime = tMeta.firstInstallTime || "";
+    const lastUpdateTime = tMeta.lastUpdateTime || installTime;
+    const installTs = Math.max(tMeta.lastUpdateTs || 0, tMeta.firstInstallTs || 0);
+    const isRecentlyInstalled = installTs > 0 && (Date.now() - installTs) <= 14 * 86400 * 1000;
 
-    // 1) Strict protection: System / Bank / TrueMoney / CCTV / Customer Core — NEVER delete
+    // 1) Strict protection: System / Bank / TrueMoney / True / AIS / CCTV / Social / Customer Core — NEVER delete
     if (protCat) {
       userResults.push({
         pkg,
         isSystem: false,
         risk: "PROTECTED",
         riskPercent: 0,
-        riskLevelTh: protCat === "BANK_WALLET" ? "ธนาคาร/การเงิน 0%" : protCat === "CCTV" ? "กล้องวงจรปิด 0%" : protCat === "SOCIAL" ? "โซเชียล 0%" : "ปลอดภัย 0%",
+        riskLevelTh: protCat === "BANK_WALLET" ? "ธนาคาร/การเงิน 0%" : protCat === "TELECOM" ? "True/AIS/ค่ายมือถือ 0%" : protCat === "CCTV" ? "กล้องวงจรปิด 0%" : protCat === "SOCIAL" ? "โซเชียล 0%" : "ปลอดภัย 0%",
         ...srcInfo,
         protected: true,
         protectedCategory: protCat,
         confirmedAdware: false,
         autoRemove: false,
         isRogueLauncher: false,
+        installTime,
+        lastUpdateTime,
+        installTs,
+        isRecentlyInstalled,
         installer,
         hasDeviceAdmin,
         reason: getProtectedLabel(protCat),
@@ -1220,43 +1304,51 @@ async function scanAllPackages(serial, onProgress = null) {
     const isConfirmedMalwareOrPopup = Boolean(
       isPopupAdware || isMalvertising || isBrowserHijacker || isSpywareAdware
     );
-    const autoRemove = Boolean(isConfirmedMalwareOrPopup && !srcInfo.isOfficialStore);
+    // Strict policy: ALWAYS ask technician before deleting — never auto-delete silently
+    const isPopupRisk = Boolean(isPoppingUpNow || isStealthAdware || (hasActiveOverlay && (isHiddenIcon || srcInfo.isSideload)) || (notifListenerSet.has(pkg) && srcInfo.isSideload));
+    const autoRemove = false;
 
     let threatCategory = null;
     let threatCategoryLabel = null;
-    if (autoRemove) {
-      if (isSpywareAdware) {
+    if (isConfirmedMalwareOrPopup) {
+      if (isRogueLauncher) {
+        threatCategory = "ROGUE_LAUNCHER";
+        threatCategoryLabel = "🏠 Launcher ปลอม (ไม่กระทบแอพลูกค้า)";
+      } else if (isPopupRisk || isPopupAdware) {
+        threatCategory = "POPUP_ADWARE";
+        threatCategoryLabel = "🚨 แอพเด้งโฆษณา / แจ้งเตือนบังหน้าจอ";
+      } else if (isSpywareAdware) {
         threatCategory = "SPYWARE_ADWARE";
-        threatCategoryLabel = "4. แอดแวร์แฝงสปายแวร์ (Spyware-bundled Adware)";
+        threatCategoryLabel = "🕵 แอดแวร์แฝงสปายแวร์ (ดักแจ้งเตือน/สิทธิ์ระบบ)";
         if (!reasons.some(r => r.includes("สปายแวร์"))) reasons.push("🕵 แอดแวร์แฝงสปายแวร์ (ดักสิทธิ์ระบบ/แจ้งเตือน)");
       } else if (isBrowserHijacker) {
         threatCategory = "BROWSER_HIJACKER";
-        threatCategoryLabel = "3. เบราว์เซอร์ไฮแจ็กเกอร์ (Browser Hijacker)";
+        threatCategoryLabel = "🌐 เบราว์เซอร์ไฮแจ็กเกอร์ (เด้งหน้าโฆษณา)";
         if (!reasons.some(r => r.includes("เบราว์เซอร์"))) reasons.push("🌐 เบราว์เซอร์ไฮแจ็กเกอร์ (ดักเปลี่ยนหน้าเว็บ/โฆษณา)");
       } else if (isMalvertising) {
         threatCategory = "MALVERTISING";
-        threatCategoryLabel = "2. มัลแวร์ที่มากับโฆษณา (Malvertising)";
+        threatCategoryLabel = "💣 มัลแวร์ที่มากับโฆษณา (Malvertising)";
         if (!reasons.some(r => r.includes("Malvertising"))) reasons.push("💣 มัลแวร์ที่มากับโฆษณา (แอบติดตั้งแอพ/ดรอปเปอร์)");
-      } else {
-        threatCategory = "POPUP_ADWARE";
-        threatCategoryLabel = "1. แอดแวร์แบบป๊อปอัป (Pop-up & Full-Screen Adware)";
+      }
+      if (isRecentlyInstalled) {
+        reasons.push(`🕒 เพิ่งติดตั้ง/อัปเดตล่าสุด (${lastUpdateTime || installTime})`);
       }
     }
 
-    const riskPercent = autoRemove
+    const riskPercent = isConfirmedMalwareOrPopup
       ? Math.min(100, Math.max(82, riskScore))
       : 15;
 
     let risk = "SAFE";
     let riskLevelTh = `ปลอดภัย ${riskPercent}%`;
-    if (autoRemove) {
+    if (isConfirmedMalwareOrPopup) {
       risk = "HIGH";
       riskLevelTh = riskPercent >= 90 ? `โฆษณาเด้ง/ไวรัส ${riskPercent}%` : `โฆษณาเด้ง ${riskPercent}%`;
       threatsFound++;
     } else {
       risk = "PROTECTED";
-      riskLevelTh = "APK ผู้ใช้ (ห้ามลบ)";
-      reasons.push("🛡 แอพ APK ผู้ใช้ที่ไม่ได้เด้งโฆษณา (ป้องกันห้ามลบ — ลบเฉพาะโฆษณาเด้งรบกวนหน้าจอเท่านั้น)");
+      riskLevelTh = "แอพลูกค้า (ห้ามลบ)";
+      reasons.push("🛡 แอพของลูกค้าที่ไม่ได้เด้งโฆษณา (ป้องกันห้ามลบ — ลบเฉพาะโฆษณาเด้งรบกวนหน้าจอและต้องถามก่อนทุกครั้ง)");
     }
 
     userResults.push({
@@ -1266,13 +1358,18 @@ async function scanAllPackages(serial, onProgress = null) {
       riskPercent,
       riskLevelTh,
       ...srcInfo,
-      confirmedAdware: autoRemove,
+      confirmedAdware: isConfirmedMalwareOrPopup,
+      isPopupRisk,
       autoRemove,
       isRogueLauncher,
+      installTime,
+      lastUpdateTime,
+      installTs,
+      isRecentlyInstalled,
       threatCategory,
       threatCategoryLabel,
-      protected: !autoRemove,
-      protectedCategory: autoRemove ? null : "USER_APK",
+      protected: !isConfirmedMalwareOrPopup,
+      protectedCategory: isConfirmedMalwareOrPopup ? null : "USER_APK",
       installer,
       hasDeviceAdmin,
       primarySystemLauncher: launcherInfo.primarySystemComponent || null,
@@ -2450,6 +2547,7 @@ module.exports = {
   uninstallPackage,
   restoreRemovedPackage,
   backupApkBeforeDelete,
+  purgeBackupApk,
   clearCache,
   restartAdb,
   disableDevMode,

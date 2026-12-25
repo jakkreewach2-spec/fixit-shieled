@@ -12,6 +12,7 @@ const {
   uninstallPackage,
   restoreRemovedPackage,
   backupApkBeforeDelete,
+  purgeBackupApk,
   clearCache,
   restartAdb,
   disableDevMode,
@@ -142,6 +143,7 @@ ipcMain.handle("adb:restore-pkg", (_e, { serial, pkg, method, backupApkPath }) =
   restoreRemovedPackage(serial, pkg, method, backupApkPath)
 );
 ipcMain.handle("adb:backup-apk", (_e, { serial, pkg }) => backupApkBeforeDelete(serial, pkg));
+ipcMain.handle("adb:purge-backup", (_e, { serial, pkg, backupApkPath }) => purgeBackupApk(serial, pkg, backupApkPath));
 ipcMain.handle("adb:clear-cache", (_e, serial) => clearCache(serial));
 ipcMain.handle("adb:disable-dev-mode", (_e, serial) => disableDevMode(serial));
 ipcMain.handle("adb:open-dev-settings", (_e, serial) => openDevSettingsOnPhone(serial));

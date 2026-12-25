@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   uninstallPackage: (payload) => ipcRenderer.invoke("adb:uninstall", payload),
   restorePackage: (payload) => ipcRenderer.invoke("adb:restore-pkg", payload),
   backupApkBeforeDelete: (payload) => ipcRenderer.invoke("adb:backup-apk", payload),
+  purgeBackupApk: (payload) => ipcRenderer.invoke("adb:purge-backup", payload),
   clearCache: (serial) => ipcRenderer.invoke("adb:clear-cache", serial),
   disableDevMode: (serial) => ipcRenderer.invoke("adb:disable-dev-mode", serial),
   openDevSettingsOnPhone: (serial) => ipcRenderer.invoke("adb:open-dev-settings", serial),
