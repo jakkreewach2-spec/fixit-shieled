@@ -77,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELD PRO • V3.2 — USB DEBUG ANTI-VIRUS ANDROID SUITE</span>
+        <span>FIXIT SHIELD PRO • V3.3 — PC USB DEBUG + MOBILE APK WI-FI DEBUG</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -175,6 +175,9 @@ export default function App() {
         <button data-tab="logs" type="button" className="main-tab">
           <span className="text-lg">📋</span><span>บันทึกการทำงาน (Logs)</span>
         </button>
+        <button data-tab="mobileapk" type="button" className="main-tab">
+          <span className="text-lg">📱</span><span>แอพมือถือ APK (Wi-Fi)</span>
+        </button>
         <button data-tab="functest" type="button" className="main-tab">
           <span className="text-lg">🧪</span><span>ทดสอบฟังก์ชันใหม่</span>
         </button>
@@ -225,7 +228,7 @@ export default function App() {
                 Fixit Shield Pro
               </div>
               <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
-                V3.2
+                V3.3
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
                 เชื่อมต่อผ่านสาย USB Debug เท่านั้น<br/>ตรวจจับรุ่นไว &amp; กู้คืนแอพได้ทุกเมื่อ
@@ -267,7 +270,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • USB Debug Only</span>
-              <span>V3.2</span>
+              <span>V3.3</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -305,7 +308,7 @@ export default function App() {
                   Fixit Shield Pro
                 </h1>
                 <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
-                  V3.2
+                  V3.3
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
@@ -405,6 +408,7 @@ export default function App() {
               <button data-tab="repairhub" type="button" className="main-tab">🧰 เครื่องมือซ่อม &amp; กู้คืน</button>
               <button data-tab="logs" type="button" className="main-tab">📋 Logs</button>
               <button data-tab="devices" type="button" className="main-tab">⚙ Device Manager</button>
+              <button data-tab="mobileapk" type="button" className="main-tab">📱 แอพมือถือ APK (Wi-Fi Debug)</button>
               <button data-tab="functest" type="button" className="main-tab">🧪 ทดสอบฟังก์ชันใหม่</button>
             </div>
           </div>
@@ -619,7 +623,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V3.2</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V3.3</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิด (USB Debug เท่านั้น)</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -997,7 +1001,7 @@ export default function App() {
         <div id="tab-functest" className="hidden glass-panel rounded-2xl p-4 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#1E2E4D] pb-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[10px] font-extrabold">🧪 เมนูทดสอบฟังก์ชันใหม่ V3.2 (Safe Sandbox)</span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[10px] font-extrabold">🧪 เมนูทดสอบฟังก์ชันใหม่ V3.3 (Safe Sandbox)</span>
               <h3 className="text-base sm:text-lg font-extrabold text-white mt-1.5">ทดสอบการทำงานของฟังก์ชันที่เพิ่มเข้าไปใหม่ทั้งหมด</h3>
               <p className="text-xs text-slate-300 mt-0.5">ทดสอบได้อย่างปลอดภัยบนข้อมูลจำลองลูกค้าจริง (True, AIS, MyMo, ธ.ก.ส., TrueMoney, CCTV, Social, Play Store, ไวรัสเด้งโฆษณา, Launcher ปลอม, แอพติดตั้งล่าสุด) โดยไม่กระทบมือถือจริง</p>
             </div>
@@ -1079,6 +1083,98 @@ export default function App() {
             </div>
           </div>
         </div>
+
+        {/* TAB CONTENT: Dedicated Mobile Android APK (Wireless Wi-Fi Debug via QR Code on Same LAN) */}
+        <div id="tab-mobileapk" className="hidden glass-panel rounded-2xl p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#223457] pb-3">
+            <div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[10px] font-extrabold">📱 FIXIT SHIELD MOBILE V3.3 (ANDROID APK)</span>
+              <h3 className="text-base font-extrabold text-white mt-1">แอพมือถือสำหรับลบไวรัสแบบไร้สายผ่าน Wi-Fi Debug (แทน PC)</h3>
+              <p className="text-xs text-slate-300 mt-0.5">ติดตั้งไฟล์ APK บนมือถือช่าง → ต่อ Wi-Fi วงแลนเดียวกับเครื่องลูกค้า → สแกน QR Code จับคู่ → กำจัดโฆษณาเด้ง &amp; Launcher ปลอมได้ทันที</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button id="downloadMobileApkPackBtn" type="button" className="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-extrabold shadow-lg transition">
+                ⬇ ดาวน์โหลดชุดโปรเจกต์ APK (.ZIP)
+              </button>
+              <button id="mobCopyWorkflowBtn" type="button" className="px-3 py-2 rounded-xl bg-[#0F192E] border border-[#2B426D] hover:border-sky-400 text-slate-200 text-xs font-bold transition">
+                ⚙ วิธี Build ไฟล์ .APK
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Left: Real Android 11+ QR Pairing Format Generator & Tester */}
+            <div className="lg:col-span-5 rounded-xl bg-[#091020] border border-sky-500/35 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-extrabold text-sky-300">QR Code จับคู่ Wi-Fi Debug (มาตรฐาน Android 11+)</h4>
+                <button id="mobGenerateQrBtn" type="button" className="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[11px] font-bold hover:bg-sky-500/30">
+                  ↻ สุ่มรหัสใหม่
+                </button>
+              </div>
+              <div className="flex flex-col items-center justify-center rounded-xl bg-white p-3 mx-auto w-fit shadow-lg">
+                <canvas id="mobQrCanvas" width={196} height={196} className="block" />
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label className="block text-[10px] text-slate-400 mb-1">Service Name (S:)</label>
+                  <input id="mobQrServiceInput" type="text" defaultValue="adb-FIXIT-PAIR" className="w-full px-2.5 py-1.5 rounded-lg border border-[#24385E] text-xs font-mono-code" />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-400 mb-1">Pairing Code (P: 6 หลัก)</label>
+                  <input id="mobQrCodeInput" type="text" maxLength={6} defaultValue="482915" className="w-full px-2.5 py-1.5 rounded-lg border border-[#24385E] text-xs font-mono-code tracking-widest" />
+                </div>
+              </div>
+              <div id="mobQrPayloadPreview" className="px-2.5 py-2 rounded-lg bg-[#050A17] border border-[#1E2E4D] font-mono-code text-[11px] text-emerald-300 break-all">
+                WIFI:T:ADB;S:adb-FIXIT-PAIR;P:482915;;
+              </div>
+              <p className="text-[11px] text-slate-400 leading-snug">
+                แอพมือถือ <strong>FixitShieldMobile-V3.3.apk</strong> ใช้รูปแบบ QR มาตรฐานของ Android เพื่อสแกนและจับคู่ผ่าน <strong>ADB-over-TLS + mDNS</strong> ในวงแลน Wi-Fi เดียวกันโดยตรง
+              </p>
+            </div>
+
+            {/* Right: Same-LAN Checker + 4-Step Guide + APK Build Card */}
+            <div className="lg:col-span-7 space-y-3">
+              <div className="rounded-xl bg-[#091020] border border-emerald-500/35 p-4 space-y-2.5">
+                <h4 className="text-sm font-extrabold text-emerald-300">📶 ตัวตรวจสอบ Wi-Fi วงแลนเดียวกัน (Same-LAN Subnet Check)</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">IP มือถือช่าง (ที่ลง APK)</label>
+                    <input id="mobTechIpInput" type="text" defaultValue="192.168.1.25" className="w-full px-2.5 py-1.5 rounded-lg border border-[#24385E] text-xs font-mono-code" />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400 mb-1">IP มือถือลูกค้า (เป้าหมาย)</label>
+                    <input id="mobCustIpInput" type="text" defaultValue="192.168.1.48" className="w-full px-2.5 py-1.5 rounded-lg border border-[#24385E] text-xs font-mono-code" />
+                  </div>
+                  <button id="mobCheckLanBtn" type="button" className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold h-[34px]">
+                    ตรวจสอบวงแลน
+                  </button>
+                </div>
+                <div id="mobLanCheckResult" className="text-xs px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                  ✓ พร้อมตรวจสอบ: ทั้งสองเครื่องต้องเชื่อมต่อ Wi-Fi วงเดียวกัน (/24 เดียวกัน) เพื่อให้ mDNS จับคู่สำเร็จ
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-[#091020] border border-[#223457] p-4 space-y-2">
+                <h4 className="text-sm font-extrabold text-white">ขั้นตอนการใช้งานแอพมือถือแทน PC (4 ขั้นตอนง่ายๆ)</h4>
+                <ol className="text-xs text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+                  <li>ติดตั้งไฟล์ <strong>FixitShieldMobile-V3.3.apk</strong> ลงบน <strong>มือถือช่าง</strong></li>
+                  <li>เชื่อมต่อ <strong>มือถือช่าง</strong> และ <strong>มือถือลูกค้า</strong> เข้ากับ <strong>Wi-Fi วงแลนเดียวกัน</strong></li>
+                  <li>บนมือถือลูกค้า (Android 11+): เปิด <strong>ตัวเลือกนักพัฒนา → การแก้ไขข้อบกพร่องแบบไร้สาย → จับคู่อุปกรณ์ด้วยรหัส QR</strong></li>
+                  <li>เปิดแอพ <strong>Fixit Shield Mobile</strong> → กด <strong>&quot;สแกน QR จับคู่&quot;</strong> → สแกนจอเครื่องลูกค้า → เลือกยืนยันลบเฉพาะโฆษณาเด้ง &amp; Launcher ปลอม</li>
+                </ol>
+              </div>
+
+              <div className="rounded-xl bg-[#091020] border border-amber-500/35 p-3.5 space-y-1.5 text-xs">
+                <div className="font-extrabold text-amber-300">🛡 ความปลอดภัยระดับเดียวกับ PC V3.3 + ไฟล์ติดตั้ง .APK จริง</div>
+                <p className="text-slate-300 leading-snug">
+                  • ล็อกห้ามลบเด็ดขาด: <strong>True, AIS, dtac, 3BB, NT, ธนาคารทุกธนาคาร (MyMo, ธ.ก.ส., TrueMoney), กล้องวงจรปิด CCTV, โซเชียล และแอพจาก Play/OS Store</strong><br />
+                  • ถามยืนยันก่อนลบทุกครั้ง • รายงานก่อน/หลัง/ที่ลบ • กู้คืนข้อมูล 100% พร้อมลบประวัติออกจากเครื่องช่างทันที<br />
+                  • <strong>วิธีรับไฟล์ .APK ติดตั้งจริง:</strong> กดปุ่ม <strong>GitHub</strong> ด้านบนเพื่อส่งโค้ดขึ้น GitHub → แท็บ <strong>Actions → Build Android APK (Fixit Shield Mobile V3.3)</strong> จะสร้างและให้ดาวน์โหลดไฟล์ <strong>FixitShieldMobile-V3.3.apk</strong> (Artifact: <code>Fixit-Shield-Pro-Mobile-V3.3-apk</code>) หรือเปิดโฟลเดอร์ <code>android-mobile/</code> ใน Android Studio / รัน <code>BUILD_MOBILE_APK.bat</code>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 
@@ -1103,9 +1199,9 @@ export default function App() {
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V3.2
+          SERVER : OK • V3.3
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V3.2</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V3.3</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 
