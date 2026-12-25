@@ -1,5 +1,4 @@
 @echo off
-chcp 65001 >nul
 title Fixit Shield Mobile V3.5 - Android APK Builder
 echo =====================================================================
 echo   Fixit Shield Mobile V3.5 - Build APK for Wireless Wi-Fi Debug
