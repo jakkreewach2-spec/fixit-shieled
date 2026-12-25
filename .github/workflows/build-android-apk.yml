@@ -25,45 +25,30 @@ jobs:
       - name: Setup Java 17 (Temurin)
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          distribution: 'temurin'
+          java-version: '17'
 
-      - name: Ensure Android SDK Platform 34 & Build-Tools
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Platform 34 & Build-Tools
         run: |
-          set -e
-          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
-          SDKMANAGER=""
-          for cand in "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager" "$(command -v sdkmanager || true)"; do
-            if [ -n "$cand" ] && [ -x "$cand" ]; then
-              SDKMANAGER="$cand"
-              break
-            fi
-          done
-          if [ -z "$SDKMANAGER" ]; then
-            mkdir -p "$SDK_DIR/cmdline-tools"
-            curl -sSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdtools.zip
-            unzip -q /tmp/cmdtools.zip -d "$SDK_DIR/cmdline-tools"
-            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
-            rm -f /tmp/cmdtools.zip
-            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
-          fi
-          echo "sdk.dir=$SDK_DIR" > android-mobile/local.properties
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
+          set -euo pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Setup Gradle 8.7
+      - name: Setup Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: '8.10.2'
 
       - name: Build FixitShieldMobile-V3.5.apk
         working-directory: android-mobile
+        shell: bash
         run: |
-          set -e
-          gradle assembleDebug --no-daemon --stacktrace --info 2>&1 | tee /tmp/gradle-build.log
-          APK_SRC=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          set -euo pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-build.log
+          APK_SRC=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1 || true)
           if [ -z "$APK_SRC" ]; then
             echo "::error::APK file not produced!"
             exit 1
@@ -71,6 +56,28 @@ jobs:
           mkdir -p out
           cp -f "$APK_SRC" out/FixitShieldMobile-V3.5.apk
           ls -lh out/FixitShieldMobile-V3.5.apk
+
+      - name: Summarize Gradle Error (if failed)
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f /tmp/gradle-build.log ]; then
+            {
+              echo "### Gradle Build Error Tail"
+              echo '```'
+              tail -n 100 /tmp/gradle-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            tail -n 100 /tmp/gradle-build.log
+          fi
+
+      - name: Upload Gradle Build Log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-build-log
+          path: /tmp/gradle-build.log
+          if-no-files-found: ignore
 
       - name: Upload FixitShieldMobile-V3.5.apk Artifact
         uses: actions/upload-artifact@v4

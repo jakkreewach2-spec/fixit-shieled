@@ -53,20 +53,6 @@ android {
     }
 }
 
-configurations.all {
-    // Prevent duplicate BouncyCastle classes between libadb-android and bcpkix
-    exclude(group = "org.bouncycastle", module = "bcprov-jdk15on")
-    exclude(group = "org.bouncycastle", module = "bcpkix-jdk15on")
-    exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
-    exclude(group = "org.bouncycastle", module = "bcpkix-jdk15to18")
-    exclude(group = "org.bouncycastle", module = "bcutil-jdk15to18")
-    resolutionStrategy.eachDependency {
-        if (requested.group == "org.bouncycastle" && requested.name.endsWith("jdk18on")) {
-            useVersion("1.78.1")
-        }
-    }
-}
-
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
@@ -76,12 +62,11 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     // Native Android Wireless Debugging (ADB-over-TLS + SPAKE2 QR Pairing)
-    implementation("com.github.MuntashirAkon:libadb-android:3.1.1") {
-        exclude(group = "org.bouncycastle")
-    }
+    // Match exact BouncyCastle family required by libadb-android 3.1.1 POM (jdk15to18:1.81)
+    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
     implementation("org.conscrypt:conscrypt-android:2.5.3")
-    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
-    implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
+    implementation("org.bouncycastle:bcprov-jdk15to18:1.81")
+    implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
 
     // Offline Camera QR Scanner (reads Android 11+ WIFI:T:ADB;S:...;P:...;; QR codes)
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
