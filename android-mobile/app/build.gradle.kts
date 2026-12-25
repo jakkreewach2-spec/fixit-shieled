@@ -11,8 +11,8 @@ android {
         applicationId = "com.fixitshield.mobile"
         minSdk = 24
         targetSdk = 34
-        versionCode = 34
-        versionName = "3.4.0"
+        versionCode = 35
+        versionName = "3.5.0"
         multiDexEnabled = true
     }
 

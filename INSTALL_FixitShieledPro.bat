@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
-title Fixit Shield Pro V3.4 - Windows Installer Builder
+title Fixit Shield Pro V3.5 - Windows Installer Builder
 cd /d "%~dp0"
 
 echo ========================================================
-echo   Fixit Shield Pro V3.4 - Auto Build and Install PC
+echo   Fixit Shield Pro V3.5 - Auto Build and Install PC
 echo ========================================================
 echo.
 

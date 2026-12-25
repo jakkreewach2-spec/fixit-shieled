@@ -1,6 +1,6 @@
 // @ts-nocheck
 import QRCode from "qrcode";
-/* Fixit Shield Pro V3.4 — PC USB Debug + Mobile APK Wi-Fi Debug (Auto-Run GitHub APK Build & Direct Release) */
+/* Fixit Shield Pro V3.5 — PC USB Debug + Mobile APK Wi-Fi Debug + PC APK Installer Script */
 
 let initialized = false;
 
@@ -266,7 +266,7 @@ export function initFixitShieledEngine(): () => void {
       devices:   { title: "⚙ จัดการระบบ บัญชี และอุปกรณ์", sub: "จัดการบัญชีไลเซนส์ โหมดนักพัฒนา อุปกรณ์ USB ที่เชื่อมต่อ และเครื่องมือระบบ" },
       logs:      { title: "📋 บันทึกการทำงาน (Live ADB Logs)", sub: "ประวัติคำสั่ง ADB และการทำงานทั้งหมดแบบเรียลไทม์" },
       mobileapk: { title: "📱 แอพมือถือ APK (Wi-Fi Debug วงแลนเดียวกัน)", sub: "ติดตั้งบนมือถือช่างเพื่อสแกน QR จับคู่และลบไวรัสไร้สายแทน PC • ดาวน์โหลดชุดโปรเจกต์ Android Studio & GitHub Actions APK" },
-      functest:  { title: "🧪 เมนูทดสอบฟังก์ชันใหม่ V3.4 (Safe Sandbox)", sub: "ทดสอบการทำงานทั้ง 7 ฟังก์ชันใหม่ได้ทันทีโดยไม่กระทบมือถือจริง" }
+      functest:  { title: "🧪 เมนูทดสอบฟังก์ชันใหม่ V3.5 (Safe Sandbox)", sub: "ทดสอบการทำงานทั้ง 7 ฟังก์ชันใหม่ได้ทันทีโดยไม่กระทบมือถือจริง" }
     };
     let userHidPhoneMirror = false;
     function applyPageVisibility(tab) {
@@ -439,7 +439,7 @@ export function initFixitShieledEngine(): () => void {
     });
     document.getElementById("paidAppsBtn")?.addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn")?.addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn")?.addEventListener("click", () => showToast("Fixit Shield Pro V3.4 (PC USB Debug + Mobile APK Wi-Fi Debug Auto-Build)"));
+    document.getElementById("aboutBtn")?.addEventListener("click", () => showToast("Fixit Shield Pro V3.5 (PC USB Debug + Mobile APK Wi-Fi Debug + PC APK Installer)"));
     document.getElementById("clearLogsBtn")?.addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
 
     // ==================== STRICT PROTECTION POLICY (BANK/MYMO/ธ.ก.ส./TRUEMONEY / CCTV / SOCIAL / PLAY & OEM/OS STORES) ====================
@@ -2161,7 +2161,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shield Pro V3.4 เริ่มทำงานแล้ว (PC USB Debug + แอพมือถือ APK Wi-Fi Debug พร้อม Auto-Build APK & Release บน GitHub Actions)");
+    addLog("Fixit Shield Pro V3.5 เริ่มทำงานแล้ว (PC USB Debug + Mobile APK Wi-Fi Debug + ตัวช่วยดาวน์โหลด/ติดตั้ง APK บนคอม)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -2376,7 +2376,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shield-Pro-V3.4-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V3.5-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2535,13 +2535,13 @@ export function initFixitShieledEngine(): () => void {
       let url = (db.downloadUrl || "").trim();
       const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shield-Pro-V3.4-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V3.5-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V3.4-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V3.5-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -4746,10 +4746,10 @@ export function initFixitShieledEngine(): () => void {
       const r6 = runFt6BeforeAfter(false);
       const r7 = await runFt7RestoreAndPurge();
       const allOk = r1 && r3 && r4 && r5 && r6 && r7;
-      showToast(allOk ? "✓ ทดสอบครบทุกฟังก์ชันใหม่ V3.4 ผ่านทั้งหมด!" : "⚠ มีบางรายการไม่ผ่าน กรุณาตรวจสอบผลด้านล่าง", allOk ? "success" : "error");
+      showToast(allOk ? "✓ ทดสอบครบทุกฟังก์ชันใหม่ V3.5 ผ่านทั้งหมด!" : "⚠ มีบางรายการไม่ผ่าน กรุณาตรวจสอบผลด้านล่าง", allOk ? "success" : "error");
     });
 
-    // ==================== V3.4 MOBILE APK WI-FI DEBUG QR HUB ====================
+    // ==================== V3.5 MOBILE APK WI-FI DEBUG QR HUB ====================
     function renderMobileAdbQr() {
       const canvas = document.getElementById("mobQrCanvas");
       const svcEl = document.getElementById("mobQrServiceInput");
@@ -4801,17 +4801,51 @@ export function initFixitShieledEngine(): () => void {
       showToast("สร้างตัวอย่าง QR จับคู่ Android Wi-Fi Debug ใหม่แล้ว", "success");
     });
     document.getElementById("mobCheckLanBtn")?.addEventListener("click", checkSameLanSubnet);
-    document.getElementById("downloadMobileApkPackBtn")?.addEventListener("click", () => {
+    document.getElementById("downloadInstallApkBatBtn")?.addEventListener("click", () => {
       const a = document.createElement("a");
-      a.href = "/Fixit-Shield-Pro-Mobile-V3.4-APK-Source-Pack.zip";
-      a.download = "Fixit-Shield-Pro-Mobile-V3.4-APK-Source-Pack.zip";
+      a.href = "/INSTALL_APK_FROM_PC.bat";
+      a.download = "INSTALL_APK_FROM_PC.bat";
       document.body.appendChild(a);
       a.click();
       a.remove();
-      showToast("กำลังดาวน์โหลดชุดโปรเจกต์ Fixit Shield Mobile V3.4 (.ZIP)", "success");
+      showToast("กำลังดาวน์โหลด INSTALL_APK_FROM_PC.bat — ดับเบิลคลิกบน Windows เพื่อโหลด & ติดตั้ง APK ลงมือถือ/Emulator", "success");
+    });
+    document.getElementById("downloadMobileApkPackBtn")?.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.href = "/Fixit-Shield-Pro-Mobile-V3.5-APK-Source-Pack.zip";
+      a.download = "Fixit-Shield-Pro-Mobile-V3.5-APK-Source-Pack.zip";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast("กำลังดาวน์โหลดชุดโปรเจกต์ Fixit Shield Mobile V3.5 (.ZIP)", "success");
+    });
+    document.getElementById("mobBuildApkUrlBtn")?.addEventListener("click", () => {
+      const raw = (document.getElementById("mobGhRepoInput")?.value || "").trim()
+        .replace(/^https?:\/\/github\.com\//i, "")
+        .replace(/\.git$/i, "")
+        .replace(/^\/+|\/+$/g, "");
+      const box = document.getElementById("mobDirectApkUrlBox");
+      if (!box) return;
+      if (!raw || !raw.includes("/")) {
+        box.classList.remove("hidden");
+        box.textContent = "⚠ กรุณากรอกรูปแบบ user/repo เช่น jakkree/fixit-shield-pro";
+        return;
+      }
+      const url = `https://github.com/${raw}/releases/download/mobile-v3.5-latest/FixitShieldMobile-V3.5.apk`;
+      box.classList.remove("hidden");
+      box.innerHTML = "";
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "underline text-sky-300 hover:text-sky-200";
+      link.textContent = url;
+      box.appendChild(link);
+      try { navigator.clipboard?.writeText(url); } catch (_) {}
+      showToast("สร้างและคัดลอกลิงก์ดาวน์โหลด FixitShieldMobile-V3.5.apk แล้ว!", "success");
     });
     document.getElementById("mobCopyWorkflowBtn")?.addEventListener("click", () => {
-      showToast("กดปุ่ม GitHub เพื่อ Push → build-android-apk.yml จะรันอัตโนมัติ และปล่อย FixitShieldMobile-V3.4.apk ที่แท็บ Releases & Actions", "info");
+      showToast("กดปุ่ม GitHub เพื่อ Push → build-android-apk.yml จะรันอัตโนมัติ และปล่อย FixitShieldMobile-V3.5.apk ที่แท็บ Releases & Actions", "info");
     });
     renderMobileAdbQr();
 

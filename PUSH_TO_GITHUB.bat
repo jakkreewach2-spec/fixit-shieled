@@ -1,7 +1,7 @@
 @echo off
-title Fixit Shield Pro V3.4 - Push to GitHub & Auto Build APK
+title Fixit Shield Pro V3.5 - Push to GitHub & Auto Build APK
 echo ================================================================
-echo   Fixit Shield Pro V3.4 - GitHub Upload + Auto Build Mobile APK
+echo   Fixit Shield Pro V3.5 - GitHub Upload + Auto Build Mobile APK
 echo ================================================================
 echo.
 
@@ -32,8 +32,8 @@ if %errorlevel% neq 0 (
   git remote add origin "%REPO_URL%"
 )
 
-set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shield Pro V3.4]: 
-if "%COMMIT_MSG%"=="" set COMMIT_MSG=Update Fixit Shield Pro V3.4
+set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shield Pro V3.5]: 
+if "%COMMIT_MSG%"=="" set COMMIT_MSG=Update Fixit Shield Pro V3.5
 
 echo.
 echo [2/4] Staging project files...
@@ -53,9 +53,9 @@ if %errorlevel% neq 0 (
   echo.
   echo ================================================================
   echo   SUCCESS! GitHub Actions build-android-apk.yml runs automatically.
-  echo   Download FixitShieldMobile-V3.4.apk from:
-  echo     - GitHub Releases tab (tag: mobile-v3.4-latest)
-  echo     - GitHub Actions tab (Artifact: Fixit-Shield-Pro-Mobile-V3.4-apk)
+  echo   Download FixitShieldMobile-V3.5.apk from:
+  echo     - GitHub Releases tab (tag: mobile-v3.5-latest)
+  echo     - GitHub Actions tab (Artifact: Fixit-Shield-Pro-Mobile-V3.5-apk)
   echo ================================================================
   where gh >nul 2>nul
   if %errorlevel% equ 0 (

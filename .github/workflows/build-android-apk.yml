@@ -1,4 +1,4 @@
-name: Build Android APK (Fixit Shield Mobile V3.4)
+name: Build Android APK (Fixit Shield Mobile V3.5)
 
 on:
   workflow_dispatch:
@@ -58,7 +58,7 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Build FixitShieldMobile-V3.4.apk
+      - name: Build FixitShieldMobile-V3.5.apk
         working-directory: android-mobile
         run: |
           set -e
@@ -69,14 +69,14 @@ jobs:
             exit 1
           fi
           mkdir -p out
-          cp -f "$APK_SRC" out/FixitShieldMobile-V3.4.apk
-          ls -lh out/FixitShieldMobile-V3.4.apk
+          cp -f "$APK_SRC" out/FixitShieldMobile-V3.5.apk
+          ls -lh out/FixitShieldMobile-V3.5.apk
 
-      - name: Upload FixitShieldMobile-V3.4.apk Artifact
+      - name: Upload FixitShieldMobile-V3.5.apk Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Fixit-Shield-Pro-Mobile-V3.4-apk
-          path: android-mobile/out/FixitShieldMobile-V3.4.apk
+          name: Fixit-Shield-Pro-Mobile-V3.5-apk
+          path: android-mobile/out/FixitShieldMobile-V3.5.apk
           if-no-files-found: error
           retention-days: 90
 
@@ -85,12 +85,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         continue-on-error: true
         with:
-          tag_name: mobile-v3.4-latest
-          name: Fixit Shield Mobile V3.4 (APK Download)
+          tag_name: mobile-v3.5-latest
+          name: Fixit Shield Mobile V3.5 (APK Download)
           body: |
             ไฟล์ติดตั้งแอพมือถือสำหรับลบไวรัสแบบไร้สายผ่าน Wi-Fi Debug (สแกน QR Code ในวงแลนเดียวกัน)
-            - ดาวน์โหลด `FixitShieldMobile-V3.4.apk` ด้านล่างแล้วติดตั้งลงในมือถือช่างได้ทันที
-          files: android-mobile/out/FixitShieldMobile-V3.4.apk
+            - ดาวน์โหลด `FixitShieldMobile-V3.5.apk` ด้านล่างแล้วติดตั้งลงในมือถือช่างได้ทันที
+          files: android-mobile/out/FixitShieldMobile-V3.5.apk
           prerelease: false
           make_latest: "true"
         env:
