@@ -11,8 +11,9 @@ android {
         applicationId = "com.fixitshield.mobile"
         minSdk = 24
         targetSdk = 34
-        versionCode = 33
-        versionName = "3.3.0"
+        versionCode = 34
+        versionName = "3.4.0"
+        multiDexEnabled = true
     }
 
     buildTypes {
@@ -36,19 +37,32 @@ android {
 
     packaging {
         resources {
+            pickFirsts += setOf(
+                "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+                "org/bouncycastle/**"
+            )
             excludes += setOf(
                 "META-INF/LICENSE*",
                 "META-INF/NOTICE*",
                 "META-INF/DEPENDENCIES",
-                "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+                "META-INF/INDEX.LIST",
+                "META-INF/BCKEY.DSA",
+                "META-INF/BCKEY.SF"
             )
         }
     }
+}
 
-    applicationVariants.all {
-        outputs.all {
-            val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            output.outputFileName = "FixitShieldMobile-V3.3.apk"
+configurations.all {
+    // Prevent duplicate BouncyCastle classes between libadb-android and bcpkix
+    exclude(group = "org.bouncycastle", module = "bcprov-jdk15on")
+    exclude(group = "org.bouncycastle", module = "bcpkix-jdk15on")
+    exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
+    exclude(group = "org.bouncycastle", module = "bcpkix-jdk15to18")
+    exclude(group = "org.bouncycastle", module = "bcutil-jdk15to18")
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.bouncycastle" && requested.name.endsWith("jdk18on")) {
+            useVersion("1.78.1")
         }
     }
 }
@@ -62,8 +76,11 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     // Native Android Wireless Debugging (ADB-over-TLS + SPAKE2 QR Pairing)
-    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
+    implementation("com.github.MuntashirAkon:libadb-android:3.1.1") {
+        exclude(group = "org.bouncycastle")
+    }
     implementation("org.conscrypt:conscrypt-android:2.5.3")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
 
     // Offline Camera QR Scanner (reads Android 11+ WIFI:T:ADB;S:...;P:...;; QR codes)

@@ -4,45 +4,36 @@
 
 ---
 
-## V3.3 (2026-12-24) — เวอร์ชั่นปัจจุบัน
-- **ชุดติดตั้ง PC**: `public/Fixit-Shield-Pro-V3.3-PC-Installer-Pack.zip`
-- **ชุดโปรเจกต์แอพมือถือ APK**: `public/Fixit-Shield-Pro-Mobile-V3.3-APK-Source-Pack.zip`
-- **GitHub Actions Artifacts**:
-  - Android APK: `Fixit-Shield-Pro-Mobile-V3.3-apk` (`FixitShieldMobile-V3.3.apk`)
-  - Windows PC: `Fixit-Shield-Pro-V3.3-install-exe` (`install.exe`)
+## V3.4 (2026-12-24) — เวอร์ชั่นปัจจุบัน
+- **ชุดติดตั้ง PC**: `public/Fixit-Shield-Pro-V3.4-PC-Installer-Pack.zip`
+- **ชุดโปรเจกต์แอพมือถือ APK**: `public/Fixit-Shield-Pro-Mobile-V3.4-APK-Source-Pack.zip`
+- **GitHub Actions Artifacts & Release**:
+  - Android APK: `Fixit-Shield-Pro-Mobile-V3.4-apk` + Release Tag `mobile-v3.4-latest` (`FixitShieldMobile-V3.4.apk`)
+  - Windows PC: `Fixit-Shield-Pro-V3.4-install-exe` (`install.exe`)
 - **รายการปรับปรุง**:
-  - สร้างโปรเจกต์แอพมือถือ Android Kotlin แท้ (`android-mobile/`) เพื่อใช้ **ลบไวรัสแบบไร้สายผ่าน Wi-Fi Debug แทน PC**
-  - รองรับการจับคู่ด้วยกล้อง **สแกน QR Code มาตรฐาน Android 11+** (`WIFI:T:ADB;S:...;P:...;;`) บน **Wi-Fi วงแลนเดียวกัน** ผ่าน `libadb-android` (`ADB-over-TLS + SPAKE2`) และ `NsdManager` (`_adb-tls-pairing._tcp` / `_adb-tls-connect._tcp`)
-  - พอร์ตกฎป้องกันห้ามลบ 100% จาก V3.2 ลงแอพมือถือครบถ้วน (True, AIS, dtac, 3BB, NT, ธนาคารทุกธนาคาร รวม MyMo/ธ.ก.ส./TrueMoney, CCTV, Social, Play/OS Stores)
-  - ถามยืนยันก่อนลบทุกครั้ง, เน้นลบเฉพาะโฆษณาเด้งบังหน้าจอ & Launcher ปลอม, ตรวจแอพติดตั้งล่าสุด (`firstInstallTime`), รายงานก่อน/หลัง/ที่ลบ และกู้คืน 100% พร้อมลบประวัติทันที
-  - เพิ่มแท็บ **📱 แอพมือถือ APK (Wi-Fi Debug)** ในเว็บแอพ พร้อมตัวสร้าง QR มาตรฐาน Android, ตัวตรวจสอบ Same-LAN `/24` และปุ่มดาวน์โหลดชุดโปรเจกต์ APK
-  - เพิ่มสคริปต์ **`BUILD_MOBILE_APK.bat`** และ GitHub Actions **`build-android-apk.yml`** สำหรับสร้างไฟล์ `FixitShieldMobile-V3.3.apk` อัตโนมัติ
+  - ถอดตัวกรอง `paths:` ใน `.github/workflows/build-android-apk.yml` และเปิด `push: {}` ให้รัน Build APK อัตโนมัติทุกครั้งที่ Push ทุก Branch
+  - แก้ปัญหา Gradle duplicate class (`exclude` BouncyCastle เก่าและล็อก `bcprov-jdk18on` + `bcpkix-jdk18on:1.78.1`), เปิด `multiDexEnabled = true`, ถอด `BaseVariantOutputImpl` ที่เสี่ยงพังบน AGP 8.5+
+  - ตั้งค่า `ANDROID_HOME` / `sdkmanager` / `local.properties` บน `ubuntu-latest` อัตโนมัติพร้อม `permissions: contents: write`
+  - เพิ่มขั้นตอนเผยแพร่ไฟล์ `FixitShieldMobile-V3.4.apk` ลง **GitHub Releases** (`mobile-v3.4-latest`) เพื่อดาวน์โหลดตรงลงมือถือได้ทันที
+  - ปรับปรุง `PUSH_TO_GITHUB.bat` ให้สั่ง `gh workflow run build-android-apk.yml` อัตโนมัติหลัง Push หากติดตั้ง GitHub CLI
+
+---
+
+## V3.3 (จัดเก็บถาวร)
+- **ไฟล์เก็บถาวร**:
+  - `public/archives/Fixit-Shield-Pro-V3.3-PC-Installer-Pack.zip`
+  - `public/archives/Fixit-Shield-Pro-Mobile-V3.3-APK-Source-Pack.zip`
+- **รายการปรับปรุง**:
+  - สร้างโปรเจกต์แอพมือถือ Android Kotlin (`android-mobile/`) ลบไวรัสไร้สายผ่าน Wi-Fi Debug ด้วยการสแกน QR Code มาตรฐาน Android 11+ ในวงแลนเดียวกันแทน PC
+  - เพิ่มแท็บ **📱 แอพมือถือ APK (Wi-Fi Debug)** ในเว็บแอพ พร้อมตัวสร้าง QR และตัวตรวจสอบวงแลน `/24`
 
 ---
 
 ## V3.2 (จัดเก็บถาวร)
-- **สถานะไฟล์ชุดติดตั้ง**: `public/archives/Fixit-Shield-Pro-V3.2-PC-Installer-Pack.zip`
-- **GitHub Actions Artifact**: `Fixit-Shield-Pro-V3.2-install-exe`
-- **รายการปรับปรุง**:
-  - เพิ่มเกราะป้องกันเครือข่ายมือถือ **True, AIS, dtac, 3BB, NT** ห้ามลบโดยเด็ดขาด 100%
-  - บังคับถามให้ยืนยันก่อนลบทุกครั้ง, เน้นกำจัดโฆษณาเด้งและ Launcher ปลอม
-  - เพิ่มตรวจจับแอพที่เพิ่งติดตั้งล่าสุด, รายงานสรุปก่อน/หลัง/รายการที่ลบ, กู้คืนข้อมูล 100% พร้อมลบไฟล์สำรองทันที และเมนูทดสอบ 7 ฟังก์ชันใหม่
-
----
+- `public/archives/Fixit-Shield-Pro-V3.2-PC-Installer-Pack.zip` — เพิ่มป้องกัน True/AIS/dtac/3BB/NT, บังคับถามก่อนลบ, แอพติดตั้งล่าสุด, รายงานก่อน/หลัง/ที่ลบ, กู้คืน 100% + ลบสำรองทันที, เมนูทดสอบ 7 ฟังก์ชัน
 
 ## V3.1 (จัดเก็บถาวร)
-- **สถานะไฟล์ชุดติดตั้ง**: `public/archives/Fixit-Shield-Pro-V3.1-PC-Installer-Pack.zip`
-- **รายการปรับปรุง**:
-  - USB Debug เท่านั้น (ตัดระบบไร้สายบน PC ออก), ป้องกันธนาคาร/MyMo/ธ.ก.ส./TrueMoney/CCTV/Social/Play & OS Store 100%, หน้าต่างเลือกยืนยัน APK ก่อนลบ, Rollback/Undo, แปล `README.md` เป็นภาษาไทย
-
----
+- `public/archives/Fixit-Shield-Pro-V3.1-PC-Installer-Pack.zip` — USB Debug เท่านั้นบน PC, ป้องกันธนาคาร/MyMo/ธ.ก.ส./TrueMoney/CCTV/Social/Store, ยืนยันก่อนลบ APK, Rollback/Undo, README ภาษาไทย
 
 ## V3.0 (จัดเก็บถาวร)
-- **สถานะไฟล์ชุดติดตั้ง**: `public/archives/Fixit-Shield-Pro-V3.0-PC-Installer-Pack.zip`
-- **รายการปรับปรุง**:
-  - แสดงชื่อรุ่นและข้อมูลเครื่องทันทีเมื่อเสียบสาย USB แม้ยังไม่ปลดล็อกหน้าจอหรืออยู่ในโหมดปิดเครื่อง/Boot (`detectPoweredOffBootMode`)
-
----
-
-## V2.x & V1.x (ประวัติการพัฒนาเริ่มต้น)
-- ระบบสแกนและกำจัดไวรัส/โฆษณาเด้ง Android 6 ขั้นตอน, ฐานข้อมูลซิกเนเจอร์ 10,360+, Launcher ปลอม, ตารางอะไหล่เทียบ และชุดติดตั้ง Windows
+- `public/archives/Fixit-Shield-Pro-V3.0-PC-Installer-Pack.zip` — แสดงรุ่นมือถือทันทีเมื่อเสียบสาย USB แม้ยังไม่ปลดล็อกจอหรืออยู่โหมดปิดเครื่อง/Boot

@@ -1,8 +1,8 @@
 @echo off
-title Fixit Shield Pro - Push to GitHub
-echo ========================================================
-echo   Fixit Shield Pro V3.3 - GitHub Upload / Update Tool
-echo ========================================================
+title Fixit Shield Pro V3.4 - Push to GitHub & Auto Build APK
+echo ================================================================
+echo   Fixit Shield Pro V3.4 - GitHub Upload + Auto Build Mobile APK
+echo ================================================================
 echo.
 
 where git >nul 2>nul
@@ -32,8 +32,8 @@ if %errorlevel% neq 0 (
   git remote add origin "%REPO_URL%"
 )
 
-set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shield Pro V3.3]: 
-if "%COMMIT_MSG%"=="" set COMMIT_MSG=Update Fixit Shield Pro V3.3
+set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shield Pro V3.4]: 
+if "%COMMIT_MSG%"=="" set COMMIT_MSG=Update Fixit Shield Pro V3.4
 
 echo.
 echo [2/4] Staging project files...
@@ -51,9 +51,16 @@ if %errorlevel% neq 0 (
   echo [TIP] If the remote repo already had a README, run: git pull origin main --rebase
 ) else (
   echo.
-  echo ========================================================
-  echo   SUCCESS! Project uploaded to GitHub cleanly.
-  echo ========================================================
+  echo ================================================================
+  echo   SUCCESS! GitHub Actions build-android-apk.yml runs automatically.
+  echo   Download FixitShieldMobile-V3.4.apk from:
+  echo     - GitHub Releases tab (tag: mobile-v3.4-latest)
+  echo     - GitHub Actions tab (Artifact: Fixit-Shield-Pro-Mobile-V3.4-apk)
+  echo ================================================================
+  where gh >nul 2>nul
+  if %errorlevel% equ 0 (
+    echo [AUTO] Triggering build-android-apk.yml via GitHub CLI...
+    gh workflow run build-android-apk.yml
+  )
 )
 pause
-

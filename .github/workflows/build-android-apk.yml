@@ -1,12 +1,11 @@
-name: Build Android APK (Fixit Shield Mobile V3.3)
+name: Build Android APK (Fixit Shield Mobile V3.4)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main, master ]
-    paths:
-      - "android-mobile/**"
-      - ".github/workflows/build-android-apk.yml"
+  push: {}
+
+permissions:
+  contents: write
 
 jobs:
   build-android-apk:
@@ -15,32 +14,84 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify Android project files
+        run: |
+          if [ ! -f "android-mobile/settings.gradle.kts" ]; then
+            echo "::error::Missing android-mobile/settings.gradle.kts in repository!"
+            exit 1
+          fi
+          ls -la android-mobile android-mobile/app
+
       - name: Setup Java 17 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK Platform 34 & Build-Tools
+      - name: Ensure Android SDK Platform 34 & Build-Tools
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          set -e
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER=""
+          for cand in "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager" "$(command -v sdkmanager || true)"; do
+            if [ -n "$cand" ] && [ -x "$cand" ]; then
+              SDKMANAGER="$cand"
+              break
+            fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            curl -sSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdtools.zip
+            unzip -q /tmp/cmdtools.zip -d "$SDK_DIR/cmdline-tools"
+            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            rm -f /tmp/cmdtools.zip
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "sdk.dir=$SDK_DIR" > android-mobile/local.properties
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
 
-      - name: Build FixitShieldMobile-V3.3.apk
+      - name: Build FixitShieldMobile-V3.4.apk
         working-directory: android-mobile
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -e
+          gradle assembleDebug --no-daemon --stacktrace --info 2>&1 | tee /tmp/gradle-build.log
+          APK_SRC=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          if [ -z "$APK_SRC" ]; then
+            echo "::error::APK file not produced!"
+            exit 1
+          fi
+          mkdir -p out
+          cp -f "$APK_SRC" out/FixitShieldMobile-V3.4.apk
+          ls -lh out/FixitShieldMobile-V3.4.apk
 
-      - name: Upload FixitShieldMobile-V3.3.apk Artifact
+      - name: Upload FixitShieldMobile-V3.4.apk Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Fixit-Shield-Pro-Mobile-V3.3-apk
-          path: android-mobile/app/build/outputs/apk/debug/FixitShieldMobile-V3.3.apk
+          name: Fixit-Shield-Pro-Mobile-V3.4-apk
+          path: android-mobile/out/FixitShieldMobile-V3.4.apk
           if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish Direct Download Release (Latest Mobile APK)
+        if: success() && github.ref_type == 'branch'
+        uses: softprops/action-gh-release@v2
+        continue-on-error: true
+        with:
+          tag_name: mobile-v3.4-latest
+          name: Fixit Shield Mobile V3.4 (APK Download)
+          body: |
+            ไฟล์ติดตั้งแอพมือถือสำหรับลบไวรัสแบบไร้สายผ่าน Wi-Fi Debug (สแกน QR Code ในวงแลนเดียวกัน)
+            - ดาวน์โหลด `FixitShieldMobile-V3.4.apk` ด้านล่างแล้วติดตั้งลงในมือถือช่างได้ทันที
+          files: android-mobile/out/FixitShieldMobile-V3.4.apk
+          prerelease: false
+          make_latest: "true"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
