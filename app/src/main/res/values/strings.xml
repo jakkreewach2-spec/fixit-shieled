@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">Fixit Shield Pro</string>
+    <string name="app_version">V.1.0.1</string>
+    <string name="app_subtitle">All-in-One Android Anti-Adware Scanner</string>
+    <string name="nav_scan">สแกน</string>
+    <string name="nav_apps">แอพทั้งหมด</string>
+    <string name="nav_deepscan">สแกนลึก</string>
+    <string name="nav_parts">อะไหล่เทียบ</string>
+    <string name="nav_tools">เครื่องมือ</string>
+    <string name="action_back">ย้อนกลับ</string>
+    <string name="action_close">ปิด</string>
+    <string name="action_home">หน้าแรก</string>
+    <string name="action_cancel">ยกเลิก</string>
+    <string name="action_confirm">ยืนยัน</string>
+    <string name="action_restore">กู้คืน</string>
+    <string name="action_delete_selected">ลบที่เลือก</string>
+    <string name="action_rescan">สแกนอีกครั้ง</string>
+    <string name="cd_shield_logo">โลโก้ Fixit Shield Pro</string>
+    <string name="cd_toggle_theme">สลับโหมดกลางวันและกลางคืน</string>
+    <string name="cd_open_admin">เปิดหน้าจัดการแอดมิน</string>
+    <string name="cd_open_account">บัญชีและไลเซนส์</string>
+    <string name="cd_open_logs">บันทึกการทำงาน</string>
+    <string name="cd_open_sandbox">ทดสอบฟังก์ชันใหม่ 7 รายการ</string>
+    <string name="cd_open_rollback">กู้คืนแอพที่ลบไป</string>
+    <string name="cd_open_recent">แอพติดตั้งล่าสุด</string>
+    <string name="cd_open_report">รายงานก่อนและหลัง</string>
+    <string name="cd_search_clear">ล้างคำค้นหา</string>
+    <string name="cd_copy_key">คัดลอกคีย์</string>
+    <string name="cd_copy_model">คัดลอกชื่อรุ่น</string>
+</resources>

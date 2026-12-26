@@ -4,7 +4,19 @@
 
 ---
 
-## V3.7 (2026-12-25) — เวอร์ชั่นปัจจุบัน
+## V.1.0.1 (Android) — เวอร์ชั่นปัจจุบัน
+- **แพลตฟอร์ม**: Android Native (Kotlin + Jetpack Compose, `versionCode = 101`, `versionName = "1.0.1"`)
+- **Branch แนะนำ**: `main` (สำรองเวอร์ชั่นเดิมไว้ที่ `backup/legacy-web-v3.7`)
+- **รายการปรับปรุง**:
+  - เริ่มสายพัฒนาแอป Android `V.1.0.1` อย่างเป็นทางการ พร้อมไอคอนแบบ Adaptive และฟอนต์ `Prompt` / `JetBrains Mono`
+  - ระบบสแกนอัตโนมัติ 6 ขั้นตอน ตรวจรายชื่อแอพจริงผ่าน `PackageManager` เทียบกับ `assets/malware-db.json` (10,360+ ลายเซ็น)
+  - รองรับ Wi-Fi Debugging ไร้สายผ่าน QR Code (`WIFI:T:ADB;S:...;P:...;;`) และค้นหาเครื่องอัตโนมัติด้วย mDNS (`NsdManager`)
+  - ฐานข้อมูลภายในเครื่องแบบ Atomic JSON พร้อมระบบสำรองข้อมูลอัตโนมัติ กู้คืนได้ใน 1 ชั่วโมง (`Auto-Purge`) และแจ้งเตือนระบบ (`POST_NOTIFICATIONS`)
+  - เพิ่ม `README.md` ภาษาไทย, `scripts/build-apk.sh`, `scripts/wifi-debug-pair.sh`, และ `scripts/setup-git-backup-branch.sh`
+
+---
+
+## V3.7 (2026-12-25) — เวอร์ชั่น PC/Web ก่อนหน้า (จัดเก็บถาวร)
 - **ชุดติดตั้ง PC**: `public/Fixit-Shield-Pro-V3.7-PC-Installer-Pack.zip`
 - **GitHub Actions Artifact**: `Fixit-Shield-Pro-V3.7-install-exe` (`install.exe`)
 - **รายการปรับปรุง**:
