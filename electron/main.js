@@ -13,6 +13,7 @@ const {
   restoreRemovedPackage,
   backupApkBeforeDelete,
   purgeBackupApk,
+  purgeExpiredBackups,
   clearCache,
   restartAdb,
   disableDevMode,
@@ -144,6 +145,7 @@ ipcMain.handle("adb:restore-pkg", (_e, { serial, pkg, method, backupApkPath }) =
 );
 ipcMain.handle("adb:backup-apk", (_e, { serial, pkg }) => backupApkBeforeDelete(serial, pkg));
 ipcMain.handle("adb:purge-backup", (_e, { serial, pkg, backupApkPath }) => purgeBackupApk(serial, pkg, backupApkPath));
+ipcMain.handle("adb:purge-expired-backups", () => purgeExpiredBackups());
 ipcMain.handle("adb:clear-cache", (_e, serial) => clearCache(serial));
 ipcMain.handle("adb:disable-dev-mode", (_e, serial) => disableDevMode(serial));
 ipcMain.handle("adb:open-dev-settings", (_e, serial) => openDevSettingsOnPhone(serial));
@@ -183,8 +185,14 @@ ipcMain.on("scrcpy:sync-bounds", (_e, payload) => {
 });
 ipcMain.on("scrcpy:stop", () => stopScrcpy());
 
+let backupCleanupTimer = null;
+
 app.whenReady().then(() => {
   warmUpAdb();
+  purgeExpiredBackups();
+  backupCleanupTimer = setInterval(() => {
+    try { purgeExpiredBackups(); } catch (_) {}
+  }, 60 * 1000);
   createWindow();
   startUsbDebugWatcher();
 });
@@ -192,6 +200,7 @@ app.whenReady().then(() => {
 app.on("window-all-closed", () => {
   if (adbPollTimer) clearTimeout(adbPollTimer);
   if (noDebugPollTimer) clearTimeout(noDebugPollTimer);
+  if (backupCleanupTimer) clearInterval(backupCleanupTimer);
   stopScrcpy();
   if (process.platform !== "darwin") app.quit();
 });

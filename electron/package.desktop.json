@@ -1,6 +1,6 @@
 {
   "name": "fixit-shield-pro",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "description": "Fixit Shield Pro - Anti Virus Android App (Desktop Version)",
   "main": "electron/main.js",
   "scripts": {

@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* Fixit Shield Pro V3.6 — PC USB Debug Only & 100% Customer Data Protection */
+/* Fixit Shield Pro V3.7 — PC USB Debug Only & 1-Hour Auto-Expiring Restore */
 
 let initialized = false;
 
@@ -264,7 +264,7 @@ export function initFixitShieledEngine(): () => void {
       repairhub: { title: "🧰 เครื่องมือซ่อม & กู้คืนแอพ (Rollback)", sub: "รีบูตโหมดซ่อม ติดตั้ง APK ทางลัดตั้งค่า และกู้คืนแอพ/ข้อมูลลูกค้าคืน 100% (ลบสำรองทิ้งทันทีหลังกู้)" },
       devices:   { title: "⚙ จัดการระบบ บัญชี และอุปกรณ์", sub: "จัดการบัญชีไลเซนส์ โหมดนักพัฒนา อุปกรณ์ USB ที่เชื่อมต่อ และเครื่องมือระบบ" },
       logs:      { title: "📋 บันทึกการทำงาน (Live ADB Logs)", sub: "ประวัติคำสั่ง ADB และการทำงานทั้งหมดแบบเรียลไทม์" },
-      functest:  { title: "🧪 เมนูทดสอบฟังก์ชันใหม่ V3.6 (Safe Sandbox)", sub: "ทดสอบการทำงานทั้ง 7 ฟังก์ชันใหม่ได้ทันทีโดยไม่กระทบมือถือจริง" }
+      functest:  { title: "🧪 เมนูทดสอบฟังก์ชันใหม่ V3.7 (Safe Sandbox)", sub: "ทดสอบการทำงานทั้ง 7 ฟังก์ชันใหม่ได้ทันทีโดยไม่กระทบมือถือจริง" }
     };
     let userHidPhoneMirror = false;
     function applyPageVisibility(tab) {
@@ -436,7 +436,7 @@ export function initFixitShieledEngine(): () => void {
     });
     document.getElementById("paidAppsBtn")?.addEventListener("click", () => showToast("ตรวจสอบแล้ว: ไม่พบแอพหักเงินแฝงในเครื่อง", "success"));
     document.getElementById("marketSyncBtn")?.addEventListener("click", () => showToast("ซิงค์ข้อมูลแพ็กเกจเพิ่มเติม 442/442 ครบแล้ว", "success"));
-    document.getElementById("aboutBtn")?.addEventListener("click", () => showToast("Fixit Shield Pro V3.6 (PC USB Debug Only • ปกป้องข้อมูลลูกค้า 100%)"));
+    document.getElementById("aboutBtn")?.addEventListener("click", () => showToast("Fixit Shield Pro V3.7 (PC USB Debug Only • เก็บข้อมูลกู้คืนไม่เกิน 1 ชม.)"));
     document.getElementById("clearLogsBtn")?.addEventListener("click", () => { document.getElementById("logsBody").innerHTML = ""; });
 
     // ==================== STRICT PROTECTION POLICY (BANK/MYMO/ธ.ก.ส./TRUEMONEY / CCTV / SOCIAL / PLAY & OEM/OS STORES) ====================
@@ -2163,7 +2163,7 @@ export function initFixitShieledEngine(): () => void {
     renderPipelineSteps();
     renderDetectedViruses();
     updateUsbConnectionUI();
-    addLog("Fixit Shield Pro V3.6 เริ่มทำงานแล้ว (PC USB Debug Only • ปกป้องข้อมูลลูกค้า 100%)");
+    addLog("Fixit Shield Pro V3.7 เริ่มทำงานแล้ว (PC USB Debug Only • เก็บสำรองกู้คืนไม่เกิน 1 ชม. แล้วลบอัตโนมัติ)");
     addLog("โหลดฐานข้อมูลไวรัส 10,360+ รายการสำเร็จ");
 
     // ==================== DISABLE DEVELOPER MODE (PC ADB + ON-DEVICE) ====================
@@ -2378,7 +2378,7 @@ export function initFixitShieledEngine(): () => void {
       const now = Date.now();
       return {
         adminPin: "FIXIT-2026",
-        downloadUrl: "/Fixit-Shield-Pro-V3.6-PC-Installer-Pack.zip",
+        downloadUrl: "/Fixit-Shield-Pro-V3.7-PC-Installer-Pack.zip",
         users: [
           {
             id: "u_owner",
@@ -2537,13 +2537,13 @@ export function initFixitShieledEngine(): () => void {
       let url = (db.downloadUrl || "").trim();
       const isPlaceholder = !url || url.includes("github.com/fixit-shop/fixit-shieled-pro") || url.includes("github.com/fixit-shop/fixit-shield-pro") || /Fixit-Shie?led-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url) || /Fixit-Shield-Pro-V\d+\.\d+-PC-Installer-Pack\.zip/.test(url);
       if (isPlaceholder) {
-        url = "/Fixit-Shield-Pro-V3.6-PC-Installer-Pack.zip";
+        url = "/Fixit-Shield-Pro-V3.7-PC-Installer-Pack.zip";
       }
       try {
         const a = document.createElement("a");
         a.href = url;
         if (url.endsWith(".zip") || url.endsWith(".exe")) {
-          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V3.6-PC-Installer-Pack.zip";
+          a.download = url.split("/").pop() || "Fixit-Shield-Pro-V3.7-PC-Installer-Pack.zip";
         } else {
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -4177,10 +4177,35 @@ export function initFixitShieledEngine(): () => void {
       }
     });
 
-    // ==================== V3.1 APK SELECTION CONFIRMATION & ROLLBACK / UNDO ENGINE ====================
+    // ==================== V3.7 APK SELECTION CONFIRMATION & 1-HOUR AUTO-EXPIRING ROLLBACK ENGINE ====================
     const REMOVED_HISTORY_KEY = "fixit_removed_history_v1";
+    const BACKUP_RETENTION_MS = 60 * 60 * 1000; // เก็บข้อมูลสำรองชั่วคราวไม่เกิน 1 ชั่วโมง แล้วลบอัตโนมัติ
+    let rollbackTickTimer = null;
 
-    function loadRemovedHistory() {
+    function formatRemainingCountdown(expiresAtMs) {
+      const remMs = Math.max(0, Number(expiresAtMs || 0) - Date.now());
+      const totalSec = Math.ceil(remMs / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function purgeExpiredFilesOnElectron(expiredItems = []) {
+      try {
+        if (state.connectionSource === "ELECTRON" && hasElectron) {
+          if (window.electronAPI.purgeBackupApk) {
+            for (const it of expiredItems) {
+              window.electronAPI.purgeBackupApk({ serial: it.serial, pkg: it.pkg, backupApkPath: it.backupApkPath }).catch(() => {});
+            }
+          }
+          if (window.electronAPI.purgeExpiredBackups) {
+            window.electronAPI.purgeExpiredBackups().catch(() => {});
+          }
+        }
+      } catch (_) {}
+    }
+
+    function loadRawRemovedHistory() {
       try {
         const raw = localStorage.getItem(REMOVED_HISTORY_KEY);
         const arr = raw ? JSON.parse(raw) : [];
@@ -4196,6 +4221,40 @@ export function initFixitShieledEngine(): () => void {
       } catch (_) {}
     }
 
+    function purgeExpiredRemovedHistory(notify = false) {
+      const now = Date.now();
+      const raw = loadRawRemovedHistory();
+      const active = [];
+      const expired = [];
+      for (const item of raw) {
+        const expMs = Number(item?.expiresAtMs) || (Number(item?.removedAtMs) ? Number(item.removedAtMs) + BACKUP_RETENTION_MS : 0);
+        if (!expMs || now >= expMs || item?.restored) {
+          expired.push(item);
+        } else {
+          active.push({
+            ...item,
+            removedAtMs: Number(item.removedAtMs) || (expMs - BACKUP_RETENTION_MS),
+            expiresAtMs: expMs
+          });
+        }
+      }
+      // Sort newest-first so latest removed customer apps always appear at the top!
+      active.sort((a, b) => (b.removedAtMs || 0) - (a.removedAtMs || 0));
+      if (expired.length > 0) {
+        saveRemovedHistory(active);
+        purgeExpiredFilesOnElectron(expired);
+        addLog(`[AUTO-PURGE 1H] ลบข้อมูลสำรองแอพลูกค้าที่ครบกำหนด 1 ชั่วโมงแล้ว ${expired.length} รายการอัตโนมัติ`);
+        if (notify) {
+          showToast(`ลบข้อมูลสำรองที่ครบ 1 ชั่วโมงแล้วอัตโนมัติ (${expired.length} รายการ)`, "info");
+        }
+      }
+      return active;
+    }
+
+    function loadRemovedHistory() {
+      return purgeExpiredRemovedHistory(false);
+    }
+
     function updateRollbackBadges() {
       const list = loadRemovedHistory();
       const pending = list.filter(item => !item.restored).length;
@@ -4207,21 +4266,25 @@ export function initFixitShieledEngine(): () => void {
       if (b3) b3.textContent = String(pending);
     }
 
-    function recordRemovedApp({ serial, pkg, reason, installer, method, backupApkPath }) {
+    function recordRemovedApp({ serial, pkg, reason, installer, method, backupApkPath, removedAtMs }) {
       if (!pkg) return;
+      const now = Number(removedAtMs) || Date.now();
       const list = loadRemovedHistory();
       const entry = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
         serial: serial || getActiveSerialOnly() || "",
         pkg,
         reason: reason || "ลบผ่านรายการเลือก APK",
         installer: installer || "",
         method: method || "pm uninstall -k --user 0",
         backupApkPath: backupApkPath || "",
-        removedAt: new Date().toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }),
+        removedAtMs: now,
+        expiresAtMs: now + BACKUP_RETENTION_MS,
+        removedAt: new Date(now).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }),
         restored: false
       };
       list.unshift(entry);
+      list.sort((a, b) => (b.removedAtMs || 0) - (a.removedAtMs || 0));
       saveRemovedHistory(list);
       updateRollbackBadges();
     }
@@ -4229,7 +4292,16 @@ export function initFixitShieledEngine(): () => void {
     async function restoreSingleApp(entryId) {
       const list = loadRemovedHistory();
       const entry = list.find(x => x.id === entryId);
-      if (!entry) return false;
+      if (!entry) {
+        renderRollbackList();
+        showToast("รายการนี้ครบกำหนด 1 ชั่วโมงและถูกลบอัตโนมัติไปแล้วครับ", "info");
+        return false;
+      }
+      if (Date.now() >= Number(entry.expiresAtMs || 0)) {
+        purgeExpiredRemovedHistory(true);
+        renderRollbackList();
+        return false;
+      }
       const serial = getActiveSerialOnly() || entry.serial;
       if (!serial) {
         showToast("กรุณาเสียบสาย USB ที่เปิด USB Debugging ก่อนกู้คืนแอพครับ", "error");
@@ -4317,32 +4389,70 @@ export function initFixitShieledEngine(): () => void {
     function renderRollbackList() {
       const box = document.getElementById("rollbackListBody");
       if (!box) return;
-      const list = loadRemovedHistory();
+      const list = purgeExpiredRemovedHistory(false);
       updateRollbackBadges();
       if (!list.length) {
-        box.innerHTML = `<div class="rounded-xl p-5 text-center bg-[#080E1C] border border-[#1E2E4D] text-slate-400 text-xs">ไม่มีรายการสำรองค้างอยู่ในโปรแกรม — เมื่อคุณกู้คืนแอพใดๆ ระบบจะคืนข้อมูล 100% และลบไฟล์สำรองออกจากเครื่องทันที</div>`;
+        box.innerHTML = `<div class="rounded-xl p-5 text-center bg-[#080E1C] border border-[#1E2E4D] text-slate-400 text-xs">ไม่มีรายการสำรองค้างอยู่ในโปรแกรม — ระบบจะเก็บข้อมูลแอพลูกค้าไว้ชั่วคราวไม่เกิน <strong class="text-amber-300">1 ชั่วโมง</strong> (เรียงรายการล่าสุดไว้บนสุด) และจะลบออกอัตโนมัติทันทีเมื่อครบกำหนดหรือหลังกู้คืนสำเร็จ</div>`;
         return;
       }
-      box.innerHTML = list.map(item => `
-        <div class="rounded-xl p-3 border flex flex-wrap items-center justify-between gap-2 bg-[#080E1C] border-[#1E2E4D]">
+      box.innerHTML = list.map((item, idx) => {
+        const remMs = Math.max(0, Number(item.expiresAtMs || 0) - Date.now());
+        const urgent = remMs < 10 * 60 * 1000;
+        const cdText = formatRemainingCountdown(item.expiresAtMs);
+        const cdCls = urgent
+          ? "bg-rose-500/20 text-rose-300 border-rose-500/50"
+          : "bg-sky-500/15 text-sky-300 border-sky-500/40";
+        return `
+        <div class="rounded-xl p-3 border flex flex-wrap items-center justify-between gap-2 bg-[#080E1C] ${idx === 0 ? "border-emerald-500/45" : "border-[#1E2E4D]"}">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 flex-wrap">
+              ${idx === 0 ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/25 text-emerald-300 border border-emerald-400/50">ล่าสุด</span>` : ""}
               <span class="font-mono-code text-xs font-bold text-white break-all">${escapeAttr(item.pkg)}</span>
               <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">กู้ข้อมูลคืน 100% ได้</span>
-              ${item.backupApkPath ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-sky-500/15 text-sky-300 border border-sky-500/35">มีไฟล์ APK สำรองชั่วคราว (จะลบทันทีหลังกู้)</span>` : ""}
+              <span data-countdown-exp="${escapeAttr(String(item.expiresAtMs))}" class="px-1.5 py-0.5 rounded text-[10px] font-mono-code font-bold border ${cdCls}">⏳ เหลือ ${cdText}</span>
             </div>
-            <div class="text-[11px] text-slate-400 mt-1">ลบเมื่อ: ${escapeAttr(item.removedAt || "-")} • วิธี: ${escapeAttr(item.method || "-")} • เหตุผล: ${escapeAttr(item.reason || "-")}</div>
+            <div class="text-[11px] text-slate-400 mt-1">ลบเมื่อ: ${escapeAttr(item.removedAt || "-")} • วิธี: ${escapeAttr(item.method || "-")} • ลบอัตโนมัติเมื่อครบ 1 ชม.</div>
           </div>
           <button type="button" data-restore-id="${escapeAttr(item.id)}" class="rollback-restore-one-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0">↩ กู้คืน 100% &amp; ลบสำรอง</button>
-        </div>`).join("");
+        </div>`;
+      }).join("");
       box.querySelectorAll(".rollback-restore-one-btn").forEach(btn => {
         btn.addEventListener("click", () => restoreSingleApp(btn.getAttribute("data-restore-id")));
       });
     }
 
+    function stopRollbackTickTimer() {
+      if (rollbackTickTimer) {
+        clearInterval(rollbackTickTimer);
+        rollbackTickTimer = null;
+      }
+    }
+
     function openRollbackModal() {
       renderRollbackList();
       document.getElementById("rollbackModal")?.classList.remove("hidden");
+      stopRollbackTickTimer();
+      rollbackTickTimer = setInterval(() => {
+        const modal = document.getElementById("rollbackModal");
+        if (!modal || modal.classList.contains("hidden")) {
+          stopRollbackTickTimer();
+          return;
+        }
+        const beforeCount = loadRawRemovedHistory().length;
+        const active = purgeExpiredRemovedHistory(true);
+        if (active.length !== beforeCount) {
+          renderRollbackList();
+          return;
+        }
+        modal.querySelectorAll("[data-countdown-exp]").forEach(el => {
+          const expMs = Number(el.getAttribute("data-countdown-exp") || 0);
+          const remMs = Math.max(0, expMs - Date.now());
+          el.textContent = `⏳ เหลือ ${formatRemainingCountdown(expMs)}`;
+          if (remMs < 10 * 60 * 1000) {
+            el.className = "px-1.5 py-0.5 rounded text-[10px] font-mono-code font-bold border bg-rose-500/20 text-rose-300 border-rose-500/50";
+          }
+        });
+      }, 1000);
     }
 
     document.getElementById("openRollbackBtn")?.addEventListener("click", openRollbackModal);
@@ -4357,11 +4467,12 @@ export function initFixitShieledEngine(): () => void {
       openRollbackModal();
     });
     document.getElementById("closeRollbackModalBtn")?.addEventListener("click", () => {
+      stopRollbackTickTimer();
       document.getElementById("rollbackModal")?.classList.add("hidden");
     });
     document.getElementById("rollbackRestoreAllBtn")?.addEventListener("click", restoreAllPending);
     document.getElementById("rollbackClearHistoryBtn")?.addEventListener("click", async () => {
-      const list = loadRemovedHistory();
+      const list = loadRawRemovedHistory();
       if (state.connectionSource === "ELECTRON" && hasElectron && window.electronAPI.purgeBackupApk) {
         for (const it of list) {
           await window.electronAPI.purgeBackupApk({ serial: it.serial, pkg: it.pkg, backupApkPath: it.backupApkPath }).catch(() => {});
@@ -4371,6 +4482,18 @@ export function initFixitShieledEngine(): () => void {
       renderRollbackList();
       showToast("ล้างรายการและไฟล์สำรองชั่วคราวออกจากโปรแกรมเรียบร้อย", "info");
     });
+
+    // Background 1-hour expiry enforcement every 30 seconds
+    purgeExpiredRemovedHistory(false);
+    setInterval(() => {
+      const prevLen = loadRawRemovedHistory().length;
+      const active = purgeExpiredRemovedHistory(true);
+      if (active.length !== prevLen) {
+        updateRollbackBadges();
+        const modal = document.getElementById("rollbackModal");
+        if (modal && !modal.classList.contains("hidden")) renderRollbackList();
+      }
+    }, 30 * 1000);
 
     function askUserToSelectApks(candidates) {
       return new Promise((resolve) => {
@@ -4711,13 +4834,21 @@ export function initFixitShieledEngine(): () => void {
     }
     async function runFt7RestoreAndPurge() {
       const testPkg = "com.sandbox.restore.verify";
-      recordRemovedApp({ serial: "SANDBOX", pkg: testPkg, reason: "ทดสอบกู้คืนและลบสำรองทันที", installer: "test", method: "pm uninstall -k --user 0" });
-      const created = loadRemovedHistory().find(x => x.pkg === testPkg);
+      const expiredPkg = "com.sandbox.expired.1h";
+      const now = Date.now();
+      // Add an already-expired (>1 hour old) item to verify automatic purge!
+      recordRemovedApp({ serial: "SANDBOX", pkg: expiredPkg, reason: "ทดสอบหมดอายุ 1 ชม.", installer: "test", method: "pm uninstall -k --user 0", removedAtMs: now - (61 * 60 * 1000) });
+      // Add a fresh item to verify newest-first sorting, 100% restore, and immediate purge
+      recordRemovedApp({ serial: "SANDBOX", pkg: testPkg, reason: "ทดสอบกู้คืน 100% และลบสำรอง", installer: "test", method: "pm uninstall -k --user 0", removedAtMs: now });
+      const activeList = loadRemovedHistory();
+      const expiredPurged = !activeList.some(x => x.pkg === expiredPkg);
+      const latestFirst = activeList.length > 0 && activeList[0].pkg === testPkg;
+      const created = activeList.find(x => x.pkg === testPkg);
       const restoredOk = created ? await restoreSingleApp(created.id) : false;
       const stillInHistory = loadRemovedHistory().some(x => x.pkg === testPkg);
-      const ok = restoredOk && !stillInHistory;
+      const ok = expiredPurged && latestFirst && restoredOk && !stillInHistory;
       setFtBadge(7, ok, ok ? "✓ PASS" : "✕ FAIL");
-      appendFtLog(`ทดสอบที่ 7: กู้ข้อมูลคืน 100%=${restoredOk} • ลบสำรองออกจากตัวโปรแกรมทันที=${!stillInHistory}`, ok);
+      appendFtLog(`ทดสอบที่ 7: ลบอัตโนมัติเมื่อครบ 1 ชม.=${expiredPurged} • แสดงล่าสุดก่อน=${latestFirst} • กู้คืน 100%=${restoredOk} • ลบสำรองหลังกู้=${!stillInHistory}`, ok);
       return ok;
     }
 
@@ -4748,7 +4879,7 @@ export function initFixitShieledEngine(): () => void {
       const r6 = runFt6BeforeAfter(false);
       const r7 = await runFt7RestoreAndPurge();
       const allOk = r1 && r3 && r4 && r5 && r6 && r7;
-      showToast(allOk ? "✓ ทดสอบครบทุกฟังก์ชันใหม่ V3.6 ผ่านทั้งหมด!" : "⚠ มีบางรายการไม่ผ่าน กรุณาตรวจสอบผลด้านล่าง", allOk ? "success" : "error");
+      showToast(allOk ? "✓ ทดสอบครบทุกฟังก์ชันใหม่ V3.7 ผ่านทั้งหมด!" : "⚠ มีบางรายการไม่ผ่าน กรุณาตรวจสอบผลด้านล่าง", allOk ? "success" : "error");
     });
 
     updateRollbackBadges();

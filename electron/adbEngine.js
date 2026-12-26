@@ -796,15 +796,92 @@ async function verifyInstallerBeforeDelete(serial, pkg) {
   return { blocked: false, category: null, installer: installer || "null" };
 }
 
+const BACKUP_ROOT = path.join(os.tmpdir(), "fixit-shield-backups");
+const BACKUP_RETENTION_MS = 60 * 60 * 1000; // เก็บข้อมูลสำรองชั่วคราวไม่เกิน 1 ชั่วโมง (ลบอัตโนมัติเมื่อครบ 1 ชม.)
+
 function getBackupDir(serial) {
   const safeSerial = String(serial || "unknown").replace(/[^a-zA-Z0-9._-]/g, "_");
-  const dir = path.join(os.tmpdir(), "fixit-shield-backups", safeSerial);
+  const dir = path.join(BACKUP_ROOT, safeSerial);
   try { fs.mkdirSync(dir, { recursive: true }); } catch (_) {}
   return dir;
 }
 
+function getBackupMetaPath(apkPath) {
+  return String(apkPath || "").replace(/\.apk$/i, "") + ".meta.json";
+}
+
+function purgeExpiredBackups(maxAgeMs = BACKUP_RETENTION_MS) {
+  const now = Date.now();
+  let purgedCount = 0;
+  const purgedFiles = [];
+  try {
+    if (!fs.existsSync(BACKUP_ROOT)) return { purgedCount: 0, purgedFiles: [] };
+    const serialDirs = fs.readdirSync(BACKUP_ROOT, { withFileTypes: true });
+    for (const d of serialDirs) {
+      const fullDir = path.join(BACKUP_ROOT, d.name);
+      if (!d.isDirectory()) {
+        try {
+          const st = fs.statSync(fullDir);
+          if (now - st.mtimeMs >= maxAgeMs) {
+            fs.unlinkSync(fullDir);
+            purgedCount++;
+            purgedFiles.push(fullDir);
+          }
+        } catch (_) {}
+        continue;
+      }
+      const files = fs.readdirSync(fullDir);
+      const handled = new Set();
+      for (const fileName of files) {
+        if (handled.has(fileName)) continue;
+        const fullPath = path.join(fullDir, fileName);
+        if (fileName.endsWith(".meta.json")) {
+          const apkName = fileName.replace(/\.meta\.json$/i, ".apk");
+          const apkFull = path.join(fullDir, apkName);
+          let isExpired = false;
+          try {
+            const meta = JSON.parse(fs.readFileSync(fullPath, "utf-8"));
+            const expMs = Number(meta.expiresAtMs) || (Number(meta.createdAtMs) + maxAgeMs);
+            if (!expMs || now >= expMs) isExpired = true;
+          } catch (_) {
+            try { isExpired = now - fs.statSync(fullPath).mtimeMs >= maxAgeMs; } catch (__) { isExpired = true; }
+          }
+          if (isExpired) {
+            for (const target of [fullPath, apkFull]) {
+              if (fs.existsSync(target)) {
+                try { fs.unlinkSync(target); purgedCount++; purgedFiles.push(target); } catch (_) {}
+              }
+            }
+          }
+          handled.add(fileName);
+          handled.add(apkName);
+        }
+      }
+      for (const fileName of fs.readdirSync(fullDir)) {
+        if (handled.has(fileName)) continue;
+        const fullPath = path.join(fullDir, fileName);
+        try {
+          const st = fs.statSync(fullPath);
+          if (now - st.mtimeMs >= maxAgeMs) {
+            fs.unlinkSync(fullPath);
+            purgedCount++;
+            purgedFiles.push(fullPath);
+          }
+        } catch (_) {}
+      }
+      try {
+        if (fs.existsSync(fullDir) && fs.readdirSync(fullDir).length === 0) {
+          fs.rmdirSync(fullDir);
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+  return { purgedCount, purgedFiles };
+}
+
 async function backupApkBeforeDelete(serial, pkg) {
   try {
+    purgeExpiredBackups();
     const out = await runAdb(["-s", serial, "shell", "pm", "path", pkg], 4000).catch(() => "");
     const firstPath = out.split(/\r?\n/).map((l) => l.trim()).find((l) => l.startsWith("package:"));
     if (!firstPath) return null;
@@ -814,6 +891,14 @@ async function backupApkBeforeDelete(serial, pkg) {
     const dest = path.join(getBackupDir(serial), `${safePkg}.apk`);
     await runAdb(["-s", serial, "pull", remoteApk, dest], 12000);
     if (fs.existsSync(dest) && fs.statSync(dest).size > 1024) {
+      const now = Date.now();
+      try {
+        fs.writeFileSync(
+          getBackupMetaPath(dest),
+          JSON.stringify({ serial, pkg, createdAtMs: now, expiresAtMs: now + BACKUP_RETENTION_MS }),
+          "utf-8"
+        );
+      } catch (_) {}
       return dest;
     }
   } catch (_) {}
@@ -915,8 +1000,15 @@ function purgeBackupApk(serial, pkg, backupApkPath = null) {
   try {
     const safePkg = String(pkg || "").replace(/[^a-zA-Z0-9._-]/g, "_");
     const candidates = new Set();
-    if (backupApkPath) candidates.add(backupApkPath);
-    if (serial && safePkg) candidates.add(path.join(getBackupDir(serial), `${safePkg}.apk`));
+    if (backupApkPath) {
+      candidates.add(backupApkPath);
+      candidates.add(getBackupMetaPath(backupApkPath));
+    }
+    if (serial && safePkg) {
+      const baseApk = path.join(getBackupDir(serial), `${safePkg}.apk`);
+      candidates.add(baseApk);
+      candidates.add(getBackupMetaPath(baseApk));
+    }
     for (const filePath of candidates) {
       if (filePath && fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
@@ -934,9 +1026,10 @@ function purgeBackupApk(serial, pkg, backupApkPath = null) {
 }
 
 // Rollback / Restore accidentally removed customer apps via USB Debug (100% data preserved when removed with -k --user 0)
-// Immediately deletes temporary backup APK from PC after successful restore (do not keep customer app copies on PC!)
+// Backups are kept at most 1 hour and automatically purged after expiry or immediately upon successful restore.
 async function restoreRemovedPackage(serial, pkg, method = "", backupApkPath = null) {
   if (!serial || !pkg) throw new Error("ไม่พบ Serial หรือชื่อแพ็กเกจที่ต้องการกู้คืน");
+  purgeExpiredBackups();
 
   // 1) If app was disabled with pm disable-user, re-enable it immediately
   if (String(method || "").includes("disable-user")) {
@@ -967,7 +1060,7 @@ async function restoreRemovedPackage(serial, pkg, method = "", backupApkPath = n
     }
   }
 
-  // 3) Fallback: reinstall from local backed-up APK file on PC, then DELETE the temporary backup immediately!
+  // 3) Fallback: reinstall from local backed-up APK file on PC (only if still within 1 hour), then DELETE immediately!
   const safePkg = String(pkg).replace(/[^a-zA-Z0-9._-]/g, "_");
   const candidatePath = backupApkPath && fs.existsSync(backupApkPath)
     ? backupApkPath
@@ -981,7 +1074,7 @@ async function restoreRemovedPackage(serial, pkg, method = "", backupApkPath = n
     lastErr = instOut || lastErr;
   }
 
-  throw new Error(lastErr || "ไม่พบไฟล์สำรองในเครื่องเพื่อกู้คืน (อาจถูกถอนออกถาวรแล้ว)");
+  throw new Error(lastErr || "ไม่พบไฟล์สำรองภายในเวลา 1 ชั่วโมงเพื่อกู้คืน (อาจหมดอายุและถูกลบอัตโนมัติแล้ว)");
 }
 
 // Guarded scan-only or explicit allow-list removal (never blind-deletes unapproved apps)
@@ -2552,6 +2645,8 @@ module.exports = {
   restoreRemovedPackage,
   backupApkBeforeDelete,
   purgeBackupApk,
+  purgeExpiredBackups,
+  BACKUP_RETENTION_MS,
   clearCache,
   restartAdb,
   disableDevMode,

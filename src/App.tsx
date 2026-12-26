@@ -77,7 +77,7 @@ export default function App() {
     <div id="desktopTitleBar" className="h-8 bg-[#060B16] border-b border-slate-800/80 px-3 flex items-center justify-between text-[11px] text-slate-400">
       <div className="flex items-center gap-2 font-mono-code tracking-wide">
         <span className="w-2 h-2 rounded-full bg-sky-400"></span>
-        <span>FIXIT SHIELD PRO • V3.6 — PC USB DEBUG ONLY</span>
+        <span>FIXIT SHIELD PRO • V3.7 — PC USB DEBUG ONLY</span>
       </div>
       <div className="flex items-center gap-3 text-slate-500">
         <span className="hover:text-slate-200 cursor-pointer">—</span>
@@ -107,7 +107,7 @@ export default function App() {
           <button id="navHomeBtn" type="button" className="btn-tone-soft px-3 py-1.5 rounded-xl text-xs" title="กลับหน้าแรก">🏠 หน้าแรก</button>
           <button id="openRecentAppsBtn" type="button" className="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/50 hover:bg-rose-500/25 text-rose-300 text-xs font-bold transition" title="ตรวจสอบแอพที่เพิ่งติดตั้งล่าสุดและเสี่ยงเป็นไวรัส">🕒 แอพติดตั้งล่าสุด</button>
           <button id="openBeforeAfterReportBtn" type="button" className="px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/50 hover:bg-sky-500/25 text-sky-300 text-xs font-bold transition" title="ดูรายงานรายการแอพลูกค้า ก่อน/หลัง และแอพที่ลบไป">📊 รายงานก่อน/หลัง</button>
-          <button id="openRollbackBtn" type="button" className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/50 hover:bg-amber-500/25 text-amber-300 text-xs font-bold transition" title="กู้คืนแอพลูกค้าและข้อมูลคืน 100% (ลบสำรองทิ้งทันทีหลังกู้)">↩ กู้คืนแอพ (<span id="rollbackBadgeCount">0</span>)</button>
+          <button id="openRollbackBtn" type="button" className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/50 hover:bg-amber-500/25 text-amber-300 text-xs font-bold transition" title="กู้คืนแอพล่าสุดและข้อมูลลูกค้าคืน 100% (เก็บไม่เกิน 1 ชม. แล้วลบอัตโนมัติ)">↩ กู้คืนแอพ (<span id="rollbackBadgeCount">0</span>)</button>
         </div>
       </div>
 
@@ -225,7 +225,7 @@ export default function App() {
                 Fixit Shield Pro
               </div>
               <div className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow-sm">
-                V3.6
+                V3.7
               </div>
               <p className="phone-brand-sub text-xs font-light text-slate-300/85 pt-2 leading-relaxed">
                 เชื่อมต่อผ่านสาย USB Debug เท่านั้น<br/>ตรวจจับรุ่นไว &amp; กู้คืนแอพได้ทุกเมื่อ
@@ -267,7 +267,7 @@ export default function App() {
           <div className="space-y-2">
             <div className="phone-nav-hint bg-white/10 backdrop-blur rounded-full px-3 py-1.5 text-[11px] font-light text-white/70 flex items-center justify-between">
               <span>🛡 โหมดปลอดภัย • USB Debug Only</span>
-              <span>V3.6</span>
+              <span>V3.7</span>
             </div>
             <div className="phone-nav-icons flex items-center justify-around text-white/50 text-xs pt-1">
               <span>▢</span><span>○</span><span>◁</span>
@@ -305,7 +305,7 @@ export default function App() {
                   Fixit Shield Pro
                 </h1>
                 <span className="pro-badge-vibrant px-3 py-0.5 rounded-full text-xs font-extrabold tracking-wider bg-gradient-to-r from-[#2563EB] to-[#10B981] text-white shadow">
-                  V3.6
+                  V3.7
                 </span>
               </div>
               <p className="text-xs sm:text-sm font-medium text-slate-400 mt-2">
@@ -619,7 +619,7 @@ export default function App() {
           <div id="fiveThreatShieldPanel" className="glass-panel rounded-2xl p-3 space-y-2 border-[#223557]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V3.6</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#6284FF]/20 border border-[#6284FF]/45 text-[#8EA6FF] text-xs font-extrabold">🛡 5-THREAT SHIELD V3.7</span>
                 <span className="text-xs font-bold text-white">ระบบตรวจจับและกำจัดไวรัสโฆษณา 5 ชนิด (USB Debug เท่านั้น)</span>
               </div>
               <button id="cleanPushAdwareBtn" type="button" className="btn-primary-blue px-3.5 py-1.5 rounded-xl text-xs font-bold shadow transition">
@@ -997,7 +997,7 @@ export default function App() {
         <div id="tab-functest" className="hidden glass-panel rounded-2xl p-4 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#1E2E4D] pb-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[10px] font-extrabold">🧪 เมนูทดสอบฟังก์ชันใหม่ V3.6 (Safe Sandbox)</span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[10px] font-extrabold">🧪 เมนูทดสอบฟังก์ชันใหม่ V3.7 (Safe Sandbox)</span>
               <h3 className="text-base sm:text-lg font-extrabold text-white mt-1.5">ทดสอบการทำงานของฟังก์ชันที่เพิ่มเข้าไปใหม่ทั้งหมด</h3>
               <p className="text-xs text-slate-300 mt-0.5">ทดสอบได้อย่างปลอดภัยบนข้อมูลจำลองลูกค้าจริง (True, AIS, MyMo, ธ.ก.ส., TrueMoney, CCTV, Social, Play Store, ไวรัสเด้งโฆษณา, Launcher ปลอม, แอพติดตั้งล่าสุด) โดยไม่กระทบมือถือจริง</p>
             </div>
@@ -1064,11 +1064,11 @@ export default function App() {
 
             <div className="md:col-span-2 p-3.5 rounded-xl bg-[#091020] border border-emerald-500/40 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-white">7. กู้ข้อมูลแอพลูกค้าคืน 100% + ลบสำรองทิ้งออกจากโปรแกรมทันที</span>
+                <span className="font-bold text-white">7. เก็บไม่เกิน 1 ชม. • แสดงล่าสุด • กู้ข้อมูลคืน 100% • ลบอัตโนมัติ</span>
                 <span id="ftBadge7" className="px-2 py-0.5 rounded bg-slate-700/60 text-slate-300 text-[10px] font-bold">รอทดสอบ</span>
               </div>
-              <p className="text-slate-400 text-[11px]">จำลองลบแอพแล้วกดกู้คืน ตรวจสอบว่าแอพกลับคืนครบ 100% และประวัติ/ไฟล์สำรองถูกลบออกจากตัวโปรแกรมทันทีไม่เก็บค้างไว้</p>
-              <button id="ftBtn7" type="button" className="px-3 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white font-bold">ทดสอบกู้คืน &amp; ลบสำรองทันที</button>
+              <p className="text-slate-400 text-[11px]">จำลองรายการหมดอายุเกิน 1 ชั่วโมง (ต้องถูกลบอัตโนมัติ) และรายการล่าสุด (ต้องอยู่บนสุด กู้คืนข้อมูล 100% และลบสำรองทันทีหลังกู้)</p>
+              <button id="ftBtn7" type="button" className="px-3 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white font-bold">ทดสอบ 1 ชม. &amp; กู้คืน 100%</button>
             </div>
           </div>
 
@@ -1104,9 +1104,9 @@ export default function App() {
         </div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-400 text-[11px] font-mono-code font-bold mb-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SERVER : OK • V3.6
+          SERVER : OK • V3.7
         </div>
-        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V3.6</span></h2>
+        <h2 className="text-2xl font-extrabold text-white tracking-tight">Fixit Shield Pro <span className="text-sky-400">V3.7</span></h2>
         <p className="text-xs text-slate-300 mt-1">ระบบสแกนและกำจัดไวรัส Android ทุกรุ่น + เครื่องมือซ่อม (ADB + scrcpy)</p>
       </div>
 
@@ -1718,22 +1718,22 @@ export default function App() {
     </div>
   </div>
 
-  {/* ==================== ROLLBACK / UNDO RESTORE MODAL (กู้คืนข้อมูล 100% + ลบสำรองทิ้งทันทีหลังกู้) ==================== */}
+  {/* ==================== ROLLBACK / UNDO RESTORE MODAL (เก็บไม่เกิน 1 ชม. • แสดงรายการล่าสุด • กู้คืน 100% • ลบอัตโนมัติ) ==================== */}
   <div id="rollbackModal" className="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-[80]">
     <div className="w-full max-w-2xl max-h-[88vh] glass-panel rounded-2xl p-5 border-2 border-sky-400/55 shadow-2xl flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3 border-b border-[#1E2E4D] pb-3">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-[10px] font-extrabold">↩ กู้คืนข้อมูลแอพ 100% + ลบสำรองทันที</span>
-          <h3 className="text-base sm:text-lg font-extrabold text-white mt-1.5">กู้คืนแอพและข้อมูลลูกค้าคืน 100% (ไม่เก็บค้างไว้ในโปรแกรม)</h3>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-300 text-[10px] font-extrabold">⏳ เก็บไม่เกิน 1 ชั่วโมง • กู้ข้อมูล 100% • ลบอัตโนมัติ</span>
+          <h3 className="text-base sm:text-lg font-extrabold text-white mt-1.5">กู้คืนแอพล่าสุดและข้อมูลลูกค้าคืน 100%</h3>
           <p className="text-[11px] text-slate-300 mt-0.5">
-            ใช้คำสั่ง <code>pm uninstall -k --user 0</code> เพื่อเก็บข้อมูลลูกค้า 100% และ <strong>เมื่อกู้คืนสำเร็จ ระบบจะลบไฟล์สำรองและประวัติออกจากเครื่องโปรแกรมทันที</strong>
+            แสดงรายการที่ลบไปล่าสุดอยู่ด้านบนสุด ใช้คำสั่ง <code>pm uninstall -k --user 0</code> เพื่อเก็บข้อมูลลูกค้าครบ 100% <strong>เก็บไว้ไม่เกิน 1 ชั่วโมง แล้วระบบจะลบข้อมูลสำรองออกอัตโนมัติ</strong> (หรือลบทันทีหลังกู้คืนสำเร็จ)
           </p>
         </div>
         <button id="closeRollbackModalBtn" type="button" className="px-2.5 py-1 rounded-lg bg-[#080E1C] border border-[#24375C] text-xs text-slate-300 hover:text-white shrink-0">✕ ปิด</button>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-slate-300">รายการที่รอการกู้คืน: <strong id="rollbackModalPendingCnt" className="text-amber-300 font-mono-code">0</strong> แอพ</span>
+        <span className="text-slate-300">รายการล่าสุดที่กู้คืนได้ (ภายใน 1 ชม.): <strong id="rollbackModalPendingCnt" className="text-amber-300 font-mono-code">0</strong> แอพ</span>
         <div className="flex items-center gap-1.5">
           <button id="rollbackRestoreAllBtn" type="button" className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow">↩ กู้คืนทั้งหมด &amp; ลบสำรองทันที</button>
           <button id="rollbackClearHistoryBtn" type="button" className="px-3 py-1.5 rounded-xl bg-[#0D1629] border border-[#24375C] text-slate-400 hover:text-white font-semibold">ล้างรายการทั้งหมด</button>

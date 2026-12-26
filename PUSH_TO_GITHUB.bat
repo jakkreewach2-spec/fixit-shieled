@@ -1,7 +1,7 @@
 @echo off
-title Fixit Shield Pro V3.6 - Push to GitHub
+title Fixit Shield Pro V3.7 - Push to GitHub
 echo ================================================================
-echo   Fixit Shield Pro V3.6 - GitHub Upload (PC USB Debug Only)
+echo   Fixit Shield Pro V3.7 - GitHub Upload (PC USB Debug Only)
 echo ================================================================
 echo.
 
@@ -40,8 +40,8 @@ exit /b 1
 
 :DO_COMMIT
 set "COMMIT_MSG="
-set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shield Pro V3.6]: 
-if not defined COMMIT_MSG set "COMMIT_MSG=Update Fixit Shield Pro V3.6"
+set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shield Pro V3.7]: 
+if not defined COMMIT_MSG set "COMMIT_MSG=Update Fixit Shield Pro V3.7"
 
 echo.
 echo [2/4] Staging project files...
@@ -56,9 +56,9 @@ if %errorlevel% neq 0 goto :PUSH_FAIL
 
 echo.
 echo ================================================================
-echo   SUCCESS! Pushed Fixit Shield Pro V3.6 to GitHub.
+echo   SUCCESS! Pushed Fixit Shield Pro V3.7 to GitHub.
 echo   GitHub Actions builds install.exe automatically:
-echo     - Actions tab - Artifact Fixit-Shield-Pro-V3.6-install-exe
+echo     - Actions tab - Artifact Fixit-Shield-Pro-V3.7-install-exe
 echo ================================================================
 goto :END
 
