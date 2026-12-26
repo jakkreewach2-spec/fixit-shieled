@@ -1,7 +1,7 @@
 @echo off
-title Fixit Shield Pro V3.5 - Push to GitHub and Auto Build APK
+title Fixit Shield Pro V3.6 - Push to GitHub
 echo ================================================================
-echo   Fixit Shield Pro V3.5 - GitHub Upload + Auto Build Mobile APK
+echo   Fixit Shield Pro V3.6 - GitHub Upload (PC USB Debug Only)
 echo ================================================================
 echo.
 
@@ -40,8 +40,8 @@ exit /b 1
 
 :DO_COMMIT
 set "COMMIT_MSG="
-set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shield Pro V3.5]: 
-if not defined COMMIT_MSG set "COMMIT_MSG=Update Fixit Shield Pro V3.5"
+set /p COMMIT_MSG=Enter version / update message [default: Update Fixit Shield Pro V3.6]: 
+if not defined COMMIT_MSG set "COMMIT_MSG=Update Fixit Shield Pro V3.6"
 
 echo.
 echo [2/4] Staging project files...
@@ -56,13 +56,10 @@ if %errorlevel% neq 0 goto :PUSH_FAIL
 
 echo.
 echo ================================================================
-echo   SUCCESS! GitHub Actions build-android-apk.yml runs automatically.
-echo   Download FixitShieldMobile-V3.5.apk from:
-echo     - GitHub Releases tab - tag mobile-v3.5-latest
-echo     - GitHub Actions tab - Artifact Fixit-Shield-Pro-Mobile-V3.5-apk
+echo   SUCCESS! Pushed Fixit Shield Pro V3.6 to GitHub.
+echo   GitHub Actions builds install.exe automatically:
+echo     - Actions tab - Artifact Fixit-Shield-Pro-V3.6-install-exe
 echo ================================================================
-where gh >nul 2>nul
-if %errorlevel% equ 0 gh workflow run build-android-apk.yml
 goto :END
 
 :PUSH_FAIL

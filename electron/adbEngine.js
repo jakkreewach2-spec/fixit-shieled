@@ -25,6 +25,11 @@ const PROTECTED_PREFIXES = [
   "com.seveneleven.", "th.co.allonline.", "com.lotuss.", "com.bigc.", "com.makro.",
   "com.netflix.", "com.spotify.", "com.microsoft.", "com.adobe.", "com.canva.",
   "com.ais.", "com.truecorp.", "th.co.dtac.", "com.truedigital.", "com.viu.", "com.iqiyi.", "com.disney.",
+  "com.grab.", "com.bolt.", "ee.mtakso.client", "com.waze", "com.tencent.qqlive", "com.wetv.",
+  "com.morprom", "th.go.", "org.zoom.", "us.zoom.", "com.linecorp.", "jp.naver.line.", "com.tiktok.",
+  "com.agoda.", "com.booking.", "com.traveloka.", "com.airbnb.", "com.trip.", "com.airasia.", "com.thaipost.",
+  "com.kerry.", "th.co.kerryexpress.", "com.jtexpress.", "com.flash.", "com.dropbox.", "com.apple.",
+  "com.sfcinema.", "com.majorcineplex.", "com.temu.", "com.einnovation.temu", "com.ebay.", "com.alibaba.",
   "com.garena.", "com.rov.", "com.dts.freefire", "com.roblox.", "com.mojang.", "com.mobile.legends"
 ];
 
@@ -847,12 +852,11 @@ async function uninstallPackage(serial, pkg) {
 
   await runAdb(["-s", serial, "shell", "am", "force-stop", pkg], 4000).catch(() => {});
 
-  // 2) Prefer reversible --user 0 uninstall FIRST so `cmd package install-existing <pkg>` can roll back cleanly!
+  // 2) ALWAYS preserve 100% of customer app data (-k --user 0) so rollback restores app + data cleanly!
+  // Destructive non-`-k` `pm uninstall` commands are intentionally forbidden in V3.6.
   const attempts = [
-    { method: "pm uninstall --user 0", args: ["-s", serial, "shell", "pm", "uninstall", "-k", "--user", "0", pkg] },
-    { method: "pm uninstall --user 0", args: ["-s", serial, "shell", "pm", "uninstall", "--user", "0", pkg] },
-    { method: "cmd package uninstall --user 0", args: ["-s", serial, "shell", "cmd", "package", "uninstall", "-k", "--user", "0", pkg] },
-    { method: "pm uninstall", args: ["-s", serial, "shell", "pm", "uninstall", pkg] },
+    { method: "pm uninstall -k --user 0", args: ["-s", serial, "shell", "pm", "uninstall", "-k", "--user", "0", pkg] },
+    { method: "cmd package uninstall -k --user 0", args: ["-s", serial, "shell", "cmd", "package", "uninstall", "-k", "--user", "0", pkg] },
   ];
 
   let lastErr = "";

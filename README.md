@@ -1,22 +1,23 @@
-# Fixit Shield Pro V3.5
+# Fixit Shield Pro V3.6
 
-โปรแกรมสแกนและกำจัดไวรัสโฆษณา Android แบบครบวงจรสำหรับร้านซ่อมมือถือ ทั้ง **เวอร์ชั่น PC (USB Debug เท่านั้น)**, **แอพมือถือ Android APK (`FixitShieldMobile-V3.5.apk`) สำหรับลบไวรัสแบบไร้สายผ่าน Wi-Fi Debug ด้วย QR Code ในวงแลนเดียวกัน**, และสคริปต์ **`INSTALL_APK_FROM_PC.bat`** สำหรับดาวน์โหลดและติดตั้ง `.apk` ผ่านคอมพิวเตอร์ในคลิกเดียว
+โปรแกรมสแกนและกำจัดไวรัสโฆษณา Android แบบครบวงจรสำหรับร้านซ่อมมือถือ **เชื่อมต่อผ่านสาย USB Debug บน PC เท่านั้น** (ถอดระบบลบไวรัสแบบไร้สาย Wi-Fi และแอพมือถือ APK ออกทั้งหมดแล้ว) เพื่อความปลอดภัยสูงสุดของข้อมูลลูกค้าและไม่ลบแอปสำคัญของลูกค้าโดยเด็ดขาด
 
 ---
 
-## จุดเด่นใหม่ใน V3.5 (ดาวน์โหลด & ติดตั้งไฟล์ APK ผ่านคอม)
+## จุดเด่นใหม่ใน V3.6 (ถอด Wi-Fi ไร้สายทั้งหมด + เสริมเกราะปกป้องข้อมูลลูกค้า 100%)
 
-1. **เพิ่มสคริปต์ `INSTALL_APK_FROM_PC.bat` (คลิกเดียวบน Windows)**
-   - ดาวน์โหลดได้ทันทีจากปุ่ม **“⬇ โหลดตัวติดตั้ง APK บนคอม (.BAT)”** ในแท็บ **📱 แอพมือถือ APK (Wi-Fi Debug)**
-   - ค้นหาไฟล์ `FixitShieldMobile-V3.5.apk` อัตโนมัติในโฟลเดอร์โปรแกรม / `Downloads` / `android-mobile\out` หรือดาวน์โหลดตรงจาก **GitHub Releases (`mobile-v3.5-latest`)**
-   - ดาวน์โหลด `adb.exe` อัตโนมัติหากคอมยังไม่มี และสั่ง **`adb install -r -d`** ติดตั้งลง **มือถือที่เสียบสาย USB** หรือ **Android Emulator บนคอม (BlueStacks / LDPlayer / Nox)** ทันที
-   - มีตัวเลือกเปิดโฟลเดอร์ไฟล์ `.apk` สำหรับลากวางใส่ Emulator ได้ด้วย
-2. **เพิ่มตัวสร้างลิงก์ดาวน์โหลดตรงจาก GitHub Releases**
-   - กรอกชื่อ `user/repo` ในแท็บ **📱 แอพมือถือ APK (Wi-Fi Debug)** เพื่อรับลิงก์ดาวน์โหลดตรง `FixitShieldMobile-V3.5.apk` และคัดลอกให้อัตโนมัติ
-3. **คงความสามารถครบทุกเวอร์ชั่นก่อนหน้า**
-   - GitHub Actions `build-android-apk.yml` รันอัตโนมัติทุก Push ทุก Branch และปล่อยไฟล์ `.apk` ทั้งแท็บ **Releases** และ **Actions → Artifacts**
-   - ล็อกป้องกัน **True, AIS, dtac, 3BB, NT, ธนาคารทุกธนาคาร (MyMo, ธ.ก.ส., TrueMoney), กล้องวงจรปิด CCTV, โซเชียล และแอพจาก Play/OS Store** 100%
-   - ถามยืนยันก่อนลบทุกครั้ง • เน้นลบโฆษณาเด้ง & Launcher ปลอม • รายงานก่อน/หลัง/ที่ลบ • กู้คืน 100% พร้อมลบสำรองทันที
+1. **ถอดฟังก์ชันลบไวรัสแบบไร้สาย Wi-Fi ออกทั้งหมด (USB Debug Only)**
+   - ถอดแท็บแอพมือถือ APK, QR Code Wi-Fi Debug, ตัวตรวจสอบวงแลน, โฟลเดอร์ `android-mobile/`, สคริปต์ `BUILD_MOBILE_APK.bat` และ `INSTALL_APK_FROM_PC.bat` รวมถึง Workflow `build-android-apk.yml` ออกทั้งหมด
+   - ทำงานเฉพาะผ่านสาย **USB Debugging บน PC** เพื่อความเสถียรและปลอดภัยสูงสุด
+2. **บังคับเก็บข้อมูลลูกค้า 100% ทุกครั้งที่ถอนการติดตั้ง (`-k --user 0`)**
+   - ตัดคำสั่งลบแบบล้างข้อมูล (`pm uninstall` ที่ไม่มี `-k`) ออกจากทั้งฝั่ง Electron และ WebADB ทั้งหมด
+   - ใช้เฉพาะคำสั่ง `pm uninstall -k --user 0`, `cmd package uninstall -k --user 0` หรือ `pm disable-user --user 0` เพื่อให้สามารถกู้คืนแอปพร้อมข้อมูลลูกค้ากลับมาได้ครบ 100%
+3. **ขยายรายชื่อแอปสำคัญของลูกค้าที่ห้ามลบเด็ดขาด**
+   - ป้องกันถาวร: **True, AIS, dtac, 3BB, NT**, **ธนาคารและ e-Wallet ทุกแห่ง (MyMo, ธ.ก.ส., TrueMoney, K PLUS, SCB, เป๋าตัง, กรุงไทย ฯลฯ)**, **กล้องวงจรปิด CCTV ทุกยี่ห้อ**, **โซเชียลมีเดียทุกแอป**, **แอปที่โหลดจาก Play Store / ร้านค้าทางการของ OS**, รวมถึงแอปใช้งานประจำวันของลูกค้า (Grab, Bolt, LINE MAN, Shopee, Lazada, Foodpanda, Robinhood, หมอพร้อม, แอปภาครัฐ, Agoda, Booking, Traveloka, Kerry, J&T, Flash, ไปรษณีย์ไทย, Zoom, WeTV, Viu, Disney+, Netflix, Spotify ฯลฯ)
+4. **คงระบบความปลอดภัยครบชุดจาก V3.2–V3.5**
+   - ถามยืนยันก่อนลบทุกครั้ง (`#apkConfirmModal`) • เน้นจัดการเฉพาะโฆษณาเด้ง & Launcher ปลอม
+   - ตรวจสอบแอปติดตั้งล่าสุดที่มีปัญหา • รายงานเปรียบเทียบก่อน/หลัง/รายการที่ลบ
+   - กู้คืนแอปและข้อมูลลูกค้าคืน 100% พร้อมลบไฟล์สำรองออกจาก PC ทันที • เมนูทดสอบ 7 ฟังก์ชัน (Safe Sandbox)
 
 ---
 
@@ -26,9 +27,10 @@
 
 | เวอร์ชั่น | สรุปการเปลี่ยนแปลงสำคัญ |
 |---|---|
-| **V3.5** (ล่าสุด) | เพิ่ม `INSTALL_APK_FROM_PC.bat` สำหรับดาวน์โหลดและติดตั้ง APK ผ่านคอมลงมือถือ/Emulator ในคลิกเดียว พร้อมตัวสร้างลิงก์ดาวน์โหลดตรง GitHub Releases |
-| **V3.4** | แก้ `build-android-apk.yml` ให้รันอัตโนมัติทุก Push/Branch, แก้ BouncyCastle & AGP 8.5, ปล่อย APK ทั้ง Releases และ Artifacts (เก็บถาวรใน `public/archives/`) |
-| **V3.3** | สร้างโปรเจกต์แอพมือถือ Android Kotlin (`android-mobile/`) ลบไวรัสไร้สายผ่าน QR Code Wi-Fi Debug ในวงแลนเดียวกัน (เก็บถาวรใน `public/archives/`) |
+| **V3.6** (ล่าสุด) | ถอดระบบลบไวรัสไร้สาย Wi-Fi และแอพมือถือ APK ออกทั้งหมด (USB Debug Only), ตัดคำสั่งลบแบบล้างข้อมูลออกทั้งหมด, ขยายรายชื่อป้องกันแอปลูกค้า |
+| **V3.5** | เพิ่ม `INSTALL_APK_FROM_PC.bat` และตัวสร้างลิงก์ GitHub Releases (เก็บถาวรใน `public/archives/`) |
+| **V3.4** | แก้ `build-android-apk.yml` และ Gradle BouncyCastle (เก็บถาวรใน `public/archives/`) |
+| **V3.3** | โปรเจกต์แอพมือถือ Android Kotlin Wi-Fi Debug QR Code (เก็บถาวรใน `public/archives/`) |
 | **V3.2** | ป้องกัน True/AIS/dtac/3BB/NT, บังคับถามก่อนลบ, รายงานก่อน/หลัง/ที่ลบ, กู้คืน 100% + ลบสำรองทันที, เมนูทดสอบ 7 ฟังก์ชัน (เก็บถาวรใน `public/archives/`) |
 | **V3.1** | USB Debug เท่านั้นบน PC, ป้องกันธนาคาร/MyMo/ธ.ก.ส./TrueMoney/CCTV/Social/Store, Rollback, README ภาษาไทย (เก็บถาวรใน `public/archives/`) |
 | **V3.0** | แสดงรุ่นมือถือทันทีเมื่อเสียบสาย USB แม้ยังไม่ปลดล็อกจอ (เก็บถาวรใน `public/archives/`) |
