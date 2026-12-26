@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,15 +23,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeveloperMode
 import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.PortableWifiOff
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,11 +52,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.WifiDebugManager
+import com.example.data.WifiHotspotManager
 import com.example.ui.MainUiState
 import com.example.ui.components.GlassPanel
 import com.example.ui.components.StatusPill
@@ -66,14 +76,33 @@ fun WifiDebugScreen(
     onToggleDiscovery: () -> Unit,
     onConnectEndpoint: (String, String) -> Unit,
     onDisconnect: () -> Unit,
+    onStartHotspot: () -> Unit,
+    onStopHotspot: () -> Unit,
+    onNotify: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val wifi = state.wifiDebug
     var endpointInput by remember { mutableStateOf("") }
     var codeInput by remember { mutableStateOf("") }
+
     val qrBitmap = remember(wifi.qrPayload) {
         WifiDebugManager.generateQrBitmap(wifi.qrPayload, 520)
+    }
+    val hotspotQrBitmap = remember(wifi.hotspotQrPayload) {
+        if (wifi.hotspotQrPayload.isNotBlank()) WifiDebugManager.generateQrBitmap(wifi.hotspotQrPayload, 460) else null
+    }
+
+    val hotspotPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val granted = results.values.all { it }
+        if (granted) {
+            onStartHotspot()
+        } else {
+            onNotify("ต้องอนุญาตสิทธิ์อุปกรณ์ใกล้เคียง/ตำแหน่งเพื่อเปิด Hotspot")
+        }
     }
 
     LazyColumn(
@@ -81,7 +110,177 @@ fun WifiDebugScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Live Status Banner
+        // STEP 1: Broadcast Wi-Fi Hotspot "Fixit-Shield-Pro"
+        item {
+            val accent = if (wifi.hotspotActive) FixitEmerald else FixitAmber
+            GlassPanel(borderColor = accent.copy(alpha = 0.7f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .background(accent.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    if (wifi.hotspotActive) Icons.Rounded.WifiTethering else Icons.Rounded.PortableWifiOff,
+                                    contentDescription = null,
+                                    tint = accent
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "1. ปล่อยสัญญาณ Wi-Fi Hotspot",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "ชื่อเครือข่ายเป้าหมาย: ${wifi.hotspotDesiredSsid}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = accent
+                                )
+                            }
+                        }
+                        StatusPill(
+                            text = if (wifi.hotspotActive) "กำลังปล่อย" else "ปิดอยู่",
+                            accent = accent
+                        )
+                    }
+
+                    Text(
+                        text = wifi.hotspotStatusMessage,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (wifi.hotspotActive) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, FixitEmerald.copy(alpha = 0.5f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("ชื่อ Wi-Fi (SSID): ${wifi.hotspotActiveSsid}", style = MaterialTheme.typography.titleSmall, color = FixitEmerald)
+                                        Text(
+                                            "รหัสผ่าน: ${wifi.hotspotPassword.ifBlank { "(ไม่มีรหัสผ่าน)" }}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            clipboard.setText(AnnotatedString(wifi.hotspotPassword))
+                                            onNotify("คัดลอกรหัสผ่าน Wi-Fi แล้ว")
+                                        }
+                                    ) {
+                                        Icon(Icons.Rounded.ContentCopy, contentDescription = "คัดลอกรหัสผ่าน Wi-Fi", tint = FixitSky)
+                                    }
+                                }
+                                if (hotspotQrBitmap != null) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = Color.White,
+                                        border = BorderStroke(1.5.dp, FixitEmerald)
+                                    ) {
+                                        Image(
+                                            bitmap = hotspotQrBitmap.asImageBitmap(),
+                                            contentDescription = "QR Code สำหรับเชื่อมต่อ Wi-Fi ${wifi.hotspotActiveSsid}",
+                                            modifier = Modifier
+                                                .size(180.dp)
+                                                .padding(8.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                        )
+                                    }
+                                    Text(
+                                        "ให้อีกเครื่องเปิดกล้องสแกน QR นี้เพื่อต่อเข้า Wi-Fi ทันที",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = FixitEmerald
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                if (wifi.hotspotActive) {
+                                    onStopHotspot()
+                                } else if (WifiHotspotManager.hasPermissions(context)) {
+                                    onStartHotspot()
+                                } else {
+                                    hotspotPermLauncher.launch(WifiHotspotManager.requiredPermissions())
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (wifi.hotspotActive) FixitRose else FixitEmerald
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("toggle_hotspot_button")
+                        ) {
+                            Icon(
+                                if (wifi.hotspotActive) Icons.Rounded.PortableWifiOff else Icons.Rounded.WifiTethering,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (wifi.hotspotActive) "หยุดปล่อย Wi-Fi" else "เริ่มปล่อย Wi-Fi")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                clipboard.setText(AnnotatedString(WifiHotspotManager.TARGET_SSID))
+                                onNotify("คัดลอกชื่อ '${WifiHotspotManager.TARGET_SSID}' แล้ว — ตั้งในหน้าฮอตสปอตระบบได้เลย")
+                                WifiHotspotManager.openSystemHotspotSettings(context)
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("open_hotspot_settings_button")
+                        ) {
+                            Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("ตั้งชื่อคงที่", maxLines = 1)
+                        }
+                    }
+
+                    Text(
+                        "หมายเหตุ Android: หากเปิดจากแอปโดยตรง ระบบอาจสุ่มชื่อ Local Hotspot ชั่วคราว — หากต้องการใช้ชื่อ 'Fixit-Shield-Pro' แบบถาวร ให้กดปุ่ม 'ตั้งชื่อคงที่' (คัดลอกชื่อให้แล้ว) แล้วเปิด Hotspot ในตั้งค่าระบบ",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // Live Wi-Fi Debug Status Banner
         item {
             GlassPanel(
                 borderColor = if (wifi.isConnected) FixitEmerald else FixitSky
@@ -109,7 +308,7 @@ fun WifiDebugScreen(
                         }
                         Column {
                             Text(
-                                text = "Wi-Fi Debug (จับคู่ไร้สายด้วย QR)",
+                                text = "2. จับคู่ Wi-Fi Debug (ADB Wireless)",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -158,7 +357,7 @@ fun WifiDebugScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "สแกน QR เพื่อจับคู่ Wireless Debugging",
+                            "QR Code จับคู่ Wireless Debugging",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -175,7 +374,7 @@ fun WifiDebugScreen(
                                 bitmap = qrBitmap.asImageBitmap(),
                                 contentDescription = "QR Code สำหรับจับคู่ Wi-Fi Debugging",
                                 modifier = Modifier
-                                    .size(220.dp)
+                                    .size(210.dp)
                                     .padding(10.dp)
                                     .clip(RoundedCornerShape(12.dp))
                             )
@@ -186,11 +385,6 @@ fun WifiDebugScreen(
                         text = "Service: ${wifi.serviceName}",
                         style = MaterialTheme.typography.labelSmall,
                         color = FixitSky
-                    )
-                    Text(
-                        text = "Payload: ${wifi.qrPayload}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Row(
@@ -241,9 +435,9 @@ fun WifiDebugScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("ค้นหาเครื่องอัตโนมัติ (mDNS / NSD)", style = MaterialTheme.typography.titleMedium)
+                        Text("3. ค้นหาเครื่องที่ต่อเข้ามา (mDNS)", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "ตรวจจับ _adb-tls-pairing._tcp และ _adb-tls-connect._tcp ใน Wi-Fi เดียวกัน",
+                            "ตรวจจับ _adb-tls-pairing._tcp และ _adb-tls-connect._tcp บน Wi-Fi นี้",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -297,7 +491,7 @@ fun WifiDebugScreen(
                 OutlinedTextField(
                     value = endpointInput,
                     onValueChange = { endpointInput = it },
-                    label = { Text("IP:Port เช่น 192.168.1.42:37895") },
+                    label = { Text("IP:Port เช่น 192.168.43.10:37895") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
@@ -329,23 +523,6 @@ fun WifiDebugScreen(
                     Spacer(Modifier.width(6.dp))
                     Text("เชื่อมต่อ Wi-Fi Debugging")
                 }
-            }
-        }
-
-        // Step-by-Step Guide
-        item {
-            GlassPanel(borderColor = FixitAmber.copy(alpha = 0.45f)) {
-                Text("ขั้นตอนใช้งานบนเครื่องจริง (Wireless Debugging)", style = MaterialTheme.typography.titleSmall, color = FixitAmber)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "1. เชื่อมต่อทั้งสองเครื่อง (หรือเครื่องกับคอม) เข้า Wi-Fi วงเดียวกัน\n" +
-                        "2. เปิด การตั้งค่า → สำหรับนักพัฒนา → การแก้ไขข้อบกพร่องแบบไร้สาย\n" +
-                        "3. เลือก 'จับคู่อุปกรณ์ด้วยรหัส QR' แล้วสแกนภาพด้านบน\n" +
-                        "4. เมื่อค้นพบผ่าน mDNS หรือกรอก IP:Port แล้ว กด 'เชื่อมต่อ Wi-Fi Debugging'\n" +
-                        "5. คำสั่งสคริปต์ฝั่งคอม: adb pair <IP>:<PORT> <CODE> และ adb connect <IP>:<PORT>",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }

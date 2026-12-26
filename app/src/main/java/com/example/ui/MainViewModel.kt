@@ -25,6 +25,7 @@ import com.example.data.UserSession
 import com.example.data.WifiDebugManager
 import com.example.data.WifiDebugService
 import com.example.data.WifiDebugState
+import com.example.data.WifiHotspotManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -598,6 +599,91 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         addLog("adb disconnect — ตัดการเชื่อมต่อไร้สายแล้ว", "INFO")
     }
 
+    fun startWifiHotspot() {
+        WifiHotspotManager.startHotspot(
+            context = getApplication(),
+            onStarted = { actualSsid, password, isRandomized ->
+                val joinQr = WifiHotspotManager.buildWifiJoinQr(actualSsid, password)
+                val ip = WifiDebugManager.getLocalIpv4()
+                val statusMsg = if (isRandomized) {
+                    "ปล่อยสัญญาณแล้ว (Android สุ่มชื่อ $actualSsid) — กด 'ตั้งชื่อ Fixit-Shield-Pro' ได้หากต้องการชื่อคงที่"
+                } else {
+                    "กำลังปล่อยสัญญาณเครือข่าย '$actualSsid' — รอเครื่องเป้าหมายเชื่อมต่อ!"
+                }
+                _uiState.update {
+                    it.copy(
+                        wifiDebug = it.wifiDebug.copy(
+                            hotspotActive = true,
+                            hotspotActiveSsid = actualSsid,
+                            hotspotPassword = password,
+                            hotspotQrPayload = joinQr,
+                            hotspotStatusMessage = statusMsg,
+                            hotspotIsSystemRandomSsid = isRandomized,
+                            localIp = ip
+                        )
+                    )
+                }
+                addLog("เปิด Wi-Fi Hotspot สำเร็จ: SSID=$actualSsid (IP: $ip)", "SUCCESS")
+                showToast("กำลังปล่อย Wi-Fi '$actualSsid' แล้ว")
+                if (_uiState.value.settings.notificationsEnabled) {
+                    NotificationHelper.postSecurityAlert(
+                        getApplication(),
+                        "กำลังปล่อย Wi-Fi: $actualSsid",
+                        "นำอีกเครื่องมาเชื่อมต่อเพื่อจับคู่ Wi-Fi Debug ได้ทันที",
+                        id = 1003
+                    )
+                }
+                // Automatically begin mDNS discovery so the second phone appears as soon as it joins
+                if (!_uiState.value.wifiDebug.isDiscovering) {
+                    toggleWifiDiscovery()
+                }
+            },
+            onStopped = {
+                _uiState.update {
+                    it.copy(
+                        wifiDebug = it.wifiDebug.copy(
+                            hotspotActive = false,
+                            hotspotPassword = "",
+                            hotspotQrPayload = "",
+                            hotspotIsSystemRandomSsid = false,
+                            hotspotStatusMessage = "หยุดปล่อยสัญญาณ Wi-Fi แล้ว"
+                        )
+                    )
+                }
+                addLog("หยุดปล่อยสัญญาณ Wi-Fi Hotspot แล้ว", "INFO")
+            },
+            onFailed = { reason ->
+                _uiState.update {
+                    it.copy(
+                        wifiDebug = it.wifiDebug.copy(
+                            hotspotActive = false,
+                            hotspotStatusMessage = reason
+                        )
+                    )
+                }
+                addLog("เปิด Wi-Fi Hotspot ไม่สำเร็จ: $reason", "WARN")
+                showToast(reason)
+            }
+        )
+    }
+
+    fun stopWifiHotspot() {
+        WifiHotspotManager.stopHotspot()
+        _uiState.update {
+            it.copy(
+                wifiDebug = it.wifiDebug.copy(
+                    hotspotActive = false,
+                    hotspotPassword = "",
+                    hotspotQrPayload = "",
+                    hotspotIsSystemRandomSsid = false,
+                    hotspotStatusMessage = "หยุดปล่อยสัญญาณ Wi-Fi แล้ว"
+                )
+            )
+        }
+        addLog("ปิดการปล่อยสัญญาณ Wi-Fi Hotspot", "INFO")
+        showToast("หยุดปล่อยสัญญาณ Wi-Fi แล้ว")
+    }
+
     // ==================== 7-FUNCTION SAFE SANDBOX TESTS ====================
     fun runSandboxTest(testId: Int) {
         viewModelScope.launch {
@@ -791,5 +877,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         WifiDebugManager.stopDiscovery()
+        WifiHotspotManager.stopHotspot()
     }
 }

@@ -154,7 +154,14 @@ data class WifiDebugState(
     val localIp: String = "-",
     val qrPayload: String = "",
     val discoveredServices: List<WifiDebugService> = emptyList(),
-    val statusMessage: String = "พร้อมสร้าง QR Code สำหรับจับคู่ Wi-Fi Debugging"
+    val statusMessage: String = "พร้อมสร้าง QR Code สำหรับจับคู่ Wi-Fi Debugging",
+    val hotspotActive: Boolean = false,
+    val hotspotDesiredSsid: String = "Fixit-Shield-Pro",
+    val hotspotActiveSsid: String = "Fixit-Shield-Pro",
+    val hotspotPassword: String = "",
+    val hotspotQrPayload: String = "",
+    val hotspotStatusMessage: String = "แตะ 'เริ่มปล่อย Wi-Fi' เพื่อสร้างเครือข่ายให้เครื่องเป้าหมายเชื่อมต่อ",
+    val hotspotIsSystemRandomSsid: Boolean = false
 )
 
 @Immutable

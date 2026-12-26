@@ -257,7 +257,10 @@ fun FixitShieldApp(vm: MainViewModel = viewModel()) {
                             onRegenerateQr = { vm.regenerateWifiQr() },
                             onToggleDiscovery = { vm.toggleWifiDiscovery() },
                             onConnectEndpoint = { ep, code -> vm.connectWifiEndpoint(ep, code) },
-                            onDisconnect = { vm.disconnectWifiDebug() }
+                            onDisconnect = { vm.disconnectWifiDebug() },
+                            onStartHotspot = { vm.startWifiHotspot() },
+                            onStopHotspot = { vm.stopWifiHotspot() },
+                            onNotify = { vm.showToast(it) }
                         )
                         AppTab.PARTS -> PartsCatalogScreen(
                             state = state,
