@@ -1,0 +1,283 @@
+const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const path = require("path");
+const {
+  getDbStats,
+  warmUpAdb,
+  listDevicesFast,
+  listDevices,
+  getDeviceMeta,
+  scanAllPackages,
+  getPackageDetail,
+  scanAndDestroyMalware,
+  uninstallPackage,
+  restoreRemovedPackage,
+  backupApkBeforeDelete,
+  purgeBackupApk,
+  purgeExpiredBackups,
+  clearCache,
+  restartAdb,
+  disableDevMode,
+  openDevSettingsOnPhone,
+  detectActivePopupAdware,
+  detectRogueLaunchers,
+  restoreSystemLauncher,
+  detectConnectedUsbNoDebug,
+  rebootDevice,
+  openPhoneSetting,
+  installApkFile,
+  inspectSystemHealth,
+  repairSystemFiles,
+  factoryResetDevice,
+  cleanBrowserPushAdware
+} = require("./adbEngine");
+const { startScrcpy, stopScrcpy } = require("./scrcpyEmbed");
+const {
+  bindLicenseKey,
+  licenseActivate,
+  adminLogin,
+  adminGetDashboard,
+  adminGenerateKeys,
+  adminCreateUser,
+  adminUpdateUser,
+  adminRevokeKey,
+  adminSaveSettings
+} = require("./licenseService");
+
+app.commandLine.appendSwitch("high-dpi-support", "1");
+app.commandLine.appendSwitch("enable-font-antialiasing");
+
+let mainWindow;
+
+process.on("uncaughtException", (err) => {
+  try { console.error("Main uncaughtException:", err); } catch (_) {}
+});
+process.on("unhandledRejection", (reason) => {
+  try { console.error("Main unhandledRejection:", reason); } catch (_) {}
+});
+
+try {
+  if (process.defaultApp) {
+    if (process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient("androidshield", process.execPath, [path.resolve(process.argv[1])]);
+    }
+  } else {
+    app.setAsDefaultProtocolClient("androidshield");
+  }
+} catch (_) {}
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1120,
+    minHeight: 700,
+    autoHideMenuBar: true,
+    backgroundColor: "#050A17",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      zoomFactor: 1.0,
+    },
+  });
+  mainWindow.maximize();
+  mainWindow.webContents.on("did-finish-load", () => {
+    try { mainWindow.webContents.setZoomFactor(1.0); } catch (_) {}
+    lastAuthorizedSerial = null;
+    lastNoDebugKey = null;
+    setTimeout(() => {
+      runFastAdbPoll();
+      setTimeout(() => runNoDebugUsbPoll(), 150);
+    }, 150);
+  });
+
+  if (process.env.NODE_ENV === "development") {
+    mainWindow.loadURL("http://localhost:5173");
+  } else {
+    mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
+  }
+
+  mainWindow.on("closed", () => stopScrcpy());
+}
+
+ipcMain.handle("auth:google", async () => ({
+  name: "Google User",
+  email: "user@gmail.com",
+  plan: "FREE",
+  daysRemaining: 0,
+  expiresAt: "-",
+}));
+
+ipcMain.handle("auth:email", async (_e, { name, email }) => ({
+  name: name || email.split("@")[0],
+  email,
+  plan: "GOLD 180D",
+  daysRemaining: 180,
+  expiresAt: new Date(Date.now() + 180 * 86400000).toLocaleDateString("th-TH"),
+}));
+
+ipcMain.handle("license:bind", (_e, payload) => bindLicenseKey(payload));
+ipcMain.handle("license:activate", (_e, payload) => licenseActivate(payload));
+ipcMain.handle("admin:login", (_e, payload) => adminLogin(payload));
+ipcMain.handle("admin:dashboard", () => adminGetDashboard());
+ipcMain.handle("admin:generate-keys", (_e, payload) => adminGenerateKeys(payload));
+ipcMain.handle("admin:create-user", (_e, payload) => adminCreateUser(payload));
+ipcMain.handle("admin:update-user", (_e, payload) => adminUpdateUser(payload));
+ipcMain.handle("admin:revoke-key", (_e, payload) => adminRevokeKey(payload));
+ipcMain.handle("admin:save-settings", (_e, payload) => adminSaveSettings(payload));
+
+// ==================== USB DEBUG ONLY ADB HANDLERS ====================
+ipcMain.handle("adb:db-stats", () => getDbStats());
+ipcMain.handle("adb:list-devices-fast", () => listDevicesFast());
+ipcMain.handle("adb:list-devices", () => listDevices());
+ipcMain.handle("adb:scan-all", (_e, serial) =>
+  scanAllPackages(serial, (progress) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("scan-progress", progress);
+    }
+  })
+);
+ipcMain.handle("adb:pkg-detail", (_e, { serial, pkg }) => getPackageDetail(serial, pkg));
+ipcMain.handle("adb:restart", () => restartAdb());
+ipcMain.handle("adb:uninstall", (_e, { serial, pkg }) => uninstallPackage(serial, pkg));
+ipcMain.handle("adb:restore-pkg", (_e, { serial, pkg, method, backupApkPath }) =>
+  restoreRemovedPackage(serial, pkg, method, backupApkPath)
+);
+ipcMain.handle("adb:backup-apk", (_e, { serial, pkg }) => backupApkBeforeDelete(serial, pkg));
+ipcMain.handle("adb:purge-backup", (_e, { serial, pkg, backupApkPath }) => purgeBackupApk(serial, pkg, backupApkPath));
+ipcMain.handle("adb:purge-expired-backups", () => purgeExpiredBackups());
+ipcMain.handle("adb:clear-cache", (_e, serial) => clearCache(serial));
+ipcMain.handle("adb:disable-dev-mode", (_e, serial) => disableDevMode(serial));
+ipcMain.handle("adb:open-dev-settings", (_e, serial) => openDevSettingsOnPhone(serial));
+ipcMain.handle("adb:detect-popup", (_e, serial) => detectActivePopupAdware(serial));
+ipcMain.handle("adb:detect-launchers", (_e, serial) => detectRogueLaunchers(serial));
+ipcMain.handle("adb:restore-launcher", (_e, { serial, component }) => restoreSystemLauncher(serial, component));
+ipcMain.handle("adb:detect-usb-nodebug", () => detectConnectedUsbNoDebug());
+ipcMain.handle("adb:reboot", (_e, { serial, mode }) => rebootDevice(serial, mode));
+ipcMain.handle("adb:open-setting", (_e, { serial, action }) => openPhoneSetting(serial, action));
+ipcMain.handle("adb:inspect-system-health", (_e, serial) => inspectSystemHealth(serial));
+ipcMain.handle("adb:repair-system-files", (_e, serial) => repairSystemFiles(serial));
+ipcMain.handle("adb:clean-browser-push", (_e, serial) => cleanBrowserPushAdware(serial));
+ipcMain.handle("adb:factory-reset", (_e, { serial, mode }) => factoryResetDevice(serial, mode || "recovery"));
+ipcMain.handle("adb:pick-install-apk", async (_e, serial) => {
+  const res = await dialog.showOpenDialog(mainWindow, {
+    title: "เลือกไฟล์ APK เพื่อติดตั้งลงมือถือ",
+    filters: [{ name: "Android APK", extensions: ["apk"] }],
+    properties: ["openFile"]
+  });
+  if (res.canceled || !res.filePaths || !res.filePaths[0]) return { canceled: true };
+  return installApkFile(serial, res.filePaths[0]);
+});
+ipcMain.handle("adb:quick-scan", async (_e, { serial, includeSystem, allowedPkgs }) => {
+  return scanAndDestroyMalware(serial, includeSystem, (progress) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("destroy-progress", progress);
+    }
+  }, allowedPkgs || null);
+});
+
+ipcMain.on("scrcpy:sync-bounds", (_e, payload) => {
+  try {
+    if (payload && payload.serial && mainWindow && !mainWindow.isDestroyed()) {
+      startScrcpy(payload.serial, mainWindow, payload.bounds);
+    }
+  } catch (_) {}
+});
+ipcMain.on("scrcpy:stop", () => stopScrcpy());
+
+let backupCleanupTimer = null;
+
+app.whenReady().then(() => {
+  warmUpAdb();
+  purgeExpiredBackups();
+  backupCleanupTimer = setInterval(() => {
+    try { purgeExpiredBackups(); } catch (_) {}
+  }, 60 * 1000);
+  createWindow();
+  startUsbDebugWatcher();
+});
+
+app.on("window-all-closed", () => {
+  if (adbPollTimer) clearTimeout(adbPollTimer);
+  if (noDebugPollTimer) clearTimeout(noDebugPollTimer);
+  if (backupCleanupTimer) clearInterval(backupCleanupTimer);
+  stopScrcpy();
+  if (process.platform !== "darwin") app.quit();
+});
+
+let lastAuthorizedSerial = null;
+let lastNoDebugKey = null;
+let adbPollRunning = false;
+let noDebugPollRunning = false;
+let adbPollTimer = null;
+let noDebugPollTimer = null;
+
+// Ultra-fast wired USB ADB watcher (~40ms per check, zero Wi-Fi/mDNS/bridge overhead)
+async function runFastAdbPoll() {
+  if (adbPollRunning || !mainWindow || mainWindow.isDestroyed()) return;
+  adbPollRunning = true;
+  try {
+    const devices = await listDevicesFast();
+    const usbDev = devices[0];
+    if (usbDev && usbDev.serial !== lastAuthorizedSerial) {
+      lastAuthorizedSerial = usbDev.serial;
+      lastNoDebugKey = null;
+      mainWindow.webContents.send("usb-debug-ready", usbDev);
+      const targetSerial = usbDev.serial;
+      getDeviceMeta(targetSerial, usbDev.rawModel)
+        .then((fullMeta) => {
+          if (lastAuthorizedSerial === targetSerial && mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send("usb-meta-updated", {
+              serial: targetSerial,
+              mode: "USB",
+              ...fullMeta,
+            });
+          }
+        })
+        .catch(() => {});
+    } else if (!usbDev && lastAuthorizedSerial) {
+      lastAuthorizedSerial = null;
+      mainWindow.webContents.send("usb-disconnected");
+    }
+  } catch (_) {
+  } finally {
+    adbPollRunning = false;
+  }
+}
+
+// Instant USB model/info watcher when locked, screen off, or USB Debug is not yet authorized
+async function runNoDebugUsbPoll() {
+  if (noDebugPollRunning || lastAuthorizedSerial || !mainWindow || mainWindow.isDestroyed()) return;
+  noDebugPollRunning = true;
+  try {
+    const noDbg = await detectConnectedUsbNoDebug().catch(() => []);
+    if (lastAuthorizedSerial || !mainWindow || mainWindow.isDestroyed()) return;
+    if (noDbg && noDbg.length > 0) {
+      const d0 = noDbg[0];
+      const key = `${d0.brand}|${d0.model}|${d0.vid}|${d0.pid}|${d0.serial}|${d0.mode || ""}|${d0.sourceMethod || ""}`;
+      if (key !== lastNoDebugKey) {
+        lastNoDebugKey = key;
+        mainWindow.webContents.send("usb-nodebug-detected", d0);
+      }
+    } else if (lastNoDebugKey) {
+      lastNoDebugKey = null;
+      mainWindow.webContents.send("usb-nodebug-disconnected");
+    }
+  } catch (_) {
+  } finally {
+    noDebugPollRunning = false;
+  }
+}
+
+function startUsbDebugWatcher() {
+  const adbTick = async () => {
+    await runFastAdbPoll();
+    adbPollTimer = setTimeout(adbTick, 450);
+  };
+  const noDebugTick = async () => {
+    await runNoDebugUsbPoll();
+    noDebugPollTimer = setTimeout(noDebugTick, 1000);
+  };
+  adbPollTimer = setTimeout(adbTick, 200);
+  noDebugPollTimer = setTimeout(noDebugTick, 350);
+}

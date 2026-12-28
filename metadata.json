@@ -1,6 +1,6 @@
 {
   "name": "Fixit Shield Pro",
-  "description": "Fixit Shield Pro V.1.0.1 — แอป Android สแกนไวรัสโฆษณา ตรวจเช็กความปลอดภัยเรียลไทม์ สำรองข้อมูลอัตโนมัติ และ Wi-Fi Debug ผ่าน QR Code",
+  "description": "All-in-One Android Anti-Adware/Malware Scanner — Scan, Show Count & Auto-Remove Viruses Immediately (USB Debug Only, V3.8)",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
