@@ -1,17 +1,22 @@
-name: Build Android APK (V.1.0.2)
+name: Build Android APK (V.1.0.2 Auto)
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "master"]
     tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: android-apk-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,11 +27,18 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Android SDK
+      - name: Setup Android SDK (API 36)
         uses: android-actions/setup-android@v3
 
-      - name: Setup Gradle
+      - name: Accept Android SDK licenses & install API 36
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
       - name: Ensure debug keystore exists
         run: |
@@ -37,14 +49,22 @@ jobs:
               -dname "CN=Fixit Shield Pro,O=FixitShop,C=TH"
           fi
 
-      - name: Build Debug APK (Installable on Phone)
-        run: gradle :app:assembleDebug --no-daemon
+      - name: Build Fixit Shield Pro V.1.0.2 APK
+        run: |
+          if [ -f ./gradlew ]; then
+            sed -i 's/\r$//' ./gradlew
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          else
+            gradle :app:assembleDebug --no-daemon --stacktrace
+          fi
 
       - name: Package APK & ZIP for direct download
         run: |
           mkdir -p dist-apk
           cp app/build/outputs/apk/debug/app-debug.apk dist-apk/Fixit-Shield-Pro-V1.0.2.apk
           cd dist-apk && zip -9 Fixit-Shield-Pro-V1.0.2-APK.zip Fixit-Shield-Pro-V1.0.2.apk
+          ls -lh
 
       - name: Upload APK & ZIP Artifact
         uses: actions/upload-artifact@v4
@@ -55,20 +75,22 @@ jobs:
             dist-apk/Fixit-Shield-Pro-V1.0.2-APK.zip
           retention-days: 90
 
-      - name: Publish GitHub Release (Download directly on phone)
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+      - name: Auto-Publish Latest GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v1.0.2-latest' }}
           name: Fixit Shield Pro V.1.0.2 APK
+          make_latest: "true"
+          draft: false
+          prerelease: false
           body: |
-            ดาวน์โหลดไฟล์ **Fixit-Shield-Pro-V1.0.2.apk** หรือ **Fixit-Shield-Pro-V1.0.2-APK.zip** ลงมือถือ Android แล้วแตะติดตั้งได้ทันที
+            ดาวน์โหลดไฟล์ **Fixit-Shield-Pro-V1.0.2.apk** หรือ **Fixit-Shield-Pro-V1.0.2-APK.zip** ลงมือถือ Android แล้วแตะติดตั้งได้ทันที (สร้างอัตโนมัติจาก GitHub Actions)
 
-            ### สิ่งที่ปรับปรุงใน V.1.0.2
-            - แก้ไขการจับคู่ & เชื่อมต่อ Wi-Fi Debug (mDNS Queue, ตรวจ IP Wi-Fi/Hotspot, เช็ค TCP Port จริงก่อนเชื่อมต่อ, ปุ่มแยก Pairing/Connect)
+            ### สิ่งที่ปรับปรุงใน V.1.0.2 (อัปเกรดจาก V.1.0.1)
+            - แก้ไขการจับคู่ & เชื่อมต่อ Wi-Fi Debug (จัดคิว mDNS กัน error, เลือก IP ของ Wi-Fi/Hotspot, ตรวจพอร์ต TCP จริงก่อนเชื่อมต่อ, ป้ายแยก Pairing/Connect)
             - อัปเกรดระบบสแกนไวรัส 5 กลุ่ม (Popup Adware, Rogue Launcher, Spyware, Browser Hijacker, Malvertising) พร้อมเช็ค Accessibility/Device Admin จริงบนเครื่อง
             - ป้องกันแอพระบบ, ธนาคาร (MyMo, ธ.ก.ส., TrueMoney ฯลฯ), CCTV (รวม IMOU/EZVIZ), ค่ายมือถือ, โซเชียล และ Play/OEM Store 100%
-            - ประหยัดแบตเตอรี่สูงสุด: หยุด mDNS อัตโนมัติใน 60 วิ/เมื่อพับแอป, ยกเลิก loop เบื้องหลัง, เร่งความเร็วสร้าง QR 100 เท่า
+            - ประหยัดแบตเตอรี่สูงสุด: หยุด mDNS อัตโนมัติใน 60 วิ/เมื่อพับแอป, ยกเลิก loop เบื้องหลัง, เร่งการสร้าง QR เร็วขึ้น
             - เพิ่มปุ่ม **ปิดแอพเบื้องหลังกินแบต** ใน 1 คลิก (คืน RAM โดยไม่แตะแอพสำคัญ)
           files: |
             dist-apk/Fixit-Shield-Pro-V1.0.2.apk
