@@ -45,7 +45,9 @@ data class ScannedApp(
     val installTimeMs: Long = System.currentTimeMillis(),
     val lastUpdateTimeMs: Long = System.currentTimeMillis(),
     val isRecentlyInstalled: Boolean = false,
-    val status: String = "active" // active | cleaned
+    val status: String = "active", // active | cleaned
+    val threatCategory: String = "",
+    val threatCategoryLabel: String = ""
 )
 
 @Immutable

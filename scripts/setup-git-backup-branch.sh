@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Fixit Shield Pro V.1.0.1 — สร้าง Branch Backup เวอร์ชั่นก่อนหน้า และ Push ขึ้น GitHub
-REPO_URL="${1:-https://github.com/jakkreewach2-spec/fixit-shieled.git}"
-BACKUP_BRANCH="${2:-backup/legacy-web-v3.7}"
+# Fixit Shield Pro V.1.0.2 — สร้าง Branch Backup เวอร์ชั่นก่อนหน้า และ Push ขึ้น GitHub
+REPO_URL="${1:-https://github.com/jakkreewach2-spec/fixit-shielded.git}"
+BACKUP_BRANCH="${2:-backup/android-v1.0.1}"
 
 if [ ! -d ".git" ]; then
   echo "Initializing Git repository..."
@@ -26,11 +26,11 @@ else
   echo "No existing origin/main found. You can archive old files in public/archives/ before pushing."
 fi
 
-# 2) Commit and push current Android V.1.0.1 release to main
-echo "Staging Fixit Shield Pro Android V.1.0.1..."
+# 2) Commit and push current Android V.1.0.2 release to main
+echo "Staging Fixit Shield Pro Android V.1.0.2..."
 git add .
-git commit -m "feat: rewrite Fixit Shield Pro as native Android app V.1.0.1 with Wi-Fi QR Debug & Thai README" || echo "No new changes to commit."
-git tag -f v1.0.1 -m "Fixit Shield Pro Android V.1.0.1"
+git commit -m "feat: upgrade Fixit Shield Pro Android to V.1.0.2 (Wi-Fi Debug fix, 5-threat scanner, battery optimizer)" || echo "No new changes to commit."
+git tag -f v1.0.2 -m "Fixit Shield Pro Android V.1.0.2"
 echo "Run the following commands to publish:"
 echo "  git push -u origin main"
-echo "  git push origin v1.0.1"
+echo "  git push origin v1.0.2"

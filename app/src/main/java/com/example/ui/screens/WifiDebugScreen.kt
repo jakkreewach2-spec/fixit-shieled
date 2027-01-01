@@ -88,10 +88,10 @@ fun WifiDebugScreen(
     var codeInput by remember { mutableStateOf("") }
 
     val qrBitmap = remember(wifi.qrPayload) {
-        WifiDebugManager.generateQrBitmap(wifi.qrPayload, 520)
+        WifiDebugManager.generateQrBitmap(wifi.qrPayload, 440)
     }
     val hotspotQrBitmap = remember(wifi.hotspotQrPayload) {
-        if (wifi.hotspotQrPayload.isNotBlank()) WifiDebugManager.generateQrBitmap(wifi.hotspotQrPayload, 460) else null
+        if (wifi.hotspotQrPayload.isNotBlank()) WifiDebugManager.generateQrBitmap(wifi.hotspotQrPayload, 400) else null
     }
 
     val hotspotPermLauncher = rememberLauncherForActivityResult(
@@ -461,23 +461,32 @@ fun WifiDebugScreen(
         }
 
         items(wifi.discoveredServices, key = { "${it.serviceName}_${it.port}" }) { svc ->
-            GlassPanel(borderColor = FixitEmerald.copy(alpha = 0.55f)) {
+            val isPairingSvc = svc.serviceType.contains("pairing", ignoreCase = true)
+            val svcAccent = if (isPairingSvc) FixitAmber else FixitEmerald
+            GlassPanel(borderColor = svcAccent.copy(alpha = 0.6f)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        StatusPill(
+                            text = if (isPairingSvc) "พอร์ตจับคู่ (Pairing)" else "พอร์ตเชื่อมต่อ (Connect)",
+                            accent = svcAccent
+                        )
                         Text(svc.serviceName, style = MaterialTheme.typography.titleSmall)
-                        Text("${svc.host}:${svc.port}", style = MaterialTheme.typography.labelSmall, color = FixitEmerald)
-                        Text(svc.serviceType, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${svc.host}:${svc.port}", style = MaterialTheme.typography.labelSmall, color = svcAccent)
                     }
                     Button(
-                        onClick = { onConnectEndpoint("${svc.host}:${svc.port}", codeInput) },
+                        onClick = {
+                            endpointInput = "${svc.host}:${svc.port}"
+                            onConnectEndpoint("${svc.host}:${svc.port}", codeInput)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = svcAccent),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.height(48.dp)
                     ) {
-                        Text("เชื่อมต่อ")
+                        Text(if (isPairingSvc) "จับคู่" else "เชื่อมต่อ")
                     }
                 }
             }

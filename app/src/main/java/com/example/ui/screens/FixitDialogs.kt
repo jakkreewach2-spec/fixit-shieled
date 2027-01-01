@@ -142,7 +142,9 @@ fun RollbackDialog(
     onClearAll: () -> Unit
 ) {
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(entries.isEmpty()) {
+        if (entries.isEmpty()) return@LaunchedEffect
+        nowMs = System.currentTimeMillis()
         while (true) {
             delay(1000L)
             nowMs = System.currentTimeMillis()

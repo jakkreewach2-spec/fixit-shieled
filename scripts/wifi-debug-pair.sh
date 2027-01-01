@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Fixit Shield Pro V.1.0.1 — Wireless Wi-Fi Debugging Helper
-# Usage: ./scripts/wifi-debug-pair.sh <PAIR_IP:PORT> <6_DIGIT_CODE> <CONNECT_IP:PORT>
+# Fixit Shield Pro V.1.0.2 — Wireless Wi-Fi Debugging Helper
+# Usage: ./scripts/wifi-debug-pair.sh <PAIR_IP:PORT> <6_DIGIT_CODE> [CONNECT_IP:PORT]
 
 if [ "$#" -lt 2 ]; then
   echo "Usage: $0 <PAIR_IP:PORT> <PAIRING_CODE> [CONNECT_IP:PORT]"
@@ -22,7 +22,7 @@ if [ -n "$CONNECT_ENDPOINT" ]; then
   echo "[2/3] Connecting wirelessly to $CONNECT_ENDPOINT..."
   adb connect "$CONNECT_ENDPOINT"
 else
-  echo "[2/3] Discovering wireless devices..."
+  echo "[2/3] Discovering wireless devices (mDNS)..."
   adb mdns services || true
 fi
 

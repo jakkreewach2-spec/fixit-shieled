@@ -21,6 +21,7 @@ class LocalDatabase(private val context: Context) {
     private val dbFile = File(context.filesDir, "fixit_shield_local_db.json")
     private val backupsDir = File(context.filesDir, "auto_backups").apply { mkdirs() }
     private val dateFmt = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+    private val ioLock = Any()
 
     suspend fun loadSettings(): AppSettings = withContext(Dispatchers.IO) {
         val root = readRoot()
@@ -380,16 +381,16 @@ class LocalDatabase(private val context: Context) {
         return (dbFile.length() + backupsSize) / 1024L
     }
 
-    private fun readRoot(): JSONObject {
-        if (!dbFile.exists()) return JSONObject()
-        return try {
+    private fun readRoot(): JSONObject = synchronized(ioLock) {
+        if (!dbFile.exists()) return@synchronized JSONObject()
+        return@synchronized try {
             JSONObject(dbFile.readText())
         } catch (_: Exception) {
             JSONObject()
         }
     }
 
-    private fun writeRoot(root: JSONObject) {
+    private fun writeRoot(root: JSONObject) = synchronized(ioLock) {
         val tmp = File(dbFile.parentFile, "${dbFile.name}.tmp")
         tmp.writeText(root.toString())
         if (!tmp.renameTo(dbFile)) {

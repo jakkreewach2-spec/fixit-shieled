@@ -41,11 +41,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -127,6 +131,19 @@ fun FixitShieldApp(vm: MainViewModel = viewModel()) {
         }
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> vm.purgeExpiredRollbacksNow()
+                Lifecycle.Event.ON_STOP -> vm.onAppBackgrounded()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     FixitShieldTheme(darkTheme = state.settings.isDarkMode) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isWide = maxWidth >= 600.dp
@@ -149,7 +166,7 @@ fun FixitShieldApp(vm: MainViewModel = viewModel()) {
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 StatusPill(
-                                    text = "V.1.0.1",
+                                    text = "V.1.0.2",
                                     accent = if (state.activeThreatCount > 0) FixitRose else FixitEmerald
                                 )
                             }
@@ -241,6 +258,8 @@ fun FixitShieldApp(vm: MainViewModel = viewModel()) {
                             onRunSandboxScan = { vm.runAutoScanPipeline(useSandboxDemo = true) },
                             onToggleAutoScan = { vm.toggleAutoScan() },
                             onDeleteApp = { vm.requestDeleteWithConfirmation(listOf(it.packageName)) },
+                            onCleanAllThreats = { pkgs -> vm.confirmRemovePackages(pkgs) },
+                            onOptimizeBattery = { vm.optimizeBatteryStopBackgroundApps() },
                             onOpenWifiQr = { currentTab = AppTab.WIFI },
                             onOpenRollback = { showRollback = true },
                             onOpenRecent = { showRecent = true },
@@ -275,6 +294,7 @@ fun FixitShieldApp(vm: MainViewModel = viewModel()) {
                             onToggleNotifications = { vm.toggleNotifications() },
                             onCreateBackup = { vm.createManualBackup() },
                             onDeleteBackup = { vm.deleteBackup(it) },
+                            onOptimizeBattery = { vm.optimizeBatteryStopBackgroundApps() },
                             onOpenRollback = { showRollback = true },
                             onOpenLicense = { showLicense = true },
                             onOpenAdmin = { showAdmin = true },

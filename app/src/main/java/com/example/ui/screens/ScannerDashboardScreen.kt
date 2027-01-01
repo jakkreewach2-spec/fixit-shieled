@@ -25,8 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.QrCode2
@@ -81,6 +83,8 @@ fun ScannerDashboardScreen(
     onRunSandboxScan: () -> Unit,
     onToggleAutoScan: () -> Unit,
     onDeleteApp: (ScannedApp) -> Unit,
+    onCleanAllThreats: (List<String>) -> Unit,
+    onOptimizeBattery: () -> Unit,
     onOpenWifiQr: () -> Unit,
     onOpenRollback: () -> Unit,
     onOpenRecent: () -> Unit,
@@ -239,6 +243,13 @@ fun ScannerDashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 QuickActionChip(
+                    icon = Icons.Rounded.BatterySaver,
+                    label = if (state.isOptimizingBattery) "กำลังปิด..." else "ปิดแอพกินแบต",
+                    accent = FixitEmerald,
+                    tag = "quick_battery_stop",
+                    onClick = onOptimizeBattery
+                )
+                QuickActionChip(
                     icon = Icons.Rounded.QrCode2,
                     label = "Wi-Fi QR Debug",
                     accent = FixitSky,
@@ -390,26 +401,44 @@ fun ScannerDashboardScreen(
             }
         }
 
-        // Detected Threats Header
+        // Detected Threats Header + 1-Tap Clean Confirmed Threats
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "รายการที่ตรวจพบ (${activeThreats.size + suspicious.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "ดูทั้งหมด →",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = FixitSky,
-                    modifier = Modifier
-                        .clickable { onOpenAllApps() }
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "รายการที่ตรวจพบ (${activeThreats.size + suspicious.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "ดูทั้งหมด →",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = FixitSky,
+                        modifier = Modifier
+                            .clickable { onOpenAllApps() }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
+                val confirmedPkgs = activeThreats.filter { !it.isProtected && it.confirmedAdware }.map { it.packageName }
+                if (confirmedPkgs.isNotEmpty()) {
+                    Button(
+                        onClick = { onCleanAllThreats(confirmedPkgs) },
+                        colors = ButtonDefaults.buttonColors(containerColor = FixitRose),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("clean_all_confirmed_button")
+                    ) {
+                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("กำจัดไวรัสที่ยืนยันทั้งหมด (${confirmedPkgs.size} ตัว)", fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
 

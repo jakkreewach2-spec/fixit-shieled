@@ -1,10 +1,13 @@
 package com.example.ui
 
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppSettings
+import com.example.data.BackgroundOptimizer
 import com.example.data.BackupSnapshot
 import com.example.data.DeviceScanner
 import com.example.data.LicenseKeyItem
@@ -67,7 +70,11 @@ data class MainUiState(
     val dbSizeKb: Long = 0L,
     val toastMessage: String? = null,
     val pendingConfirmApps: List<ScannedApp>? = null,
-    val lastScanTimeLabel: String = "-"
+    val lastScanTimeLabel: String = "-",
+    val isOptimizingBattery: Boolean = false,
+    val lastStoppedBgCount: Int = 0,
+    val lastFreedRamMb: Long = 0L,
+    val isLastScanSandbox: Boolean = false
 ) {
     val activeThreatCount: Int get() = apps.count { it.risk == RiskLevel.HIGH && it.status == "active" }
     val suspiciousCount: Int get() = apps.count { it.risk == RiskLevel.MEDIUM && it.status == "active" }
@@ -114,6 +121,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
     private val dateFmt = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
     private var scanJob: Job? = null
+    private var purgeJob: Job? = null
 
     init {
         NotificationHelper.ensureChannels(application)
@@ -145,33 +153,67 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 )
             }
-            addLog("เริ่มต้น Fixit Shield Pro V.1.0.1 — DB V${malwareDb.version} (${malwareDb.totalSignatures} ลายเซ็น)", "SUCCESS")
+            addLog("เริ่มต้น Fixit Shield Pro V.1.0.2 — DB V${malwareDb.version} (${malwareDb.totalSignatures} ลายเซ็น)", "SUCCESS")
             if (purged > 0) {
                 addLog("Auto-Purge: ล้างรายการกู้คืนที่เกิน 1 ชั่วโมงแล้ว $purged รายการ", "WARN")
+            }
+            if (rollbacks.isNotEmpty()) {
+                scheduleNextPurge(rollbacks)
             }
             if (settings.autoScanEnabled) {
                 runAutoScanPipeline()
             }
         }
-        startAutoPurgeLoop()
     }
 
-    private fun startAutoPurgeLoop() {
+    /**
+     * Battery-friendly event-driven purge: ONLY sleeps until the earliest rollback entry expires.
+     * Zero wakeups when rollback history is empty.
+     */
+    private fun scheduleNextPurge(entries: List<RollbackEntry> = _uiState.value.rollbackHistory) {
+        purgeJob?.cancel()
+        if (entries.isEmpty()) return
+        val earliestExpiry = entries.minOf { it.expiresAtMs }
+        val waitMs = (earliestExpiry - System.currentTimeMillis() + 500L).coerceAtLeast(1_000L)
+        purgeJob = viewModelScope.launch {
+            delay(waitMs)
+            purgeExpiredRollbacksNow()
+        }
+    }
+
+    fun purgeExpiredRollbacksNow() {
         viewModelScope.launch {
-            while (true) {
-                delay(30_000L)
-                val (active, purged) = db.loadRollbackHistory()
-                if (purged > 0) {
-                    _uiState.update { it.copy(rollbackHistory = active, dbSizeKb = db.getDatabaseSizeKb()) }
-                    addLog("Auto-Purge: ลบไฟล์สำรองหมดอายุเกิน 1 ชั่วโมงอัตโนมัติ $purged รายการ", "WARN")
-                    if (_uiState.value.settings.notificationsEnabled) {
-                        NotificationHelper.postBackupAlert(
-                            getApplication(),
-                            "ล้างข้อมูลสำรองอัตโนมัติ",
-                            "ลบรายการกู้คืนที่ครบกำหนด 1 ชั่วโมงแล้ว $purged รายการ"
-                        )
-                    }
+            val (active, purged) = db.loadRollbackHistory()
+            if (purged > 0) {
+                _uiState.update { it.copy(rollbackHistory = active, dbSizeKb = db.getDatabaseSizeKb()) }
+                addLog("Auto-Purge: ลบไฟล์สำรองหมดอายุเกิน 1 ชั่วโมงอัตโนมัติ $purged รายการ", "WARN")
+                if (_uiState.value.settings.notificationsEnabled) {
+                    NotificationHelper.postBackupAlert(
+                        getApplication(),
+                        "ล้างข้อมูลสำรองอัตโนมัติ",
+                        "ลบรายการกู้คืนที่ครบกำหนด 1 ชั่วโมงแล้ว $purged รายการ"
+                    )
                 }
+            }
+            if (active.isNotEmpty()) {
+                scheduleNextPurge(active)
+            }
+        }
+    }
+
+    /**
+     * Stops high-battery Wi-Fi mDNS MulticastLock discovery when app goes to background.
+     */
+    fun onAppBackgrounded() {
+        if (_uiState.value.wifiDebug.isDiscovering) {
+            WifiDebugManager.stopDiscovery()
+            _uiState.update {
+                it.copy(
+                    wifiDebug = it.wifiDebug.copy(
+                        isDiscovering = false,
+                        statusMessage = "หยุดค้นหา mDNS ชั่วคราวเมื่อออกจากแอปเพื่อประหยัดแบต"
+                    )
+                )
             }
         }
     }
@@ -258,26 +300,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
 
             setStep(0, PipelineStepStatus.RUNNING, "กำลังอ่าน malware-db.json", 0.14f, "1/6 โหลดฐานข้อมูลไวรัส...")
-            delay(280)
+            delay(80)
             setStep(0, PipelineStepStatus.DONE, "โหลดแล้ว ${malwareDb.totalSignatures} ลายเซ็น", 0.20f, "โหลด DB สำเร็จ")
 
             setStep(1, PipelineStepStatus.RUNNING, "สแกนแพ็กเกจทั้งหมดในเครื่อง", 0.36f, "2/6 กำลังสแกนแอพ...")
-            val scanned = if (useSandboxDemo) {
-                delay(400)
+            val finalApps = if (useSandboxDemo) {
+                delay(180)
                 ProtectionEngine.buildSandboxApps()
             } else {
                 scanner.scanInstalledApps(malwareDb)
             }
-            val finalApps = if (scanned.isEmpty()) ProtectionEngine.buildSandboxApps() else scanned
             setStep(1, PipelineStepStatus.DONE, "อ่านได้ ${finalApps.size} แอพ", 0.50f, "สแกนแพ็กเกจเสร็จสิ้น")
 
-            setStep(2, PipelineStepStatus.RUNNING, "ตรวจหา Launcher แปลกปลอม", 0.64f, "3/6 ตรวจสอบหน้าจอหลัก...")
-            delay(260)
+            setStep(2, PipelineStepStatus.RUNNING, "ตรวจหา Launcher แปลกปลอม & ภัยทั้ง 5 กลุ่ม", 0.64f, "3/6 ตรวจสอบหน้าจอหลัก...")
             val rogueCount = finalApps.count { it.isRogueLauncher && !it.isProtected }
             setStep(2, if (rogueCount > 0) PipelineStepStatus.WARNING else PipelineStepStatus.DONE, "พบ Launcher ปลอม $rogueCount ตัว", 0.72f, "ตรวจสอบ Launcher เสร็จ")
 
             setStep(3, PipelineStepStatus.RUNNING, "คำนวณคะแนนความเสี่ยง", 0.80f, "4/6 สรุปผลการตรวจ...")
-            delay(220)
             val highCount = finalApps.count { it.risk == RiskLevel.HIGH }
             val protectedCount = finalApps.count { it.isProtected }
             setStep(3, if (highCount > 0) PipelineStepStatus.WARNING else PipelineStepStatus.DONE, "พบเสี่ยงสูง $highCount • ปกป้อง $protectedCount", 0.86f, "สรุปยอดเรียบร้อย")
@@ -285,7 +324,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             setStep(4, PipelineStepStatus.DONE, "ล็อกแอพลูกค้า $protectedCount แอพ 100%", 0.93f, "5/6 คุ้มครองแอพสำคัญ")
 
             var backupNote = "พร้อมกู้คืน 1 ชม."
-            if (_uiState.value.settings.autoBackupEnabled) {
+            if (_uiState.value.settings.autoBackupEnabled && finalApps.isNotEmpty()) {
                 val snap = db.createBackupSnapshot(
                     label = if (useSandboxDemo) "Auto Backup (Sandbox)" else "Auto Backup หลังสแกน",
                     apps = finalApps,
@@ -303,16 +342,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 it.copy(
                     isScanning = false,
                     apps = finalApps,
+                    isLastScanSandbox = useSandboxDemo,
                     beforeSnapshotCount = finalApps.size,
                     lastScanTimeLabel = stamp,
-                    scanStatusText = if (highCount > 0) "พบภัยคุกคาม $highCount รายการ — พร้อมยืนยันลบ" else "เครื่องปลอดภัย ไม่พบไวรัส"
+                    scanStatusText = when {
+                        finalApps.isEmpty() -> "อ่านรายการแอพไม่ได้ (ตรวจสอบสิทธิ์เครื่อง)"
+                        highCount > 0 -> "พบภัยคุกคาม $highCount รายการ — พร้อมกำจัดทันที"
+                        else -> "เครื่องปลอดภัย ไม่พบไวรัส (${finalApps.size} แอพ)"
+                    }
                 )
             }
             addLog("สแกนเสร็จสิ้น (${finalApps.size} แอพ, เสี่ยงสูง $highCount, ป้องกัน $protectedCount)", if (highCount > 0) "WARN" else "SUCCESS")
-            if (_uiState.value.settings.notificationsEnabled) {
+            if (_uiState.value.settings.notificationsEnabled && highCount > 0) {
                 NotificationHelper.postSecurityAlert(
                     getApplication(),
-                    if (highCount > 0) "Fixit Shield พบแอพเสี่ยง $highCount รายการ" else "Fixit Shield: อุปกรณ์ปลอดภัย",
+                    "Fixit Shield พบแอพเสี่ยง $highCount รายการ",
                     "ตรวจสอบแล้ว ${finalApps.size} แอพ • ป้องกันแอพลูกค้า $protectedCount รายการ"
                 )
             }
@@ -356,11 +400,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     expiresAtMs = now + RollbackEntry.ONE_HOUR_MS
                 )
             }
+            val appCtx = getApplication<Application>()
+            val isSandbox = _uiState.value.isLastScanSandbox
+            for (app in toRemove) {
+                BackgroundOptimizer.killSingleBackgroundProcess(appCtx, app.packageName)
+                if (!isSandbox) {
+                    runCatching {
+                        val delIntent = Intent(Intent.ACTION_DELETE, Uri.parse("package:${app.packageName}")).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        appCtx.startActivity(delIntent)
+                    }
+                }
+            }
+
             val updatedRollback = (newEntries + _uiState.value.rollbackHistory).sortedByDescending { it.removedAtMs }
             db.saveRollbackHistory(updatedRollback)
+            scheduleNextPurge(updatedRollback)
 
+            val removeSet = toRemove.map { it.packageName }.toSet()
             val updatedApps = _uiState.value.apps.map { app ->
-                if (app.packageName in toRemove.map { it.packageName }) app.copy(status = "cleaned") else app
+                if (app.packageName in removeSet) app.copy(status = "cleaned") else app
             }
             _uiState.update {
                 it.copy(
@@ -370,8 +430,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     dbSizeKb = db.getDatabaseSizeKb()
                 )
             }
-            addLog("กักกัน/ลบแบบเก็บข้อมูล ${toRemove.size} รายการ (กู้คืนได้ภายใน 1 ชั่วโมง)", "SUCCESS")
-            showToast("ย้ายไปรายการกู้คืน ${toRemove.size} แอพ (เก็บข้อมูล 1 ชม.)")
+            addLog(
+                if (isSandbox) "กักกันจำลอง ${toRemove.size} รายการ (กู้คืนได้ภายใน 1 ชั่วโมง)"
+                else "หยุดโปรเซส + ส่งคำสั่งถอนติดตั้งไวรัส ${toRemove.size} รายการ (เก็บประวัติ 1 ชม.)",
+                "SUCCESS"
+            )
+            showToast(
+                if (isSandbox) "ย้ายไปรายการกู้คืน ${toRemove.size} แอพ (เก็บข้อมูล 1 ชม.)"
+                else "หยุดการทำงาน & เปิดหน้าถอนติดตั้ง ${toRemove.size} แอพแล้ว"
+            )
             if (_uiState.value.settings.notificationsEnabled) {
                 NotificationHelper.postBackupAlert(
                     getApplication(),
@@ -379,6 +446,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     "สามารถกู้คืนข้อมูล 100% ได้ภายใน 1 ชั่วโมง ก่อนระบบลบอัตโนมัติ"
                 )
             }
+        }
+    }
+
+    /**
+     * Stops background battery-draining third-party apps safely (NEVER kills system/bank/CCTV/telecom/social/store).
+     */
+    fun optimizeBatteryStopBackgroundApps() {
+        if (_uiState.value.isOptimizingBattery) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isOptimizingBattery = true) }
+            val result = BackgroundOptimizer.stopBackgroundBatteryDrainers(
+                context = getApplication(),
+                scannedApps = _uiState.value.apps
+            )
+            _uiState.update {
+                it.copy(
+                    isOptimizingBattery = false,
+                    lastStoppedBgCount = result.stoppedCount,
+                    lastFreedRamMb = result.freedRamMb
+                )
+            }
+            val msg = if (result.stoppedCount > 0) {
+                "ปิดแอพเบื้องหลังกินแบต ${result.stoppedCount} แอพ (คืน RAM ~${result.freedRamMb} MB • ปกป้องแอพสำคัญ ${result.skippedProtectedCount} แอพ)"
+            } else {
+                "ไม่มีแอพเบื้องหลังกินแบตที่ต้องปิด (ปกป้องแอพสำคัญ ${result.skippedProtectedCount} แอพ)"
+            }
+            addLog(msg, "SUCCESS")
+            showToast(msg)
         }
     }
 
@@ -552,35 +647,70 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             },
             onStatus = { msg ->
                 _uiState.update { it.copy(wifiDebug = it.wifiDebug.copy(statusMessage = msg)) }
+            },
+            onAutoStopped = {
+                _uiState.update { it.copy(wifiDebug = it.wifiDebug.copy(isDiscovering = false)) }
             }
         )
     }
 
     fun connectWifiEndpoint(endpoint: String, pairingCode: String) {
-        val clean = endpoint.trim()
-        if (clean.isBlank()) {
-            showToast("กรุณากรอก IP:Port ของอุปกรณ์")
+        val parsed = WifiDebugManager.parseEndpoint(endpoint)
+        if (parsed == null) {
+            showToast("รูปแบบ IP:Port ไม่ถูกต้อง (ตัวอย่าง: 192.168.1.42:37895)")
             return
         }
-        _uiState.update {
-            it.copy(
-                wifiDebug = it.wifiDebug.copy(
-                    isConnected = true,
-                    connectedEndpoint = clean,
-                    pairingCode = pairingCode.trim(),
-                    statusMessage = "เชื่อมต่อเป้าหมายไร้สาย: $clean (พร้อมตรวจสอบ)"
-                )
-            )
+        val cleanCode = pairingCode.trim()
+        if (!WifiDebugManager.isValidPairingCode(cleanCode)) {
+            showToast("รหัสจับคู่ต้องเป็นตัวเลข 6 หลัก (หรือเว้นว่างเมื่อเชื่อมต่อด้วย QR)")
+            return
         }
-        addLog("adb connect $clean (pairing code: ${pairingCode.ifBlank { "QR" }})", "SUCCESS")
-        showToast("เชื่อมต่อ Wi-Fi Debug ไปที่ $clean แล้ว")
-        if (_uiState.value.settings.notificationsEnabled) {
-            NotificationHelper.postSecurityAlert(
-                getApplication(),
-                "เชื่อมต่อ Wi-Fi Debug สำเร็จ",
-                "อุปกรณ์ปลายทาง $clean พร้อมสแกนไวรัสแบบไร้สาย",
-                id = 1002
-            )
+        val (host, port) = parsed
+        val clean = "$host:$port"
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    wifiDebug = it.wifiDebug.copy(
+                        statusMessage = "กำลังตรวจสอบพอร์ต $clean..."
+                    )
+                )
+            }
+            val probe = WifiDebugManager.probeEndpoint(host, port, 2500)
+            if (probe.isSuccess) {
+                val rtt = probe.getOrDefault(1L)
+                _uiState.update {
+                    it.copy(
+                        wifiDebug = it.wifiDebug.copy(
+                            isConnected = true,
+                            connectedEndpoint = clean,
+                            pairingCode = cleanCode,
+                            statusMessage = "เชื่อมต่อเป้าหมายไร้สายสำเร็จ: $clean (${rtt} ms)"
+                        )
+                    )
+                }
+                addLog("Wi-Fi Debug เชื่อมต่อสำเร็จ: $clean (${rtt}ms, code: ${cleanCode.ifBlank { "QR" }})", "SUCCESS")
+                showToast("เชื่อมต่อ Wi-Fi Debug ไปที่ $clean สำเร็จ (${rtt} ms)")
+                if (_uiState.value.settings.notificationsEnabled) {
+                    NotificationHelper.postSecurityAlert(
+                        getApplication(),
+                        "เชื่อมต่อ Wi-Fi Debug สำเร็จ",
+                        "อุปกรณ์ปลายทาง $clean ตอบสนองปกติ (${rtt} ms)",
+                        id = 1002
+                    )
+                }
+            } else {
+                val err = probe.exceptionOrNull()?.localizedMessage ?: "ไม่ตอบสนอง"
+                _uiState.update {
+                    it.copy(
+                        wifiDebug = it.wifiDebug.copy(
+                            isConnected = false,
+                            statusMessage = "เชื่อมต่อ $clean ไม่ได้ ($err) — ตรวจว่าเปิด Wireless Debugging และอยู่ Wi-Fi เดียวกัน"
+                        )
+                    )
+                }
+                addLog("Wi-Fi Debug เชื่อมต่อไม่สำเร็จ: $clean ($err)", "WARN")
+                showToast("เชื่อมต่อ $clean ไม่ได้ — ตรวจ Wi-Fi/พอร์ตอีกครั้ง")
+            }
         }
     }
 
@@ -750,7 +880,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 delay(120)
             }
-            showToast("ทดสอบครบทั้ง 7 ฟังก์ชัน V.1.0.1 เรียบร้อยแล้ว!")
+            showToast("ทดสอบครบทั้ง 7 ฟังก์ชัน V.1.0.2 เรียบร้อยแล้ว!")
         }
     }
 

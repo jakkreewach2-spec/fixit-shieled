@@ -68,8 +68,8 @@ object ProtectionEngine {
     )
 
     private val CCTV_PREFIXES = listOf(
-        "com.hikvision.", "com.mcu.hilook", "com.connect.enduser", "com.ezviz.",
-        "com.dahua.", "com.mm.android.direct.", "com.mm.android.dmss", "com.mm.android.gdmss", "com.imou.",
+        "com.hikvision.", "com.mcu.hilook", "com.connect.enduser", "com.ezviz", "com.ezviz.",
+        "com.dahua.", "com.mm.android.direct.", "com.mm.android.dmss", "com.mm.android.gdmss", "com.mm.android.lc", "com.imou.",
         "com.tplink.iot", "com.tplink.tapo", "com.tplink.vigi", "com.tplink.kasa",
         "com.xiaomi.smarthome", "com.tuya.smart", "com.tuya.smartlife", "com.smartlife.",
         "com.mcu.reolink", "com.reolink.", "com.yoosee", "com.gwell.", "com.macrovideo.v380",
@@ -78,6 +78,20 @@ object ProtectionEngine {
         "com.hiview.", "com.kenpro.", "com.eufy.", "com.ringapp", "com.arlo.", "com.hichip.",
         "freesoft.eye4", "com.vstarcam.", "com.zwcloud.", "com.mobile.myeye", "com.tvt.",
         "com.smart.carecam", "com.aqara.", "com.wyze.", "com.p6slite.", "com.nvsee.", "com.v720."
+    )
+
+    // V1.9 / V3.8 5-Threat Classifier keyword sets (matching PC engine adbEngine.js)
+    val MALVERTISING_KWS = listOf(
+        "adinstall", "apkdrop", "freegift", "luckyprize", "rewardbox",
+        "fastdownload", "superdl", "cashgift", "spinwin", "freemoney", "getcoin"
+    )
+    val HIJACKER_KWS = listOf(
+        "hijack", "searchbar", "quicksearch", "adbrowser", "fastweb",
+        "redirect", "homebar", "startpage", "websearch"
+    )
+    val SPYWARE_KWS = listOf(
+        "spy", "stalker", "keylog", "smsgrab", "ratclient",
+        "stealth", "trackme", "monitorpro", "callrec_hidden", "phonespy"
     )
 
     private val CCTV_KEYWORDS = listOf(

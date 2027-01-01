@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DeveloperMode
@@ -72,6 +73,7 @@ fun ToolsAndSettingsScreen(
     onToggleNotifications: () -> Unit,
     onCreateBackup: () -> Unit,
     onDeleteBackup: (String) -> Unit,
+    onOptimizeBattery: () -> Unit,
     onOpenRollback: () -> Unit,
     onOpenLicense: () -> Unit,
     onOpenAdmin: () -> Unit,
@@ -178,6 +180,60 @@ fun ToolsAndSettingsScreen(
                     tag = "autobackup_switch",
                     onToggle = onToggleAutoBackup
                 )
+            }
+        }
+
+        // Battery Saver & Background App Stopper Card
+        item {
+            GlassPanel(borderColor = FixitEmerald.copy(alpha = 0.55f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.BatterySaver, contentDescription = null, tint = FixitEmerald, modifier = Modifier.size(20.dp))
+                    Text("ประหยัดแบตเตอรี่ & ปิดแอพเบื้องหลัง", style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (state.lastStoppedBgCount > 0) {
+                        "ปิดล่าสุด ${state.lastStoppedBgCount} แอพ • คืน RAM ~${state.lastFreedRamMb} MB (ไม่แตะแอพธนาคาร/CCTV/Social/ระบบ)"
+                    } else {
+                        "ปิดเฉพาะแอพเบื้องหลังที่กินแบตโดยไม่แตะแอพระบบ ธนาคาร CCTV และโซเชียล"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onOptimizeBattery,
+                        enabled = !state.isOptimizingBattery,
+                        colors = ButtonDefaults.buttonColors(containerColor = FixitEmerald),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("optimize_battery_button")
+                    ) {
+                        Icon(Icons.Rounded.BatterySaver, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (state.isOptimizingBattery) "กำลังปิด..." else "ปิดแอพกินแบตทันที")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.height(48.dp)
+                    ) {
+                        Text("ตั้งค่าแบต")
+                    }
+                }
             }
         }
 
@@ -328,7 +384,7 @@ fun ToolsAndSettingsScreen(
         // 7-Function Safe Sandbox Test Suite
         item {
             GlassPanel(borderColor = FixitPurple.copy(alpha = 0.5f)) {
-                Text("ทดสอบฟังก์ชันใหม่ V.1.0.1 (Safe Sandbox)", style = MaterialTheme.typography.titleMedium)
+                Text("ทดสอบฟังก์ชันใหม่ V.1.0.2 (Safe Sandbox)", style = MaterialTheme.typography.titleMedium)
                 Text(
                     "ทดสอบระบบป้องกัน ลบแบบยืนยัน Launcher ปลอม และการลบสำรอง 1 ชม. โดยไม่กระทบมือถือจริง",
                     style = MaterialTheme.typography.bodySmall,
